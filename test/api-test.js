@@ -590,6 +590,75 @@ async function main() {
   r = await call(seeker, 'PATCH', '/me/profile', { hiddenSections: [] });
   ok(r.status === 200 && r.data.user.hiddenSections.length === 0, 'إرجاع إظهار الأقسام');
 
+  // ---------- دفعة ٦: المحفوظات والتنبيهات والرسائل والإعلانات ----------
+  r = await call(seeker, 'POST', '/saved-searches', { name: 'بحث أول', query: { q: 'مطور' }, alerts: true });
+  const ss1 = r.data.search.id;
+  r = await call(seeker, 'POST', '/saved-searches', { name: 'بحث تاني', query: { city: 'القاهرة' }, alerts: true, frequency: 'weekly' });
+  const ss2 = r.data.search.id;
+  r = await call(seeker, 'POST', '/saved-searches/reorder', { ids: [ss2, ss1] });
+  ok(r.status === 200 && r.data.searches[0].id === ss2, 'ترتيب البحثات المحفوظة', r.status);
+
+  r = await call(seeker, 'PATCH', '/saved-searches/' + ss1, { frequency: 'weekly' });
+  ok(r.status === 200 && r.data.search.frequency === 'weekly', 'تنبيه أسبوعي بدل اليومي', r.status);
+
+  r = await call(seeker, 'POST', '/saved-searches/' + ss1 + '/share');
+  const shareToken = r.data.token;
+  ok(r.status === 200 && !!shareToken, 'مشاركة البحث كرابط', r.status);
+  r = await call(anon, 'GET', '/shared-searches/' + shareToken);
+  ok(r.status === 200 && typeof r.data.total === 'number', 'الرابط المشترك بيفتح من غير حساب', r.status);
+
+  r = await call(seeker, 'GET', '/me/saved-search-suggestions');
+  ok(r.status === 200 && Array.isArray(r.data.suggestions), 'اقتراح بحث من السلوك', r.status);
+
+  const ssCsv = await fetch(BASE + '/api/me/saved-searches/export', { headers: { Cookie: seeker.get() } });
+  const ssCsvText = await ssCsv.text();
+  ok(ssCsv.status === 200 && ssCsvText.indexOf('الاسم') !== -1, 'تصدير المحفوظات CSV', ssCsv.status);
+
+  // SSE: أول حدث بيوصل
+  const sseRes = await fetch(BASE + '/api/notifications/stream', { headers: { Cookie: seeker.get() }, signal: AbortSignal.timeout(4000) });
+  let sseChunk = '';
+  try {
+    const reader = sseRes.body.getReader();
+    const first = await reader.read();
+    sseChunk = first.value ? Buffer.from(first.value).toString('utf8') : '';
+    await reader.cancel();
+  } catch (e) { /* انتهى الوقت */ }
+  ok(sseRes.status === 200 && sseChunk.indexOf('data:') !== -1, 'إشعارات فورية SSE', sseRes.status);
+
+  // مرفقات المحادثة + مؤشر الكتابة
+  const attData = 'data:text/plain;base64,' + Buffer.from('ملف تجريبي').toString('base64');
+  r = await call(seeker, 'POST', '/threads/' + chatId + '/attachments', { body: 'خد الملف', files: [{ name: 'note.txt', type: 'text/plain', data: attData }] });
+  ok(r.status === 201 && r.data.message.attachments.length === 1, 'إرفاق ملف في المحادثة', r.status);
+  const msgAttId = r.data.message.id;
+  const dl = await fetch(BASE + '/api/messages/' + msgAttId + '/attachments/0', { headers: { Cookie: seeker.get() } });
+  ok(dl.status === 200, 'تنزيل مرفق المحادثة', dl.status);
+  r = await call(seeker, 'POST', '/threads/' + chatId + '/typing');
+  ok(r.status === 200, 'إرسال حالة الكتابة');
+  r = await call(employer, 'GET', '/threads/' + chatId + '/typing');
+  ok(r.status === 200 && r.data.typing === true, 'مؤشر يكتب الآن', JSON.stringify(r.data));
+
+  // استيراد إعلان من نص + اقتراح مهارات
+  r = await call(employer, 'POST', '/employer/jobs/import', { text: 'مطور فرونت اند\nنبحث عن مطور react و javascript بخبرة سنتين في القاهرة\nالراتب 15000 - 25000' });
+  ok(r.status === 200 && r.data.draft.skills.length >= 1 && r.data.draft.city === 'القاهرة', 'استيراد إعلان من نص', JSON.stringify(r.data.draft.skills));
+  r = await call(employer, 'POST', '/employer/suggest-skills', { text: 'محتاج حد شاطر في react و node و sql' });
+  ok(r.status === 200 && r.data.suggestions.length >= 2, 'اقتراح مهارات من وصف الوظيفة', JSON.stringify(r.data.suggestions.map(function (s) { return s.skill; })));
+
+  // نسخة إنجليزية + جدولة نشر
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة إنجليزي', titleEn: 'Frontend Developer', description: 'وصف عربي', descriptionEn: 'English description', city: 'القاهرة', status: 'draft', skills: ['react'] });
+  const enJobId = r.data.job.id;
+  ok(r.status === 201 && r.data.job.titleEn === 'Frontend Developer', 'نسخة إنجليزية من الإعلان', r.status);
+  r = await call(employer, 'POST', '/jobs/' + enJobId + '/schedule', { at: new Date(Date.now() - 60000).toISOString() });
+  ok(r.status === 200 && r.data.job.status === 'scheduled', 'جدولة نشر الإعلان', r.status);
+  r = await call(anon, 'GET', '/jobs?limit=50');
+  const scheduledLive = (r.data.jobs || []).some(function (j) { return j.id === enJobId; });
+  ok(scheduledLive, 'الإعلان المجدول اتنشر تلقائي بعد ميعاده');
+
+  // نسخ إعلان لشركة تانية (أدمن)
+  r = await call(admin, 'GET', '/companies');
+  const targetCompany = r.data.companies[0];
+  r = await call(admin, 'POST', '/admin/jobs/' + enJobId + '/copy-to', { companyId: targetCompany.id });
+  ok(r.status === 201 && r.data.job.companyId === targetCompany.id, 'نسخ إعلان لشركة تانية', r.status);
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

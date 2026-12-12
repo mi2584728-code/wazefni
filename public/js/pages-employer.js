@@ -287,7 +287,10 @@ export async function jobEditorPage(ctx) {
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + (id ? 'تعديل الإعلان' : 'وظيفة جديدة') + '</h1>' +
       '<p class="muted mb-0">' + (id ? 'أي تعديل بيظهر فوراً على الصفحة.' : 'املأ البيانات وانشر — تقدر تحفظها مسودة الأول.') + '</p></div>' +
-      '<a class="btn btn-ghost btn-sm" href="/employer/jobs" data-link>رجوع</a></div>' +
+      '<div class="row"><button type="button" class="btn btn-outline btn-sm" id="importJobBtn">استيراد من نص</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="suggestSkillsBtn">اقتراح مهارات</button>' +
+      (id ? '<button type="button" class="btn btn-outline btn-sm" id="scheduleJobBtn">جدولة النشر</button>' : '') +
+      '<a class="btn btn-ghost btn-sm" href="/employer/jobs" data-link>رجوع</a></div></div>' +
     '<form class="card" id="jobForm">' +
       '<div class="grid grid-2">' +
         '<div class="field"><label>عنوان الوظيفة *</label><input class="input" name="title" value="' + esc(job ? job.title : '') + '" required /></div>' +
@@ -322,6 +325,10 @@ export async function jobEditorPage(ctx) {
       '<div class="field"><label>تفاصيل الوظيفة *</label>' +
         '<textarea class="textarea" name="description" rows="10" required>' + esc(job ? job.description : '') + '</textarea>' +
         '<div class="hint">اكتب المسؤوليات والمتطلبات كل واحدة في سطر.</div></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>عنوان الوظيفة بالإنجليزي (اختياري)</label><input class="input" dir="ltr" name="titleEn" value="' + esc(job && job.titleEn ? job.titleEn : '') + '" /></div>' +
+        '<div class="field"><label>الوصف بالإنجليزي (اختياري)</label><textarea class="textarea" dir="ltr" name="descriptionEn" rows="2">' + esc(job && job.descriptionEn ? job.descriptionEn : '') + '</textarea></div>' +
+      '</div>' +
       '<div class="field"><label>المهارات المطلوبة</label>' +
         '<div class="row" id="skillsBox"></div>' +
         '<div class="row mt-1"><input class="input" id="skillInput" placeholder="مثال: react" style="flex:1" />' +
@@ -396,6 +403,91 @@ export async function jobEditorPage(ctx) {
       navigate('/employer/jobs');
     } catch (err) { toast(err.message, 'error'); }
   });
+
+  // استيراد إعلان من نص (بند ٢٨٠)
+  const importBtn = document.getElementById('importJobBtn');
+  if (importBtn) importBtn.addEventListener('click', function () {
+    openModal({
+      title: 'استيراد إعلان من نص',
+      wide: true,
+      body: '<p class="small muted">الصق نص الإعلان من أي مصدر، وهنستخرج منه العنوان والمدينة والمهارات والراتب.</p>' +
+        '<textarea class="textarea" id="importText" rows="10" placeholder="عنوان الوظيفة\nالمسؤوليات..."></textarea>',
+      footer: '<button class="btn btn-primary" id="doImport">استخراج</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#doImport').addEventListener('click', async function () {
+          const text = root.querySelector('#importText').value;
+          try {
+            const res = await api('/employer/jobs/import', { method: 'POST', body: { text: text } });
+            const form = document.getElementById('jobForm');
+            const d = res.draft;
+            form.querySelector('[name=title]').value = d.title;
+            form.querySelector('[name=city]').value = d.city;
+            form.querySelector('[name=description]').value = d.description;
+            form.querySelector('[name=summary]').value = d.summary || '';
+            if (d.salaryMin) form.querySelector('[name=salaryMin]').value = d.salaryMin;
+            if (d.salaryMax) form.querySelector('[name=salaryMax]').value = d.salaryMax;
+            if (form.querySelector('[name=workMode]')) form.querySelector('[name=workMode]').value = d.workMode;
+            if (form.querySelector('[name=type]')) form.querySelector('[name=type]').value = d.type;
+            d.skills.forEach(function (sk) { if (skills.indexOf(sk) === -1) skills.push(sk); });
+            renderSkills();
+            close();
+            toast('اتسحب ' + d.skills.length + ' مهارة من النص', 'success');
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
+
+  // اقتراح مهارات من الوصف (بند ٢٨٤)
+  const suggestBtn = document.getElementById('suggestSkillsBtn');
+  if (suggestBtn) suggestBtn.addEventListener('click', async function () {
+    const text = document.getElementById('jobForm').querySelector('[name=description]').value;
+    try {
+      const res = await api('/employer/suggest-skills', { method: 'POST', body: { text: text } });
+      if (!res.suggestions.length) return toast('مفيش مهارات واضحة في الوصف — اكتب متطلبات أكتر', 'error');
+      openModal({
+        title: 'مهارات مقترحة من الوصف',
+        body: '<p class="small muted">دوس على المهارة عشان تضيفها للإعلان.</p><div class="row" id="sugBox" style="flex-wrap:wrap;gap:8px">' +
+          res.suggestions.map(function (s) {
+            return '<button type="button" class="chip chip-click" data-add="' + esc(s.skill) + '">' + esc(s.skill) +
+              (s.usedInJobs ? ' (' + s.usedInJobs + ')' : '') + '</button>';
+          }).join('') + '</div>',
+        footer: '<button class="btn btn-ghost" data-close>تمام</button>',
+        onMount: function (root) {
+          root.querySelectorAll('[data-add]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              const sk = b.getAttribute('data-add');
+              if (skills.indexOf(sk) === -1) { skills.push(sk); renderSkills(); }
+              b.disabled = true;
+            });
+          });
+        }
+      });
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  // جدولة نشر الإعلان (بند ٢٨٢)
+  const scheduleBtn = document.getElementById('scheduleJobBtn');
+  if (scheduleBtn) scheduleBtn.addEventListener('click', function () {
+    openModal({
+      title: 'جدولة نشر الإعلان',
+      body: '<div class="field"><label>تاريخ ووقت النشر</label><input class="input" type="datetime-local" id="schedAt" /></div>' +
+        '<p class="small muted">الإعلان هيفضل مش منشور لحد الميعاد ده، وبعدين ينشر تلقائي.</p>',
+      footer: '<button class="btn btn-primary" id="doSchedule">جدولة</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#doSchedule').addEventListener('click', async function () {
+          const at = root.querySelector('#schedAt').value;
+          if (!at) return toast('اختار الميعاد', 'error');
+          try {
+            await api('/jobs/' + id + '/schedule', { method: 'POST', body: { at: new Date(at).toISOString() } });
+            close();
+            toast('اتجدول النشر', 'success');
+            navigate('/employer/jobs');
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
 }
 
 // ---------- المتقدمون ----------
@@ -459,7 +551,7 @@ export async function applicantsPage(ctx) {
       return;
     }
     box.innerHTML = '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th style="width:34px"></th><th>المتقدم</th><th>الوظيفة</th><th>التوافق</th><th>المرحلة</th><th>التقييم</th><th>التقديم</th><th></th></tr></thead><tbody>' +
+      '<thead><tr><th style="width:34px"></th><th>المتقدم</th><th>الوظيفة</th><th>المصدر</th><th>التوافق</th><th>المرحلة</th><th>التقييم</th><th>التقديم</th><th></th></tr></thead><tbody>' +
       list.map(function (a) {
         const score = a.match ? a.match.total : 0;
         return '<tr>' +
@@ -467,6 +559,7 @@ export async function applicantsPage(ctx) {
           '<td><div class="row">' + avatar(a.applicant, 'sm') + '<div><strong>' + esc(a.applicant.name) + '</strong>' +
             '<div class="muted small">' + esc(a.applicant.title || '') + ' · ' + esc(a.applicant.city || '') + '</div></div></div></td>' +
           '<td class="small">' + esc(a.job ? a.job.title : '') + '</td>' +
+          '<td class="small muted" data-source="' + esc(a.source || '') + '">' + (a.source === 'bulk' ? 'تقديم جماعي' : a.source === 'job-page' ? 'صفحة الوظيفة' : esc(a.source || '—')) + '</td>' +
           '<td><span class="score"><span class="score-num">' + score + '%</span>' +
             '<span class="score-bar"><i style="width:' + score + '%"></i></span></span></td>' +
           '<td>' + badge(a.status) + '</td>' +

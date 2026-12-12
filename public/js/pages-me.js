@@ -869,16 +869,25 @@ export async function savedPage() {
             '</div></div>';
           }).join('') : '<div class="empty">مفيش وظائف محفوظة</div>') +
         '</div></div>' +
-      '<div><div class="row-between mb-1"><h2 class="mb-0">بحثات محفوظة (' + searches.searches.length + ')</h2></div>' +
-        '<div class="stack">' +
-          (searches.searches.length ? searches.searches.map(function (s) {
-            return '<div class="card"><div class="row-between">' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">بحثات محفوظة (' + searches.searches.length + ')</h2>' +
+        '<a class="btn btn-ghost btn-sm" href="/api/me/saved-searches/export">تصدير CSV</a></div>' +
+        '<div id="searchSuggestions" class="mb-2"></div>' +
+        '<div class="stack" id="searchList">' +
+          (searches.searches.length ? searches.searches.map(function (s, idx) {
+            return '<div class="card" draggable="true" data-search-row="' + s.id + '"><div class="row-between">' +
               '<div><strong>' + esc(s.name) + '</strong>' +
-              '<div class="muted small">' + s.matches + ' نتيجة دلوقتي · تنبيهات: ' + (s.alerts ? 'مفعلة' : 'مقفولة') + '</div></div>' +
-              '<div class="row"><button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
-              '<button class="btn btn-ghost btn-sm" data-toggle="' + s.id + '" data-on="' + (s.alerts ? '1' : '0') + '">' +
-                (s.alerts ? 'إيقاف التنبيه' : 'تفعيل التنبيه') + '</button>' +
-              '<button class="btn btn-ghost btn-sm" data-del="' + s.id + '" style="color:var(--danger)">حذف</button></div>' +
+              '<div class="muted small">' + s.matches + ' نتيجة دلوقتي · تنبيهات: ' + (s.alerts ? 'مفعلة' : 'مقفولة') +
+                ' · ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') + '</div></div>' +
+              '<div class="row">' +
+                '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="لأعلى"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+                '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="لأسفل"' + (idx === searches.searches.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                '<button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
+                '<button class="btn btn-ghost btn-sm" data-freq="' + s.id + '" data-f="' + (s.frequency || 'daily') + '">' +
+                  (s.frequency === 'weekly' ? 'خلّيه يومي' : 'خلّيه أسبوعي') + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-share="' + s.id + '">مشاركة</button>' +
+                '<button class="btn btn-ghost btn-sm" data-toggle="' + s.id + '" data-on="' + (s.alerts ? '1' : '0') + '">' +
+                  (s.alerts ? 'إيقاف التنبيه' : 'تفعيل التنبيه') + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-del="' + s.id + '" style="color:var(--danger)">حذف</button></div>' +
             '</div></div>';
           }).join('') : '<div class="empty">مفيش بحثات محفوظة</div>') +
         '</div></div>' +
@@ -918,6 +927,96 @@ export async function savedPage() {
       savedPage();
     });
   });
+
+  // ترتيب البحثات بالسحب أو بالأسهم (بند ١٨٠)
+  let orderedIds = searches.searches.map(function (s) { return s.id; });
+  async function saveOrder() {
+    try {
+      await api('/saved-searches/reorder', { method: 'POST', body: { ids: orderedIds } });
+      toast('اتحفظ الترتيب', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  }
+  function move(id, dir) {
+    const i = orderedIds.indexOf(id);
+    const j = i + dir;
+    if (i === -1 || j < 0 || j >= orderedIds.length) return;
+    const tmp = orderedIds[i];
+    orderedIds[i] = orderedIds[j];
+    orderedIds[j] = tmp;
+    saveOrder().then(savedPage);
+  }
+  document.querySelectorAll('[data-up]').forEach(function (b) {
+    b.addEventListener('click', function () { move(b.getAttribute('data-up'), -1); });
+  });
+  document.querySelectorAll('[data-down]').forEach(function (b) {
+    b.addEventListener('click', function () { move(b.getAttribute('data-down'), 1); });
+  });
+  let dragId = null;
+  document.querySelectorAll('[data-search-row]').forEach(function (row) {
+    row.addEventListener('dragstart', function () { dragId = row.getAttribute('data-search-row'); });
+    row.addEventListener('dragover', function (e) { e.preventDefault(); });
+    row.addEventListener('drop', function (e) {
+      e.preventDefault();
+      const targetId = row.getAttribute('data-search-row');
+      if (!dragId || dragId === targetId) return;
+      const from = orderedIds.indexOf(dragId);
+      const to = orderedIds.indexOf(targetId);
+      orderedIds.splice(from, 1);
+      orderedIds.splice(to, 0, dragId);
+      dragId = null;
+      saveOrder().then(savedPage);
+    });
+  });
+
+  // تكرار التنبيه أسبوعي/يومي (بند ١٧٩)
+  document.querySelectorAll('[data-freq]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const next = b.getAttribute('data-f') === 'weekly' ? 'daily' : 'weekly';
+      await api('/saved-searches/' + b.getAttribute('data-freq'), { method: 'PATCH', body: { frequency: next } });
+      toast(next === 'weekly' ? 'التنبيه بقى أسبوعي' : 'التنبيه بقى يومي', 'success');
+      savedPage();
+    });
+  });
+
+  // مشاركة البحث كرابط (بند ١٨١)
+  document.querySelectorAll('[data-share]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      try {
+        const res = await api('/saved-searches/' + b.getAttribute('data-share') + '/share', { method: 'POST' });
+        const link = location.origin + res.path;
+        try { await navigator.clipboard.writeText(link); } catch (e) {}
+        toast('اتنسخ رابط البحث: ' + link, 'success');
+        openModal({
+          title: 'رابط البحث',
+          body: '<p class="small muted">أي حد يفتح الرابط ده بيشوف نتايج البحث من غير ما يعمل حساب.</p>' +
+            '<input class="input" dir="ltr" value="' + esc(link) + '" readonly onclick="this.select()" />',
+          footer: '<button class="btn btn-ghost" data-close>تمام</button>'
+        });
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+
+  // اقتراح بحث من سلوكك (بند ١٨٢)
+  api('/me/saved-search-suggestions').then(function (res) {
+    const box = document.getElementById('searchSuggestions');
+    if (!box || !res.suggestions.length) return;
+    const fresh = res.suggestions.filter(function (s) { return !s.alreadySaved; });
+    if (!fresh.length) return;
+    box.innerHTML = '<div class="card" style="background:var(--surface-2)"><strong class="small">اقتراحات من سلوكك</strong>' +
+      '<div class="row mt-1" style="flex-wrap:wrap;gap:8px">' + fresh.map(function (s, i) {
+        return '<button class="chip chip-click" data-suggest="' + i + '">' + esc(s.label) + ' (' + s.count + ')</button>';
+      }).join('') + '</div></div>';
+    box.querySelectorAll('[data-suggest]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        const sug = fresh[Number(b.getAttribute('data-suggest'))];
+        try {
+          await api('/saved-searches', { method: 'POST', body: { name: sug.label, query: sug.query, alerts: true } });
+          toast('اتحفظ البحث', 'success');
+          savedPage();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    });
+  }).catch(function () {});
 }
 
 // ---------- الرسائل ----------
@@ -1015,14 +1114,20 @@ export async function messagesPage(ctx) {
     '<div class="chat-messages" id="chatMessages">' +
       chat.messages.map(function (m) {
         return '<div class="bubble ' + (m.mine ? 'mine' : '') + '" data-msgid="' + esc(m.id) + '">' + esc(m.body) +
+          ((m.attachments || []).length ? '<div class="small">' + m.attachments.map(function (a) {
+            return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">📎 ' + esc(a.name) + '</a>';
+          }).join('<br/>') + '</div>' : '') +
           '<span class="when">' + fmtDateTime(m.createdAt) + '</span>' +
           (m.mine ? '<button class="icon-btn" data-del="' + esc(m.id) + '" title="حذف الرسالة" style="opacity:.6;font-size:.7rem">✕</button>' : '') +
           '</div>';
       }).join('') +
     '</div>' +
+    '<div class="small muted" id="typingHint" style="padding:4px 16px;min-height:20px"></div>' +
     '<form class="chat-input" id="msgForm">' +
       '<select class="select" id="tplPick" style="max-width:170px"><option value="">قالب رسالة…</option></select>' +
       '<input class="input" name="body" placeholder="اكتب رسالة..." autocomplete="off" />' +
+      '<label class="btn btn-ghost btn-sm" style="cursor:pointer" title="إرفاق ملف">' + icon('upload', 16) +
+        '<input type="file" id="msgFiles" multiple style="display:none" /></label>' +
       '<button class="btn btn-primary" type="submit">إرسال</button>' +
     '</form>';
 
@@ -1085,13 +1190,49 @@ export async function messagesPage(ctx) {
     });
   });
 
+  // مؤشر «يكتب الآن» (بند ٢٢١)
+  let typingSent = 0;
+  input.addEventListener('input', function () {
+    if (Date.now() - typingSent < 3000) return;
+    typingSent = Date.now();
+    api('/threads/' + activeId + '/typing', { method: 'POST' }).catch(function () {});
+  });
+  const typingHint = document.getElementById('typingHint');
+  const typingTimer = setInterval(async function () {
+    if (!document.body.contains(typingHint)) { clearInterval(typingTimer); return; }
+    try {
+      const res = await api('/threads/' + activeId + '/typing');
+      typingHint.textContent = res.typing ? 'بيكتب الآن…' : '';
+    } catch (e) { clearInterval(typingTimer); }
+  }, 4000);
+
   document.getElementById('msgForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (!input.value.trim()) return;
+    const filesInput = document.getElementById('msgFiles');
+    const files = filesInput && filesInput.files ? Array.from(filesInput.files).slice(0, 3) : [];
+    if (!input.value.trim() && !files.length) return;
     try {
-      const res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
+      let res;
+      if (files.length) {
+        const payload = [];
+        for (const f of files) {
+          const dataUrl = await new Promise(function (resolve) {
+            const fr = new FileReader();
+            fr.onload = function () { resolve(fr.result); };
+            fr.readAsDataURL(f);
+          });
+          payload.push({ name: f.name, type: f.type, data: dataUrl });
+        }
+        res = await api('/threads/' + activeId + '/attachments', { method: 'POST', body: { body: input.value, files: payload } });
+        filesInput.value = '';
+      } else {
+        res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
+      }
       input.value = '';
       box.insertAdjacentHTML('beforeend', '<div class="bubble mine" data-msgid="' + esc(res.message.id) + '">' + esc(res.message.body) +
+        ((res.message.attachments || []).length ? '<div class="small">' + res.message.attachments.map(function (a) {
+          return '📎 ' + esc(a.name);
+        }).join('<br/>') + '</div>' : '') +
         '<span class="when">الآن</span></div>');
       box.scrollTop = box.scrollHeight;
     } catch (err) { toast(err.message, 'error'); }

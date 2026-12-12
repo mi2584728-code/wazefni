@@ -1038,3 +1038,31 @@ export async function privacyPage() {
       '<div class="row mt-2"><a class="btn btn-outline" href="/terms" data-link>شروط الاستخدام</a></div>' +
     '</div>';
 }
+
+// ---------- بحث محفوظ مشترك (رابط عام) ----------
+
+export async function sharedSearchPage(ctx) {
+  const token = ctx && ctx.params ? ctx.params.token : '';
+  let data = null;
+  try {
+    data = await api('/shared-searches/' + token);
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>الرابط مش موجود</h2><p>' + esc(err.message) + '</p>' +
+      '<a class="btn btn-primary" href="/jobs" data-link>شوف كل الوظائف</a></div>';
+    return;
+  }
+  main().innerHTML =
+    '<h1>' + esc(data.name) + '</h1>' +
+    '<p class="muted">بحث مشترك — ' + data.total + ' وظيفة مطابقة دلوقتي.</p>' +
+    '<div class="stack mt-2">' +
+      (data.jobs.length ? data.jobs.map(function (j) {
+        return '<a class="job-card card-hover" href="/jobs/' + esc(j.id) + '" data-link>' +
+          '<div class="job-title">' + esc(j.title) + '</div>' +
+          '<div class="job-meta"><span>' + esc(j.company ? j.company.name : '') + '</span><span>·</span>' +
+          '<span>' + esc(j.city) + '</span><span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode) + '</span>' +
+          '<span>·</span><span>' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span></div></a>';
+      }).join('') : '<div class="empty">مفيش وظائف مطابقة دلوقتي</div>') +
+    '</div>' +
+    '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>شوف كل الوظائف</a>' +
+    '<a class="btn btn-outline" href="/register" data-link>اعمل حساب مجاني</a></div>';
+}

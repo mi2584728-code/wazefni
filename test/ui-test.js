@@ -24,13 +24,14 @@ async function main() {
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=ar'] });
   const page = await browser.newPage();
   await page.setViewport({ width: 1366, height: 900 });
+  await page.evaluateOnNewDocument(function () { window.__WZ_NO_SSE = true; });
   page.on('console', function (msg) { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('requestfailed', function (req) {
     if (req.url().indexOf('fonts.g') === -1) badRequests.push(req.url() + ' ' + (req.failure() && req.failure().errorText));
   });
 
   async function go(url) {
-    await page.goto(BASE + url, { waitUntil: 'networkidle2', timeout: 45000 });
+    await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
     await sleep(350);
   }
   async function shot(name) { await page.screenshot({ path: path.join(SHOTS, PREFIX + '-' + name + '.png'), fullPage: false }); }
@@ -143,17 +144,19 @@ async function main() {
 
   await go('/messages');
   ok((await page.$$('.thread-item')).length >= 1, 'قائمة المحادثات');
-  const firstThread = await page.$('.thread-item');
-  if (firstThread) {
-    await firstThread.click();
-    await sleep(900);
+  const firstThreadId = await page.$eval('.thread-item', function (el) { return el.getAttribute('data-thread'); }).catch(function () { return null; });
+  if (firstThreadId) {
+    await go('/messages/' + firstThreadId);
+    await sleep(1200);
     ok((await page.$$('.bubble')).length >= 1, 'رسائل المحادثة ظاهرة');
     await page.type('#msgForm input[name=body]', 'رسالة اختبار آلي');
     await page.click('#msgForm button[type=submit]');
-    await sleep(900);
+    await sleep(1400);
     t = await text();
     ok(t.indexOf('رسالة اختبار آلي') !== -1, 'إرسال رسالة يعمل');
   }
+  ok(!!(await page.$('#msgFiles')), 'إرفاق ملف في المحادثة');
+  ok(!!(await page.$('#typingHint')), 'مؤشر يكتب الآن موجود');
   await shot('messages');
 
   // بحث في الرسائل + قوالب + إعدادات
@@ -165,6 +168,11 @@ async function main() {
   ok(tplOptions >= 2, 'قوالب الرسائل في صندوق الكتابة', String(tplOptions));
   const archiveBtn = await page.$('#archThread');
   ok(!!archiveBtn, 'زرار أرشفة المحادثة موجود');
+
+  await go('/me/saved');
+  ok(!!(await page.$('[data-share]')), 'زر مشاركة البحث المحفوظ');
+  ok(!!(await page.$('a[href="/api/me/saved-searches/export"]')), 'تصدير المحفوظات');
+  ok((await page.$$('[data-search-row]')).length >= 1, 'قائمة البحثات قابلة للترتيب');
 
   await go('/me/interviews');
   t = await text();
@@ -218,6 +226,8 @@ async function main() {
 
   await go('/employer/jobs/new');
   t = await text();
+  ok(!!(await page.$('#importJobBtn')) && !!(await page.$('#suggestSkillsBtn')), 'أزرار استيراد الإعلان واقتراح المهارات');
+  ok(!!(await page.$('[name=titleEn]')), 'حقل النسخة الإنجليزية للإعلان');
   ok(t.indexOf('وظيفة جديدة') !== -1, 'محرر الإعلان يفتح');
   await shot('employer-new-job');
 
@@ -279,13 +289,33 @@ async function main() {
   });
   ok(noHorizontalScroll, 'مفيش تمرير أفقي على الموبايل');
   await mobile.screenshot({ path: path.join(SHOTS, PREFIX + '-mobile-home.png') });
-  await mobile.goto(BASE + '/jobs', { waitUntil: 'networkidle2' });
+  await mobile.goto(BASE + '/jobs', { waitUntil: 'load' });
   await sleep(600);
   await mobile.screenshot({ path: path.join(SHOTS, PREFIX + '-mobile-jobs.png') });
   const mobileNoScroll = await mobile.evaluate(function () {
     return document.documentElement.scrollWidth <= window.innerWidth + 2;
   });
   ok(mobileNoScroll, 'صفحة الوظائف متوافقة مع الموبايل');
+
+  // إشعارات فورية SSE في المتصفح
+  const ssePage = await browser.newPage();
+  await ssePage.goto(BASE + '/login', { waitUntil: 'load' });
+  await ssePage.click('[data-demo="seeker"]');
+  await sleep(1500);
+  const sseOk = await ssePage.evaluate(async function () {
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 3000);
+    try {
+      const res = await fetch('/api/notifications/stream', { signal: ctrl.signal });
+      const reader = res.body.getReader();
+      const first = await reader.read();
+      clearTimeout(timer);
+      reader.cancel();
+      return res.status === 200 && !!first.value && new TextDecoder().decode(first.value).indexOf('data:') !== -1;
+    } catch (e) { clearTimeout(timer); return false; }
+  });
+  ok(sseOk, 'إشعارات فورية SSE في المتصفح');
+  await ssePage.close();
 
   await browser.close();
 

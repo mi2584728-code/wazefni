@@ -143,6 +143,7 @@ route('/jobs/:id', pub.jobPage);
 route('/companies', pub.companiesPage);
 route('/p/:id', pub.publicProfilePage);
 route('/compare', pub.comparePage);
+route('/s/:token', pub.sharedSearchPage);
 route('/companies/:id', pub.companyPage);
 route('/about', pub.aboutPage);
 route('/terms', pub.termsPage);
@@ -210,6 +211,35 @@ async function boot() {
 
   // تحديث الإشعارات كل دقيقة
   setInterval(refreshNotifications, 60000);
+  initLiveNotifications();
+}
+
+let liveSource = null;
+export function initLiveNotifications() {
+  if (liveSource) { try { liveSource.close(); } catch (e) {} liveSource = null; }
+  if (!state.user || typeof EventSource === 'undefined' || window.__WZ_NO_SSE) return;
+  try {
+    liveSource = new EventSource('/api/notifications/stream');
+    liveSource.onmessage = function (ev) {
+      let data = null;
+      try { data = JSON.parse(ev.data); } catch (e) { return; }
+      if (!data) return;
+      const before = state.unread || 0;
+      state.unread = data.unread || 0;
+      if (state.unread !== before) {
+        refreshNotifications();
+        renderAccount();
+      }
+      if (data.latest && data.latest.length && state.unread > before) {
+        const top = data.latest[0];
+        if (top && top.text) toast(top.text, 'success');
+      }
+    };
+    liveSource.onerror = function () {
+      if (liveSource) { liveSource.close(); liveSource = null; }
+      setTimeout(initLiveNotifications, 8000);
+    };
+  } catch (e) { /* المتصفح مش داعم */ }
 }
 
 export function refreshHeader() {
@@ -217,6 +247,7 @@ export function refreshHeader() {
   renderTabbar();
   refreshNotifications();
   if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
+  initLiveNotifications();
 }
 
 window.__wz = { refreshHeader: refreshHeader, state: state };
