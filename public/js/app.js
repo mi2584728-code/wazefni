@@ -199,6 +199,7 @@ async function boot() {
   renderAccount();
   renderTabbar();
   refreshNotifications();
+  if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
   bootRouter();
   resolveRoute();
 
@@ -210,6 +211,7 @@ export function refreshHeader() {
   renderAccount();
   renderTabbar();
   refreshNotifications();
+  if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
 }
 
 window.__wz = { refreshHeader: refreshHeader, state: state };

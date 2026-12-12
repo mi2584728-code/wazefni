@@ -434,6 +434,45 @@ async function main() {
   r = await call(seeker, 'GET', '/me/recent-views');
   ok(r.status === 200 && r.data.views.length >= 1, 'الوظائف اللي شفتها');
 
+  // ---------- التقديم الجماعي والمرفقات والتقييم والتذكيرات ----------
+  r = await call(seeker, 'GET', '/jobs?limit=4&sort=oldest');
+  const bulkIds = r.data.jobs.map(function (j) { return j.id; });
+  r = await call(seeker, 'POST', '/applications/bulk-apply', { jobIds: bulkIds, coverLetter: 'تقديم جماعي تجريبي' });
+  ok(r.status === 201 && (r.data.created + r.data.skipped) === bulkIds.length, 'تقديم جماعي', JSON.stringify(r.data).slice(0, 80));
+
+  r = await call(seeker, 'GET', '/me/applications');
+  const anyApp = r.data.applications[0];
+  const fileData = Buffer.from('مرفق تجريبي').toString('base64');
+  r = await call(seeker, 'POST', '/applications/' + anyApp.id + '/attachments', { files: [{ name: 'note.txt', type: 'text/plain', data: fileData }] });
+  ok(r.status === 200 && r.data.attachments.length === 1, 'إرفاق ملف بالطلب', r.status);
+  const att = await fetch(BASE + '/api/applications/' + anyApp.id + '/attachments/0', { headers: { Cookie: seeker.get() } });
+  ok(att.status === 200, 'تنزيل المرفق');
+
+  r = await call(seeker, 'POST', '/applications/' + anyApp.id + '/rate', { rating: 4, feedback: 'تجربة واضحة' });
+  ok(r.status === 200 && r.data.experience.rating === 4, 'تقييم تجربة التقديم', r.status);
+
+  r = await call(seeker, 'GET', '/me/reminders');
+  ok(r.status === 200 && Array.isArray(r.data.reminders), 'تذكيرات الباحث');
+
+  r = await call(seeker, 'GET', '/me/applications');
+  const twoIds = r.data.applications.slice(0, 2).map(function (a) { return a.id; });
+  r = await call(seeker, 'GET', '/me/applications/compare?ids=' + twoIds.join(','));
+  ok(r.status === 200 && r.data.applications.length === 2, 'مقارنة الطلبات', r.status);
+
+  r = await call(seeker, 'POST', '/me/run-alerts');
+  ok(r.status === 200 && typeof r.data.created === 'number', 'تشغيل التنبيهات المجدولة', JSON.stringify(r.data));
+
+  // إغلاق إعلان يسحب الطلبات النشطة
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة للإغلاق', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+  const closeJobId = r.data.job.id;
+  r = await call(seeker, 'POST', '/jobs/' + closeJobId + '/apply', { coverLetter: 'طلب هيتم سحبه' });
+  ok(r.status === 201, 'تقديم على وظيفة هتتقفل');
+  const closeAppId = r.data.application.id;
+  r = await call(employer, 'POST', '/jobs/' + closeJobId + '/status', { status: 'closed' });
+  ok(r.status === 200 && r.data.withdrawn >= 1, 'سحب الطلبات تلقائياً عند إغلاق الإعلان', JSON.stringify(r.data.withdrawn));
+  r = await call(seeker, 'GET', '/applications/' + closeAppId);
+  ok(r.data.application.status === 'withdrawn', 'الطلب اتسحب فعلاً');
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

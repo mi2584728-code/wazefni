@@ -155,6 +155,7 @@ export async function jobsPage() {
       '<div><h1 class="mb-0">الوظائف</h1><p class="muted mb-0" id="resultCount">جاري التحميل...</p></div>' +
       '<div class="row">' +
         '<button class="btn btn-outline btn-sm" id="compareBar">مقارنة (0)</button>' +
+        '<button class="btn btn-outline btn-sm" id="bulkApplyBtn">تقديم على المختار</button>' +
         '<button class="btn btn-outline btn-sm" id="saveSearchBtn">' + icon('bookmark', 15) + ' احفظ البحث</button>' +
       '</div>' +
     '</div>' +
@@ -358,6 +359,31 @@ export async function jobsPage() {
   compareBtn.addEventListener('click', function () {
     if (compareIds.length < 2) return toast('اختار وظيفتين على الأقل', 'error');
     navigate('/compare?ids=' + compareIds.join(','));
+  });
+  document.getElementById('bulkApplyBtn').addEventListener('click', function () {
+    if (!state.user) return navigate('/login?next=/jobs');
+    if (!compareIds.length) return toast('اختار وظيفة واحدة على الأقل', 'error');
+    openModal({
+      title: 'تقديم على ' + compareIds.length + ' وظيفة',
+      body: '<p class="small muted">هيتم إرسال طلبك على الوظائف المختارة برسالة تعريفية واحدة. الوظائف اللي قدمت عليها قبل كده هتتخطى.</p>' +
+        '<div class="field"><label>رسالة تعريفية (اختياري)</label><textarea class="textarea" id="bulkCover" rows="4"></textarea></div>',
+      footer: '<button class="btn btn-primary" id="bulkSend">إرسال الطلبات</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#bulkSend').addEventListener('click', async function () {
+          try {
+            const res = await api('/applications/bulk-apply', {
+              method: 'POST',
+              body: { jobIds: compareIds.slice(), coverLetter: root.querySelector('#bulkCover').value, source: 'bulk' }
+            });
+            close();
+            toast('تم إرسال ' + res.created + ' طلب' + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
+            compareIds = [];
+            refreshCompare();
+            navigate('/me/applications');
+          } catch (e) { toast(e.message, 'error'); }
+        });
+      }
+    });
   });
 
   const fToggle = document.getElementById('filtersToggle');
@@ -636,6 +662,11 @@ function openApplyModal(job) {
         '<textarea class="textarea" id="coverLetter" placeholder="اكتب سطرين عن نفسك وليه مناسب للوظيفة..."></textarea>' +
         '<div class="hint">نصيحة: اذكر مشروع قريب من متطلبات الوظيفة.</div></div>' +
       questions +
+      '<div class="field"><label>مرفقات إضافية (اختياري، حتى ٣ ملفات)</label>' +
+        '<input class="input" type="file" id="applyFiles" multiple /></div>' +
+      '<div id="applyPreview" class="card mb-2" style="background:var(--surface-2)">' +
+        '<strong class="small">معاينة قبل الإرسال</strong>' +
+        '<div class="small muted" id="previewText">اسمك + سيرتك + إجاباتك هتتبعت لصاحب العمل.</div></div>' +
       '<div id="applyError"></div>',
     footer: '<button class="btn btn-primary" id="submitApply">إرسال الطلب</button><button class="btn btn-ghost" data-close>إلغاء</button>',
     onMount: function (root, close) {
@@ -649,8 +680,23 @@ function openApplyModal(job) {
         try {
           const res = await api('/jobs/' + job.id + '/apply', {
             method: 'POST',
-            body: { coverLetter: root.querySelector('#coverLetter').value, answers: answers }
+            body: { coverLetter: root.querySelector('#coverLetter').value, answers: answers, source: 'job-page' }
           });
+          const files = root.querySelector('#applyFiles').files;
+          if (files && files.length) {
+            const payload = [];
+            for (const f of Array.from(files).slice(0, 3)) {
+              const dataUrl = await new Promise(function (resolve) {
+                const fr = new FileReader();
+                fr.onload = function () { resolve(fr.result); };
+                fr.readAsDataURL(f);
+              });
+              payload.push({ name: f.name, type: f.type, data: dataUrl });
+            }
+            if (payload.length) {
+              await api('/applications/' + res.application.id + '/attachments', { method: 'POST', body: { files: payload } }).catch(function () {});
+            }
+          }
           close();
           toast('تم إرسال طلبك — توافقك ' + res.match.total + '%', 'success');
           navigate('/me/applications');

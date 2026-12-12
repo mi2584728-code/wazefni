@@ -646,9 +646,11 @@ export async function applicationsPage() {
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">طلباتي</h1>' +
       '<p class="muted mb-0">' + data.applications.length + ' طلب — تابع كل خطوة.</p></div>' +
-      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/me/applications/export">تصدير CSV</a>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="cmpApps">مقارنة طلبات</button>' +
+      '<a class="btn btn-outline btn-sm" href="/api/me/applications/export">تصدير CSV</a>' +
       '<a class="btn btn-outline btn-sm" href="/me/activity" data-link>نشاطي</a>' +
       '<a class="btn btn-primary btn-sm" href="/jobs" data-link>ابحث عن وظيفة</a></div></div>' +
+    '<div id="reminders"></div>' +
     '<div class="kpis mb-2">' +
       stages.slice(0, 5).map(function (s) {
         return '<div class="stat"><div class="label">' + LABELS.stage[s] + '</div><div class="value">' + (data.counts[s] || 0) + '</div></div>';
@@ -663,7 +665,9 @@ export async function applicationsPage() {
     '<div id="appList" class="stack"></div>';
 
   function render(stage) {
-    const list = stage ? data.applications.filter(function (a) { return a.status === stage; }) : data.applications;
+    const list = stage
+      ? data.applications.filter(function (a) { return a.status === stage; })
+      : data.applications.filter(function (a) { return a.status !== 'withdrawn'; });
     const box = document.getElementById('appList');
     if (!list.length) {
       box.innerHTML = '<div class="empty"><div class="icon">📄</div><h3>مفيش طلبات هنا</h3>' +
@@ -693,6 +697,7 @@ export async function applicationsPage() {
             (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
             '<div class="row mt-1">' +
               '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">تفاصيل الطلب</button>' +
+              '<button class="btn btn-ghost btn-sm" data-cmp="' + a.id + '">قارن</button>' +
               '<button class="btn btn-outline btn-sm" data-msg="' + a.id + '">مراسلة</button>' +
               (['hired', 'withdrawn'].indexOf(a.status) === -1
                 ? '<button class="btn btn-ghost btn-sm" data-withdraw="' + a.id + '" style="color:var(--danger)">سحب الطلب</button>' : '') +
@@ -718,8 +723,37 @@ export async function applicationsPage() {
             }).join('') : '') +
             '<h4>المسار</h4><ul class="timeline">' + app.timeline.map(function (t) {
               return '<li><strong>' + LABELS.stage[t.status] + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
-            }).join('') + '</ul>'
+            }).join('') + '</ul>' +
+            '<h4>قيّم تجربتك</h4><div class="row" id="expStars">' +
+              [1, 2, 3, 4, 5].map(function (n) {
+                return '<button class="icon-btn" data-exp="' + n + '" style="color:' +
+                  (app.experience && app.experience.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
+              }).join('') + '</div>' +
+            '<div id="expDone" class="small muted mt-1">' +
+              (app.experience ? 'قيّمت التجربة ' + app.experience.rating + '/5' : '') + '</div>',
+          onMount: function (root) {
+            root.querySelectorAll('[data-exp]').forEach(function (b) {
+              b.addEventListener('click', async function () {
+                const rating = Number(b.getAttribute('data-exp'));
+                await api('/applications/' + app.id + '/rate', { method: 'POST', body: { rating: rating } });
+                root.querySelectorAll('[data-exp]').forEach(function (x) {
+                  x.style.color = Number(x.getAttribute('data-exp')) <= rating ? '#f59e0b' : 'var(--muted)';
+                });
+                root.querySelector('#expDone').textContent = 'تم تسجيل تقييمك ' + rating + '/5';
+                toast('شكراً على تقييمك', 'success');
+              });
+            });
+          }
         });
+      });
+    });
+
+    box.querySelectorAll('[data-cmp]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const id = b.getAttribute('data-cmp');
+        const i = cmpIds.indexOf(id);
+        if (i === -1) { cmpIds.push(id); b.classList.add('btn-primary'); toast('اتضاف للمقارنة (' + cmpIds.length + ')'); }
+        else { cmpIds.splice(i, 1); b.classList.remove('btn-primary'); }
       });
     });
 
@@ -743,6 +777,37 @@ export async function applicationsPage() {
       });
     });
   }
+
+  // تذكيرات
+  api('/me/reminders').then(function (res) {
+    const box = document.getElementById('reminders');
+    if (!res.reminders.length) return;
+    box.innerHTML = '<div class="card mb-2" style="background:var(--accent-100)">' +
+      res.reminders.map(function (r) { return '<div class="small">• ' + esc(r.text) + '</div>'; }).join('') + '</div>';
+  }).catch(function () {});
+
+  // مقارنة الطلبات
+  const cmpBtn = document.getElementById('cmpApps');
+  let cmpIds = [];
+  cmpBtn.addEventListener('click', async function () {
+    if (cmpIds.length < 2) return toast('اختار طلبين من القائمة الأول (زرار «قارن» على كل طلب)', 'error');
+    const res = await api('/me/applications/compare?ids=' + cmpIds.join(','));
+    openModal({
+      title: 'مقارنة الطلبات',
+      wide: true,
+      body: '<div class="table-wrap"><table class="table"><thead><tr><th></th>' +
+        res.applications.map(function (a) { return '<th>' + esc(a.title) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        [['المرحلة', function (a) { return badge(a.status); }],
+         ['التوافق', function (a) { return a.score + '%'; }],
+         ['المدينة', function (a) { return esc(a.city); }],
+         ['الراتب المعلن', function (a) { return a.salary ? fmtSalary(a.salary, a.salary) : '—'; }],
+         ['عدد التحديثات', function (a) { return a.steps; }],
+         ['تاريخ التقديم', function (a) { return fmtDate(a.createdAt); }]].map(function (row) {
+          return '<tr><td class="muted small">' + row[0] + '</td>' +
+            res.applications.map(function (a) { return '<td>' + row[1](a) + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>'
+    });
+  });
 
   document.querySelectorAll('#stageFilter [data-stage]').forEach(function (b) {
     b.addEventListener('click', function () {
