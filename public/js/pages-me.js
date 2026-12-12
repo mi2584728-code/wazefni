@@ -38,7 +38,12 @@ export async function profilePage() {
       '<button class="btn btn-outline btn-sm" id="exportBtn">تصدير بياناتي</button></div></div>' +
     '<div class="grid" style="grid-template-columns:320px minmax(0,1fr);align-items:start">' +
       '<div class="stack">' +
-        '<div class="card text-center">' + avatar(u, 'lg') +
+        '<div class="card text-center">' +
+          (u.avatarUrl
+            ? '<img src="' + esc(u.avatarUrl) + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin:0 auto;display:block" />'
+            : avatar(u, 'lg')) +
+          '<label class="btn btn-ghost btn-sm mt-1" style="cursor:pointer">تغيير الصورة' +
+            '<input type="file" id="avatarInput" accept="image/png,image/jpeg" hidden /></label>' +
           '<h3 class="mt-1 mb-0">' + esc(u.name) + '</h3>' +
           '<div class="muted small">' + esc(u.title || 'ضيف مسمى وظيفي') + '</div>' +
           '<div class="row" style="justify-content:center;margin-top:8px">' +
@@ -61,6 +66,13 @@ export async function profilePage() {
             '<input type="file" id="cvInput" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" hidden /></label>' +
           '<a class="btn btn-ghost btn-sm btn-block mt-1" href="/me/cv" data-link>ابني سيرة من الموقع</a>' +
         '</div>' +
+        '<div class="card" id="readinessCard"><h4>جاهزية ملفك</h4>' +
+          '<div class="row-between small"><span class="muted">التقييم</span><strong id="readyScore">—</strong></div>' +
+          '<div class="score-bar" style="width:100%;margin-top:6px"><i id="readyBar" style="width:0%"></i></div>' +
+          '<ul class="small muted mt-1" id="readyTips" style="padding-inline-start:16px;margin-bottom:8px"></ul>' +
+          '<button class="btn btn-outline btn-sm btn-block" id="skillTestBtn">اختبر مهارة</button>' +
+          '<div id="verifiedSkills" class="row mt-1"></div>' +
+        '</div>' +
         '<div class="card"><h4>إعدادات الحساب</h4>' +
           '<label class="switch mb-1"><input type="checkbox" id="openToWork" ' + (u.openToWork ? 'checked' : '') + ' />' +
             '<span class="track"></span> متاح للعمل</label>' +
@@ -82,6 +94,10 @@ export async function profilePage() {
                 return '<option value="' + k + '" ' + (u.educationLevel === k ? 'selected' : '') + '>' + LABELS.education[k] + '</option>';
               }).join('') + '</select></div>' +
           '</div>' +
+          '<div class="field"><label>رابط فيديو تعريفي (اختياري)</label>' +
+            '<input class="input" name="videoUrl" dir="ltr" placeholder="https://youtu.be/..." value="' + esc(u.videoUrl || '') + '" /></div>' +
+          '<label class="switch mb-2"><input type="checkbox" id="hideContact" ' + (u.hideContact ? 'checked' : '') + ' />' +
+            '<span class="track"></span> إخفاء بيانات التواصل عن أصحاب العمل</label>' +
           '<div class="field"><label>نبذة عنك</label>' +
             '<textarea class="textarea" name="bio" rows="4" maxlength="1200">' + esc(u.bio) + '</textarea>' +
             '<div class="hint">اكتب ٣-٤ سطور عن خبرتك واهتماماتك.</div></div>' +
@@ -99,6 +115,10 @@ export async function profilePage() {
             '<button type="button" class="btn btn-outline btn-sm" id="addEdu">+ مؤهل</button></div>' +
           '<div id="eduList" class="stack mt-1"></div>' +
           '<div class="divider"></div>' +
+          '<div class="row-between"><h3 class="mb-0">الشهادات والدورات</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addCert">+ شهادة</button></div>' +
+          '<div id="certList" class="stack mt-1"></div>' +
+          '<div class="divider"></div>' +
           '<div class="row-between"><h3 class="mb-0">روابط</h3>' +
             '<button type="button" class="btn btn-outline btn-sm" id="addLink">+ رابط</button></div>' +
           '<div id="linkList" class="stack mt-1"></div>' +
@@ -111,6 +131,7 @@ export async function profilePage() {
   let experience = JSON.parse(JSON.stringify(u.experience || []));
   let education = JSON.parse(JSON.stringify(u.education || []));
   let links = JSON.parse(JSON.stringify(u.links || []));
+  let certifications = JSON.parse(JSON.stringify(u.certifications || []));
 
   function renderSkills() {
     document.getElementById('skillsBox').innerHTML = skills.map(function (s) {
@@ -212,6 +233,31 @@ export async function profilePage() {
       });
     });
   }
+  function renderCerts() {
+    const box = document.getElementById('certList');
+    box.innerHTML = certifications.map(function (c, i) {
+      return '<div class="row"><input class="input" data-cert="' + i + '" data-key="name" value="' + esc(c.name || '') + '" placeholder="اسم الشهادة" style="flex:1" />' +
+        '<input class="input" data-cert="' + i + '" data-key="issuer" value="' + esc(c.issuer || '') + '" placeholder="الجهة" style="max-width:140px" />' +
+        '<input class="input" data-cert="' + i + '" data-key="year" value="' + esc(c.year || '') + '" placeholder="السنة" style="max-width:90px" />' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-del-cert="' + i + '" style="color:var(--danger)">×</button></div>';
+    }).join('') || '<p class="small muted">مفيش شهادات مضافة.</p>';
+    box.querySelectorAll('[data-cert]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        certifications[Number(input.getAttribute('data-cert'))][input.getAttribute('data-key')] = input.value;
+      });
+    });
+    box.querySelectorAll('[data-del-cert]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        certifications.splice(Number(b.getAttribute('data-del-cert')), 1);
+        renderCerts();
+      });
+    });
+  }
+  document.getElementById('addCert').addEventListener('click', function () {
+    certifications.push({ name: '', issuer: '', year: '' });
+    renderCerts();
+  });
+
   document.getElementById('addExp').addEventListener('click', function () {
     experience.push({ role: '', company: '', from: '', to: '', current: false, desc: '' });
     renderExp();
@@ -224,7 +270,7 @@ export async function profilePage() {
     links.push({ label: '', url: '' });
     renderLinks();
   });
-  renderExp(); renderEdu(); renderLinks();
+  renderExp(); renderEdu(); renderLinks(); renderCerts();
 
   document.getElementById('profileForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -232,7 +278,10 @@ export async function profilePage() {
     try {
       const res = await api('/me/profile', {
         method: 'PATCH',
-        body: Object.assign(data2, { skills: skills, experience: experience, education: education, links: links })
+        body: Object.assign(data2, {
+          skills: skills, experience: experience, education: education, links: links,
+          certifications: certifications, hideContact: document.getElementById('hideContact').checked
+        })
       });
       state.user = res.user;
       window.__wz.refreshHeader();
@@ -313,6 +362,80 @@ export async function profilePage() {
     toast('تم حذف الحساب');
     navigate('/');
   });
+
+  // ---------- صورة الملف ----------
+  const avatarInput = document.getElementById('avatarInput');
+  avatarInput.addEventListener('change', function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) return toast('الصورة أكبر من ٢ ميجا', 'error');
+    const reader = new FileReader();
+    reader.onload = async function () {
+      try {
+        await api('/me/avatar', { method: 'POST', body: { name: file.name, type: file.type, data: reader.result } });
+        toast('تم تحديث الصورة', 'success');
+        profilePage();
+      } catch (err) { toast(err.message, 'error'); }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // ---------- جاهزية الملف ----------
+  (async function loadReadiness() {
+    try {
+      const data = await api('/me/readiness');
+      document.getElementById('readyScore').textContent = data.score + '%';
+      document.getElementById('readyBar').style.width = data.score + '%';
+      document.getElementById('readyTips').innerHTML = (data.tips.slice(0, 4).map(function (t) {
+        return '<li>' + esc(t) + '</li>';
+      }).join('') || '<li>ملفك جاهز</li>');
+      document.getElementById('verifiedSkills').innerHTML = Object.keys(u.skillTests || {}).map(function (k) {
+        const t = u.skillTests[k];
+        return '<span class="chip ' + (t.passed ? 'chip-brand' : '') + '">' + esc(k) + ' ' + t.score + '%</span>';
+      }).join('');
+    } catch (e) { /* صامت */ }
+  })();
+
+  document.getElementById('skillTestBtn').addEventListener('click', async function () {
+    const bank = await api('/skills');
+    const options = bank.skills.map(function (sk) {
+      return '<option value="' + esc(sk.skill) + '">' + esc(sk.label) + ' (' + sk.questions + ' أسئلة)</option>';
+    }).join('');
+    openModal({
+      title: 'اختبار مهارة',
+      body: '<div class="field"><label>اختار المهارة</label><select class="select" id="testSkill">' + options + '</select></div>' +
+        '<button class="btn btn-primary btn-sm" id="startTest">ابدأ الاختبار</button><div id="testArea" class="mt-2"></div>',
+      onMount: function (root) {
+        root.querySelector('#startTest').addEventListener('click', async function () {
+          const skill = root.querySelector('#testSkill').value;
+          const data = await api('/skills/test/' + skill);
+          root.querySelector('#testArea').innerHTML =
+            (data.previous ? '<p class="small muted">أفضل نتيجة سابقة: ' + data.previous.score + '%</p>' : '') +
+            data.questions.map(function (q, i) {
+              return '<div class="card mb-1" style="padding:12px"><strong class="small">' + (i + 1) + '. ' + esc(q.text) + '</strong>' +
+                q.options.map(function (o, oi) {
+                  return '<label class="check mt-1"><input type="radio" name="q' + q.id + '" value="' + oi + '" /> ' + esc(o) + '</label>';
+                }).join('') + '</div>';
+            }).join('') +
+            '<button class="btn btn-primary btn-sm mt-1" id="submitTest">إرسال الإجابات</button>' +
+            '<div id="testResult" class="mt-1"></div>';
+          root.querySelector('#submitTest').addEventListener('click', async function () {
+            const answers = {};
+            data.questions.forEach(function (q) {
+              const picked = root.querySelector('input[name="q' + q.id + '"]:checked');
+              if (picked) answers[q.id] = Number(picked.value);
+            });
+            const res = await api('/skills/test', { method: 'POST', body: { skill: skill, answers: answers } });
+            root.querySelector('#testResult').innerHTML =
+              '<div class="card" style="background:var(--brand-100)"><strong>نتيجتك: ' + res.result.score + '%</strong>' +
+              '<div class="small">' + res.result.correct + ' من ' + res.result.total + ' صح — ' +
+              (res.result.passed ? 'ناجح، المهارة بقت موثقة' : 'محتاج ٧٥٪ عشان تتوثق') + '</div></div>';
+            toast('تم تسجيل نتيجة الاختبار', 'success');
+          });
+        });
+      }
+    });
+  });
 }
 
 // ---------- السيرة الذاتية ----------
@@ -332,18 +455,32 @@ export async function cvPage() {
       return '<li><strong>' + esc(e.degree) + '</strong> — ' + esc(e.school) +
         ' <span style="color:#666">(' + esc(e.from || '') + ' - ' + esc(e.to || '') + ')</span></li>';
     }).join('');
+    const certs = (user.certifications || []).map(function (c) {
+      return '<li><strong>' + esc(c.name) + '</strong>' + (c.issuer ? ' — ' + esc(c.issuer) : '') +
+        (c.year ? ' <span style="color:#666">(' + esc(c.year) + ')</span>' : '') + '</li>';
+    }).join('');
+    const sections = {
+      bio: user.bio ? '<h2>نبذة</h2><div>' + esc(user.bio) + '</div>' : '',
+      skills: (user.skills || []).length ? '<h2>المهارات</h2><div>' + user.skills.map(function (sk) {
+        const t = (user.skillTests || {})[sk];
+        return esc(sk) + (t && t.passed ? ' ✓' : '');
+      }).join(' · ') + '</div>' : '',
+      experience: exp ? '<h2>الخبرة العملية</h2><ul>' + exp + '</ul>' : '',
+      education: edu ? '<h2>التعليم</h2><ul>' + edu + '</ul>' : '',
+      certifications: certs ? '<h2>الشهادات والدورات</h2><ul>' + certs + '</ul>' : '',
+      links: (user.links || []).length ? '<h2>روابط</h2><div>' +
+        user.links.map(function (l) { return esc(l.label) + ': ' + esc(l.url); }).join('<br/>') + '</div>' : ''
+    };
+    const order = user.cvSections || ['bio', 'skills', 'experience', 'education', 'certifications', 'links'];
     return '<div class="cv-paper cv-template-' + template + '" id="cvPaper">' +
-      '<h1>' + esc(user.name) + '</h1>' +
-      '<div class="cv-role">' + esc(user.title || '') + '</div>' +
-      '<div style="color:#555;font-size:.8rem;margin-top:6px">' +
-        [user.city, user.phone, user.email].filter(Boolean).map(esc).join(' · ') +
+      '<div style="display:flex;gap:14px;align-items:center">' +
+        (user.avatarUrl ? '<img src="' + esc(user.avatarUrl) + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover" />' : '') +
+        '<div><h1>' + esc(user.name) + '</h1>' +
+        '<div class="cv-role">' + esc(user.title || '') + '</div>' +
+        '<div style="color:#555;font-size:.8rem;margin-top:6px">' +
+          [user.city, user.phone, user.email].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
       '</div>' +
-      (user.bio ? '<h2>نبذة</h2><div>' + esc(user.bio) + '</div>' : '') +
-      ((user.skills || []).length ? '<h2>المهارات</h2><div>' + user.skills.map(esc).join(' · ') + '</div>' : '') +
-      (exp ? '<h2>الخبرة العملية</h2><ul>' + exp + '</ul>' : '') +
-      (edu ? '<h2>التعليم</h2><ul>' + edu + '</ul>' : '') +
-      ((user.links || []).length ? '<h2>روابط</h2><div>' +
-        user.links.map(function (l) { return esc(l.label) + ': ' + esc(l.url); }).join('<br/>') + '</div>' : '') +
+      order.map(function (k) { return sections[k] || ''; }).join('') +
     '</div>';
   }
 
@@ -353,6 +490,9 @@ export async function cvPage() {
       '<div class="row no-print">' +
         '<button class="btn btn-outline btn-sm" id="downloadHtml">' + icon('download', 15) + ' تحميل HTML</button>' +
         '<button class="btn btn-outline btn-sm" id="copyText">نسخ كنص</button>' +
+        '<a class="btn btn-outline btn-sm" href="/api/me/cv/docx" id="docxBtn">تحميل Word</a>' +
+        '<button class="btn btn-outline btn-sm" id="coverBtn">خطاب تعريفي</button>' +
+        '<button class="btn btn-outline btn-sm" id="matchBtn">فحص التوافق</button>' +
         '<button class="btn btn-primary btn-sm" id="printCv">' + icon('doc', 15) + ' طباعة / PDF</button>' +
       '</div></div>' +
     '<div class="cv-layout">' +
@@ -363,6 +503,8 @@ export async function cvPage() {
             '<label class="check"><input type="radio" name="tpl" value="2" ' + (template === '2' ? 'checked' : '') + ' /> أزرق احترافي</label>' +
             '<label class="check"><input type="radio" name="tpl" value="3" ' + (template === '3' ? 'checked' : '') + ' /> بني دافئ</label>' +
           '</div></div>' +
+        '<div class="card"><h3>ترتيب الأقسام</h3><p class="small muted">اسحب أو استخدم الأسهم لتغيير ترتيب السيرة.</p>' +
+          '<div id="sectionOrder" class="stack"></div></div>' +
         '<div class="card"><h3>نصايح سريعة</h3><ul class="small muted" style="padding-inline-start:18px">' +
           '<li>خلّي المسمى الوظيفي واضح في أول السيرة.</li>' +
           '<li>اكتب في كل خبرة رقم أو نتيجة حققتها.</li>' +
@@ -398,6 +540,99 @@ export async function cvPage() {
       await navigator.clipboard.writeText(text);
       toast('تم نسخ السيرة كنص', 'success');
     } catch (e) { toast('المتصفح منع النسخ', 'error'); }
+  });
+
+  const SECTION_LABELS = {
+    bio: 'نبذة', skills: 'المهارات', experience: 'الخبرة العملية',
+    education: 'التعليم', certifications: 'الشهادات', links: 'روابط'
+  };
+  let order = (user.cvSections || ['bio', 'skills', 'experience', 'education', 'certifications', 'links']).slice();
+  function renderOrder() {
+    const box = document.getElementById('sectionOrder');
+    box.innerHTML = order.map(function (k, i) {
+      return '<div class="row" draggable="true" data-sec="' + k + '" style="cursor:grab">' +
+        '<span class="chip" style="flex:1">' + SECTION_LABELS[k] + '</span>' +
+        '<button class="btn btn-ghost btn-sm" data-up="' + i + '">↑</button>' +
+        '<button class="btn btn-ghost btn-sm" data-down="' + i + '">↓</button></div>';
+    }).join('');
+    box.querySelectorAll('[data-up]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const i = Number(b.getAttribute('data-up'));
+        if (i > 0) { const t = order[i - 1]; order[i - 1] = order[i]; order[i] = t; saveOrder(); }
+      });
+    });
+    box.querySelectorAll('[data-down]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const i = Number(b.getAttribute('data-down'));
+        if (i < order.length - 1) { const t = order[i + 1]; order[i + 1] = order[i]; order[i] = t; saveOrder(); }
+      });
+    });
+    let dragKey = null;
+    box.querySelectorAll('[data-sec]').forEach(function (row) {
+      row.addEventListener('dragstart', function () { dragKey = row.getAttribute('data-sec'); });
+      row.addEventListener('dragover', function (e) { e.preventDefault(); });
+      row.addEventListener('drop', function (e) {
+        e.preventDefault();
+        const target = row.getAttribute('data-sec');
+        if (!dragKey || dragKey === target) return;
+        order = order.filter(function (k) { return k !== dragKey; });
+        order.splice(order.indexOf(target), 0, dragKey);
+        dragKey = null;
+        saveOrder();
+      });
+    });
+  }
+  async function saveOrder() {
+    renderOrder();
+    user.cvSections = order.slice();
+    document.querySelector('.cv-paper').outerHTML = cvHtml();
+    try { await api('/me/profile', { method: 'PATCH', body: { cvSections: order } }); } catch (e) {}
+    toast('تم حفظ ترتيب الأقسام', 'success');
+  }
+  renderOrder();
+
+  document.getElementById('coverBtn').addEventListener('click', async function () {
+    const jobs = await api('/jobs?limit=30');
+    openModal({
+      title: 'خطاب تعريفي جاهز',
+      wide: true,
+      body: '<div class="field"><label>اختار الوظيفة</label><select class="select" id="clJob">' +
+        jobs.jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.title) + ' — ' + esc(j.company ? j.company.name : '') + '</option>'; }).join('') +
+        '</select></div><button class="btn btn-primary btn-sm" id="genCl">توليد الخطاب</button>' +
+        '<textarea class="textarea mt-2" id="clText" rows="10"></textarea>' +
+        '<button class="btn btn-outline btn-sm mt-1" id="copyCl">نسخ</button>',
+      onMount: function (root) {
+        root.querySelector('#genCl').addEventListener('click', async function () {
+          const res = await api('/me/cover-letter', { method: 'POST', body: { jobId: root.querySelector('#clJob').value } });
+          root.querySelector('#clText').value = res.text;
+        });
+        root.querySelector('#copyCl').addEventListener('click', async function () {
+          await navigator.clipboard.writeText(root.querySelector('#clText').value);
+          toast('تم النسخ', 'success');
+        });
+      }
+    });
+  });
+
+  document.getElementById('matchBtn').addEventListener('click', async function () {
+    const jobs = await api('/jobs?limit=30');
+    openModal({
+      title: 'فحص توافق سيرتك مع وظيفة',
+      body: '<div class="field"><label>اختار الوظيفة</label><select class="select" id="mJob">' +
+        jobs.jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.title) + '</option>'; }).join('') +
+        '</select></div><button class="btn btn-primary btn-sm" id="runMatch">افحص</button><div id="matchOut" class="mt-2"></div>',
+      onMount: function (root) {
+        root.querySelector('#runMatch').addEventListener('click', async function () {
+          const res = await api('/me/cv/match', { method: 'POST', body: { jobId: root.querySelector('#mJob').value } });
+          root.querySelector('#matchOut').innerHTML =
+            '<div class="card"><div class="row-between"><strong>التوافق الكلي</strong><strong>' + res.overall + '%</strong></div>' +
+            '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + res.overall + '%"></i></div>' +
+            '<div class="small muted mt-1">مهارات: ' + res.skillScore + '% · نص السيرة: ' + res.textScore + '%</div>' +
+            '<div class="row mt-1">' + res.matched.map(function (x) { return '<span class="chip chip-brand">' + esc(x) + '</span>'; }).join('') + '</div>' +
+            '<p class="small mt-1">' + esc(res.advice) + '</p></div>';
+        });
+      }
+    });
   });
 }
 

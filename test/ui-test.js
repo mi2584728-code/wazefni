@@ -98,10 +98,27 @@ async function main() {
   t = await text();
   ok(t.indexOf('ملفي الشخصي') !== -1, 'صفحة الملف الشخصي');
   ok((await page.$$('#skillsBox .chip')).length >= 3, 'المهارات ظاهرة كشرائح');
+  ok(!!(await page.$('#avatarInput')), 'رفع صورة شخصية متاح');
+  ok(!!(await page.$('#certList')), 'قسم الشهادات موجود');
+  await sleep(700);
+  ok(!!(await page.$('#readyScore')) && (await page.$eval('#readyScore', e => e.textContent)).indexOf('%') !== -1, 'جاهزية الملف محسوبة');
+  await page.click('#skillTestBtn');
+  await sleep(700);
+  ok(!!(await page.$('#testSkill')), 'نافذة اختبار المهارة تفتح');
+  await page.keyboard.press('Escape');
+  await sleep(300);
   await shot('profile');
 
   await go('/me/cv');
   ok(!!(await page.$('#cvPaper')), 'معاينة السيرة الذاتية');
+  ok((await page.$$('#sectionOrder [data-sec]')).length === 6, 'ترتيب أقسام السيرة متاح');
+  const docxHref = await page.$eval('#docxBtn', e => e.getAttribute('href'));
+  ok(docxHref === '/api/me/cv/docx', 'زر تحميل Word موجود');
+  await page.click('#coverBtn');
+  await sleep(900);
+  ok(!!(await page.$('#clText')), 'نافذة الخطاب التعريفي تفتح');
+  await page.keyboard.press('Escape');
+  await sleep(300);
   t = await text();
   ok(t.indexOf('أحمد سيد') !== -1, 'اسم الباحث في السيرة');
   await page.click('[name=tpl][value="2"]');
@@ -109,6 +126,10 @@ async function main() {
   const cls = await page.$eval('#cvPaper', function (e) { return e.className; });
   ok(cls.indexOf('cv-template-2') !== -1, 'تغيير قالب السيرة', cls);
   await shot('cv');
+
+  await go('/p/usr-seeker-1');
+  t = await text();
+  ok(t.indexOf('أحمد سيد') !== -1 && t.indexOf('الخبرة') !== -1, 'الملف العام للباحث');
 
   await go('/me/saved');
   t = await text();

@@ -351,6 +351,89 @@ async function main() {
   r = await call(seeker, 'PATCH', '/me/profile', { name: '' });
   ok(r.status === 400, 'منع حفظ ملف بدون اسم', r.status);
 
+  // ---------- الملف الشخصي المتقدم ----------
+  const pngPixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  r = await call(seeker, 'POST', '/me/avatar', { name: 'a.png', type: 'image/png', data: pngPixel });
+  ok(r.status === 200 && r.data.avatarUrl, 'رفع صورة شخصية', r.status);
+  const av = await fetch(BASE + r.data.avatarUrl);
+  ok(av.status === 200 && av.headers.get('content-type').indexOf('image') === 0, 'عرض الصورة المرفوعة');
+
+  r = await call(seeker, 'GET', '/skills');
+  ok(r.status === 200 && r.data.skills.length >= 5, 'بنك المهارات');
+  r = await call(seeker, 'GET', '/skills/test/react');
+  ok(r.status === 200 && r.data.questions.length === 4 && r.data.questions[0].options.length === 4, 'أسئلة اختبار المهارة');
+  ok(r.data.questions[0].answer === undefined, 'الإجابات الصح مش مكشوفة');
+  r = await call(seeker, 'POST', '/skills/test', { skill: 'react', answers: { 0: 0, 1: 0, 2: 0, 3: 0 } });
+  ok(r.status === 200 && r.data.result.score === 100 && r.data.result.passed, 'تصحيح اختبار المهارة', JSON.stringify(r.data));
+  r = await call(seeker, 'POST', '/skills/test', { skill: 'react', answers: { 0: 1, 1: 1, 2: 1, 3: 1 } });
+  ok(r.status === 200 && r.data.result.score === 0 && r.data.best === 100, 'أفضل نتيجة محفوظة');
+
+  r = await call(seeker, 'PATCH', '/me/profile', {
+    videoUrl: 'https://youtu.be/demo', hideContact: true,
+    certifications: [{ name: 'شهادة React', issuer: 'Meta', year: '2025' }],
+    cvSections: ['experience', 'skills', 'bio', 'education', 'certifications', 'links']
+  });
+  ok(r.status === 200 && r.data.user.certifications.length === 1, 'الشهادات والفيديو', r.status);
+  ok(r.data.user.hideContact === true, 'إخفاء بيانات التواصل');
+  ok(r.data.user.cvSections[0] === 'experience', 'ترتيب أقسام السيرة محفوظ');
+
+  r = await call(seeker, 'GET', '/me/readiness');
+  ok(r.status === 200 && typeof r.data.score === 'number' && Array.isArray(r.data.tips), 'جاهزية الملف', JSON.stringify(r.data).slice(0, 80));
+
+  r = await call(cookieJar(), 'GET', '/p/usr-seeker-1');
+  ok(r.status === 200 && r.data.profile.name, 'الملف العام');
+  ok(r.data.profile.contact === null, 'الملف العام مخفي بيانات التواصل لغير المسجل');
+  r = await call(employer, 'GET', '/p/usr-seeker-1');
+  ok(r.status === 200 && r.data.profile.contact && r.data.profile.contact.email, 'صاحب العمل يشوف بيانات التواصل', JSON.stringify(r.data.profile.contact));
+
+  r = await call(seeker, 'POST', '/me/cv/match', { jobId: applyJob.id });
+  ok(r.status === 200 && typeof r.data.overall === 'number' && Array.isArray(r.data.missing), 'فحص توافق السيرة', JSON.stringify(r.data).slice(0, 80));
+  r = await call(seeker, 'POST', '/me/cover-letter', { jobId: applyJob.id });
+  ok(r.status === 200 && r.data.text.indexOf(applyJob.title) !== -1, 'توليد خطاب تعريفي');
+
+  const docxRes = await fetch(BASE + '/api/me/cv/docx', { headers: { Cookie: seeker.get() } });
+  const docxBuf = Buffer.from(await docxRes.arrayBuffer());
+  ok(docxRes.status === 200 && docxBuf.slice(0, 2).toString() === 'PK', 'تصدير السيرة DOCX', docxRes.status);
+  ok(docxBuf.indexOf(Buffer.from('word/document.xml')) !== -1, 'ملف DOCX فيه مستند Word');
+
+  // ---------- فلاتر متقدمة ومقارنة وأسئلة ----------
+  r = await call(anon, 'GET', '/jobs?verified=1&limit=50');
+  ok(r.status === 200 && r.data.jobs.every(function (j) { return j.company && j.company.verified; }), 'فلتر الشركات الموثقة', r.data.total);
+
+  r = await call(anon, 'GET', '/jobs?postedDays=7&limit=50');
+  const weekAgo = Date.now() - 7 * 86400000;
+  ok(r.status === 200 && r.data.jobs.every(function (j) { return new Date(j.createdAt).getTime() >= weekAgo; }), 'فلتر تاريخ النشر', r.data.total);
+
+  r = await call(anon, 'GET', '/jobs?q=' + encodeURIComponent('مطور -قائد') + '&limit=50');
+  ok(r.status === 200 && r.data.jobs.every(function (j) { return j.title.indexOf('قائد') === -1; }), 'بحث باستبعاد كلمة (-)', r.data.total);
+
+  r = await call(anon, 'GET', '/jobs?q=' + encodeURIComponent('React OR Flutter') + '&limit=50');
+  ok(r.status === 200 && r.data.total > 0, 'بحث بـ OR', r.data.total);
+
+  r = await call(anon, 'GET', '/jobs?lat=31.2001&lng=29.9187&maxKm=40&limit=50');
+  ok(r.status === 200 && r.data.jobs.every(function (j) { return j.city === 'الإسكندرية' || j.workMode === 'remote'; }), 'فلتر المسافة من موقع', r.data.total);
+
+  r = await call(anon, 'GET', '/jobs?limit=3');
+  const cIds = r.data.jobs.map(function (j) { return j.id; });
+  r = await call(anon, 'GET', '/jobs/compare?ids=' + cIds[0] + ',' + cIds[1]);
+  ok(r.status === 200 && r.data.jobs.length === 2 && r.data.rows.length >= 10, 'مقارنة الوظائف', r.status);
+
+  const ownJob = (await call(employer, 'GET', '/employer/jobs')).data.jobs[0];
+  r = await call(seeker, 'POST', '/jobs/' + ownJob.id + '/questions', { text: 'الشغل عن بعد ولا من المكتب؟' });
+  ok(r.status === 201 && r.data.question.id, 'سؤال على الإعلان', r.status);
+  const qid = r.data.question.id;
+  r = await call(anon, 'GET', '/jobs/' + ownJob.id + '/questions');
+  ok(r.status === 200 && r.data.questions.length >= 1, 'قراءة أسئلة الإعلان');
+  r = await call(employer, 'POST', '/questions/' + qid + '/answer', { answer: 'هجين، ٣ أيام من المكتب' });
+  ok(r.status === 200 && r.data.question.answer.indexOf('هجين') !== -1, 'رد صاحب العمل على السؤال', r.status);
+  r = await call(anon, 'GET', '/jobs/' + ownJob.id + '/questions');
+  ok(r.data.questions.some(function (q) { return q.id === qid && q.answer; }), 'الرد ظاهر في الأسئلة');
+
+  r = await call(seeker, 'POST', '/jobs/' + cIds[0] + '/view');
+  ok(r.status === 200 && r.data.ok, 'تسجيل مشاهدة الوظيفة');
+  r = await call(seeker, 'GET', '/me/recent-views');
+  ok(r.status === 200 && r.data.views.length >= 1, 'الوظائف اللي شفتها');
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

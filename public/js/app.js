@@ -141,6 +141,8 @@ route('/', pub.homePage);
 route('/jobs', pub.jobsPage);
 route('/jobs/:id', pub.jobPage);
 route('/companies', pub.companiesPage);
+route('/p/:id', pub.publicProfilePage);
+route('/compare', pub.comparePage);
 route('/companies/:id', pub.companyPage);
 route('/about', pub.aboutPage);
 route('/login', pub.loginPage);
