@@ -670,6 +670,25 @@ function openApplyModal(job) {
       '<div id="applyError"></div>',
     footer: '<button class="btn btn-primary" id="submitApply">إرسال الطلب</button><button class="btn btn-ghost" data-close>إلغاء</button>',
     onMount: function (root, close) {
+      const previewBox = root.querySelector('#previewText');
+      function refreshPreview() {
+        if (!previewBox) return;
+        const cover = (root.querySelector('#coverLetter').value || '').trim();
+        const answers = Array.from(root.querySelectorAll('[data-q]')).filter(function (t) { return t.value.trim(); });
+        const files = root.querySelector('#applyFiles').files;
+        const bits = [];
+        bits.push('الاسم: ' + state.user.name);
+        bits.push(hasCv ? 'السيرة: ' + state.user.cvFile.name : 'بدون سيرة مرفقة');
+        bits.push(cover ? 'رسالة تعريفية: ' + (cover.length > 90 ? cover.slice(0, 90) + '…' : cover) : 'بدون رسالة تعريفية');
+        bits.push('إجابات الأسئلة: ' + answers.length + ' من ' + (job.questions || []).length);
+        if (files && files.length) bits.push('مرفقات: ' + Array.from(files).map(function (f) { return f.name; }).join('، '));
+        previewBox.innerHTML = '<ul class="small" style="margin:6px 0 0;padding-inline-start:18px">' +
+          bits.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
+      }
+      root.querySelector('#coverLetter').addEventListener('input', refreshPreview);
+      root.querySelectorAll('[data-q]').forEach(function (t) { t.addEventListener('input', refreshPreview); });
+      root.querySelector('#applyFiles').addEventListener('change', refreshPreview);
+      refreshPreview();
       root.querySelector('#submitApply').addEventListener('click', async function () {
         const btn = root.querySelector('#submitApply');
         btn.disabled = true;
@@ -845,6 +864,10 @@ export async function registerPage() {
             '<div class="field"><label>اسم الشركة</label><input class="input" name="companyName" /></div>' +
             '<div class="field"><label>مسمى وظيفتك</label><input class="input" name="jobTitle" /></div>' +
           '</div>' +
+          '<label class="row small mb-2" style="gap:8px;align-items:flex-start;cursor:pointer">' +
+            '<input type="checkbox" name="acceptTerms" id="acceptTerms" required style="margin-top:3px" />' +
+            '<span>أوافق على <a href="/terms" data-link>شروط الاستخدام</a> و<a href="/privacy" data-link>سياسة الخصوصية</a>، وبوافق على معالجة بياناتي لأغراض التوظيف.</span>' +
+          '</label>' +
           '<div id="regError"></div>' +
           '<button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>' +
         '</form>' +
@@ -976,4 +999,42 @@ export async function comparePage() {
     '<div class="row mt-2">' + data.jobs.map(function (j) {
       return '<a class="btn btn-primary btn-sm" href="/jobs/' + esc(j.id) + '" data-link>قدّم على ' + esc(j.title) + '</a>';
     }).join('') + '</div>';
+}
+
+// ---------- شروط الاستخدام وسياسة الخصوصية ----------
+
+export async function termsPage() {
+  main().innerHTML =
+    '<div style="max-width:820px;margin:0 auto">' +
+      '<h1>شروط الاستخدام</h1>' +
+      '<p class="muted">آخر تحديث: ديسمبر ٢٠٢٦</p>' +
+      '<div class="card stack">' +
+        '<h2>١. الحساب</h2><p class="muted">لازم تكون فوق ١٦ سنة، وتكتب بيانات صحيحة. إنت المسؤول عن سرية كلمة المرور وعن كل نشاط على حسابك.</p>' +
+        '<h2>٢. المحتوى</h2><p class="muted">ممنوع تنشر إعلان وهمي، أو تطلب فلوس من المتقدمين، أو محتوى مخالف للقانون أو مسيء. إحنا بنراجع الإبلاغات وممكن نشيل الإعلان أو نوقف الحساب.</p>' +
+        '<h2>٣. التقديم</h2><p class="muted">لما تبعت طلب، بياناتك (الاسم، السيرة، الإجابات) بتظهر لصاحب العمل صاحب الإعلان بس. تقدر تسحب الطلب في أي وقت.</p>' +
+        '<h2>٤. الاستخدام العادل</h2><p class="muted">ممنوع استخدام الموقع لإرسال رسائل جماعية أو تجميع بيانات المتقدمين لأغراض تانية، أو محاولة تعطيل الخدمة.</p>' +
+        '<h2>٥. النسخة التجريبية</h2><p class="muted">دي نسخة تجريبية مجانية على استضافة مجانية. ممكن السيرفر ينام أو البيانات التجريبية تترجع من أول وجديد، ومفيش ضمان استمرارية أو تعويض.</p>' +
+        '<h2>٦. التغييرات</h2><p class="muted">ممكن نحدّث الشروط، وأي تغيير مهم هنعلن عنه على الموقع.</p>' +
+      '</div>' +
+      '<div class="row mt-2"><a class="btn btn-outline" href="/privacy" data-link>سياسة الخصوصية</a>' +
+      '<a class="btn btn-ghost" href="/about" data-link>إزاي بيشتغل؟</a></div>' +
+    '</div>';
+}
+
+export async function privacyPage() {
+  main().innerHTML =
+    '<div style="max-width:820px;margin:0 auto">' +
+      '<h1>سياسة الخصوصية</h1>' +
+      '<p class="muted">آخر تحديث: ديسمبر ٢٠٢٦</p>' +
+      '<div class="card stack">' +
+        '<h2>إيه اللي بنجمعه</h2><p class="muted">بيانات الحساب (الاسم، البريد، المدينة)، بيانات الملف (المهارات، الخبرة، التعليم، السيرة، الصورة لو رفعتها)، والطلبات والرسائل اللي بتبعتها على المنصة.</p>' +
+        '<h2>مين بيشوف بياناتك</h2><p class="muted">صاحب العمل بيشوف طلبك والبيانات اللي بعتّها معاه بس. تقدر تخفي ملفك من الظهور العام، وتقدر تخفي أقسام معينة من ملفك العام.</p>' +
+        '<h2>الإشعارات</h2><p class="muted">بتقدر تتحكم في كل نوع إشعار من إعدادات حسابك، أو تقفلهم كلهم.</p>' +
+        '<h2>التخزين</h2><p class="muted">البيانات محفوظة على سيرفر المنصة. في النسخة التجريبية ممكن تُمسح لو الاستضافة أعدت التشغيل، وبنرجع البيانات التجريبية بس.</p>' +
+        '<h2>حذف حسابك</h2><p class="muted">من صفحة الملف الشخصي تقدر تحذف حسابك نهائياً، وكل بياناتك وطلباتك بتتشال معاه.</p>' +
+        '<h2>حقوقك</h2><p class="muted">تصدّر بياناتك في أي وقت كملف JSON من صفحة الملف الشخصي، وتطلب حذفها.</p>' +
+        '<h2>التواصل</h2><p class="muted">لأي سؤال عن الخصوصية استخدم صفحة <a href="/about" data-link>إزاي بيشتغل</a> أو راسلنا من داخل الموقع.</p>' +
+      '</div>' +
+      '<div class="row mt-2"><a class="btn btn-outline" href="/terms" data-link>شروط الاستخدام</a></div>' +
+    '</div>';
 }

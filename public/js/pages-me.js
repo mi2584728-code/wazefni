@@ -895,32 +895,77 @@ export async function savedPage() {
 export async function messagesPage(ctx) {
   if (!requireRole()) return;
   const activeId = ctx && ctx.params ? ctx.params.id : null;
-  const data = await api('/threads');
+  const archived = new URLSearchParams(location.search).get('archived') === '1';
+  const data = await api('/threads' + (archived ? '?archived=1' : ''));
   const isEmployer = state.user.role === 'employer';
 
+  function threadItem(t) {
+    const other = isEmployer ? t.seeker : t.employer;
+    return '<div class="thread-item ' + (activeId === t.id ? 'active' : '') + '" data-thread="' + t.id + '">' +
+      '<div class="row-between"><strong class="small">' + esc(other ? other.name : '') + '</strong>' +
+      (t.unread ? '<span class="chip chip-brand">' + t.unread + '</span>' : '') + '</div>' +
+      '<div class="muted small">' + esc(t.job ? t.job.title : '') + '</div>' +
+      '<div class="preview">' + esc(t.lastMessage ? t.lastMessage.body : 'مفيش رسائل') + '</div>' +
+    '</div>';
+  }
+
   main().innerHTML =
-    '<h1>الرسائل</h1>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">الرسائل</h1>' +
+      '<p class="muted mb-0">' + data.threads.length + ' محادثة' + (archived ? ' مؤرشفة' : '') + ' — كل تواصلك مع أصحاب العمل في مكان واحد.</p></div>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? 'المحادثات النشطة' : 'المؤرشفة') + '</button>' +
+      '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>إعدادات الإشعارات</a></div></div>' +
+    '<div class="field mb-2"><input class="input" id="msgSearch" placeholder="ابحث في كل رسائلك..." autocomplete="off" /></div>' +
+    '<div id="searchResults" class="stack mb-2"></div>' +
     '<div class="chat-layout mt-2">' +
-      '<div class="card card-flush thread-list">' +
-        (data.threads.length ? data.threads.map(function (t) {
-          const other = isEmployer ? t.seeker : t.employer;
-          return '<div class="thread-item ' + (activeId === t.id ? 'active' : '') + '" data-thread="' + t.id + '">' +
-            '<div class="row-between"><strong class="small">' + esc(other ? other.name : '') + '</strong>' +
-            (t.unread ? '<span class="chip chip-brand">' + t.unread + '</span>' : '') + '</div>' +
-            '<div class="muted small">' + esc(t.job ? t.job.title : '') + '</div>' +
-            '<div class="preview">' + esc(t.lastMessage ? t.lastMessage.body : 'مفيش رسائل') + '</div>' +
-          '</div>';
-        }).join('') : '<div class="empty">مفيش محادثات</div>') +
+      '<div class="card card-flush thread-list" id="threadList">' +
+        (data.threads.length ? data.threads.map(threadItem).join('') : '<div class="empty">مفيش محادثات' + (archived ? ' مؤرشفة' : '') + '</div>') +
       '</div>' +
       '<div class="card card-flush chat-panel" id="chatPanel">' +
         '<div class="empty" style="margin:auto;border:0">اختار محادثة من القائمة</div>' +
       '</div>' +
     '</div>';
 
-  document.querySelectorAll('[data-thread]').forEach(function (item) {
-    item.addEventListener('click', function () {
-      navigate('/messages/' + item.getAttribute('data-thread'));
+  function bindThreadItems(scope) {
+    scope.querySelectorAll('[data-thread]').forEach(function (item) {
+      item.addEventListener('click', function () {
+        navigate('/messages/' + item.getAttribute('data-thread'));
+      });
     });
+  }
+  bindThreadItems(document);
+
+  document.getElementById('archToggle').addEventListener('click', function () {
+    navigate('/messages' + (archived ? '' : '?archived=1'));
+  });
+
+  // بحث في كل الرسائل
+  const searchInput = document.getElementById('msgSearch');
+  let searchTimer = null;
+  searchInput.addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    const q = searchInput.value.trim();
+    const box = document.getElementById('searchResults');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    searchTimer = setTimeout(async function () {
+      try {
+        const res = await api('/messages/search?q=' + encodeURIComponent(q));
+        box.innerHTML = res.results.length
+          ? '<div class="card"><div class="row-between mb-1"><strong>نتايج البحث (' + res.results.length + ')</strong>' +
+              '<button class="btn btn-ghost btn-sm" id="clearSearch">إلغاء</button></div>' +
+              res.results.map(function (r) {
+                return '<div class="row-between" style="padding:8px 0;border-top:1px solid var(--line)">' +
+                  '<div><strong class="small">' + esc(r.otherName) + '</strong>' +
+                  '<div class="small muted">' + esc(r.body.slice(0, 140)) + '</div></div>' +
+                  '<a class="btn btn-outline btn-sm" href="/messages/' + esc(r.threadId) + '" data-link>افتح</a></div>';
+              }).join('') + '</div>'
+          : '<div class="card"><span class="muted small">مفيش رسائل فيها "' + esc(q) + '"</span></div>';
+        const clear = document.getElementById('clearSearch');
+        if (clear) clear.addEventListener('click', function () {
+          searchInput.value = '';
+          box.innerHTML = '';
+        });
+      } catch (err) { box.innerHTML = '<div class="error-text">' + esc(err.message) + '</div>'; }
+    }, 300);
   });
 
   if (!activeId) return;
@@ -931,33 +976,155 @@ export async function messagesPage(ctx) {
     '<div class="row-between" style="padding:12px 16px;border-bottom:1px solid var(--line)">' +
       '<div class="row">' + avatar(other) + '<div><strong>' + esc(other ? other.name : '') + '</strong>' +
       '<div class="muted small">' + esc(chat.thread.job ? chat.thread.job.title : '') + '</div></div></div>' +
-      (isEmployer ? '<a class="btn btn-outline btn-sm" href="/employer/applicants?jobId=' + esc(chat.thread.jobId) + '" data-link>ملف المتقدم</a>' : '') +
+      '<div class="row">' +
+        (isEmployer ? '<a class="btn btn-outline btn-sm" href="/employer/applicants?jobId=' + esc(chat.thread.jobId) + '" data-link>ملف المتقدم</a>' : '') +
+        '<button class="btn btn-outline btn-sm" id="archThread">' + (chat.thread.archived ? 'رجّع للمحادثات' : 'أرشفة') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="blockUser" style="color:var(--danger)">حظر</button>' +
+      '</div>' +
     '</div>' +
     '<div class="chat-messages" id="chatMessages">' +
       chat.messages.map(function (m) {
-        return '<div class="bubble ' + (m.mine ? 'mine' : '') + '">' + esc(m.body) +
-          '<span class="when">' + fmtDateTime(m.createdAt) + '</span></div>';
+        return '<div class="bubble ' + (m.mine ? 'mine' : '') + '" data-msgid="' + esc(m.id) + '">' + esc(m.body) +
+          '<span class="when">' + fmtDateTime(m.createdAt) + '</span>' +
+          (m.mine ? '<button class="icon-btn" data-del="' + esc(m.id) + '" title="حذف الرسالة" style="opacity:.6;font-size:.7rem">✕</button>' : '') +
+          '</div>';
       }).join('') +
     '</div>' +
     '<form class="chat-input" id="msgForm">' +
+      '<select class="select" id="tplPick" style="max-width:170px"><option value="">قالب رسالة…</option></select>' +
       '<input class="input" name="body" placeholder="اكتب رسالة..." autocomplete="off" />' +
       '<button class="btn btn-primary" type="submit">إرسال</button>' +
     '</form>';
 
   const box = document.getElementById('chatMessages');
   box.scrollTop = box.scrollHeight;
+  const input = document.querySelector('#msgForm [name=body]');
+
+  // قوالب الرسائل
+  const tpls = await api('/me/message-templates').catch(function () { return { templates: [], defaults: [] }; });
+  const pick = document.getElementById('tplPick');
+  tpls.templates.forEach(function (t) {
+    pick.insertAdjacentHTML('beforeend', '<option value="' + esc(t.body) + '">' + esc(t.title) + '</option>');
+  });
+  tpls.defaults.forEach(function (t) {
+    pick.insertAdjacentHTML('beforeend', '<option value="' + esc(t.body) + '">' + esc(t.title) + ' (جاهز)</option>');
+  });
+  pick.addEventListener('change', function () {
+    if (pick.value) { input.value = pick.value; input.focus(); pick.value = ''; }
+  });
+
+  // أرشفة المحادثة
+  document.getElementById('archThread').addEventListener('click', async function () {
+    try {
+      const res = await api('/threads/' + activeId + '/archive', { method: 'POST', body: { archived: !chat.thread.archived } });
+      toast(res.archived ? 'اتأرشفت المحادثة' : 'رجعت للمحادثات النشطة', 'success');
+      navigate('/messages');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  // حظر الطرف التاني
+  document.getElementById('blockUser').addEventListener('click', function () {
+    if (!other) return;
+    openModal({
+      title: 'حظر ' + other.name,
+      body: '<p class="small muted">لو حظرت المستخدم، مش هينفع تتبادلوا رسائل تاني. تقدر تلغي الحظر من الإعدادات في أي وقت.</p>' +
+        '<div class="field"><label>السبب (اختياري)</label><textarea class="textarea" id="blockReason" rows="2"></textarea></div>',
+      footer: '<button class="btn btn-danger" id="doBlock">حظر</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#doBlock').addEventListener('click', async function () {
+          try {
+            await api('/me/blocks', { method: 'POST', body: { userId: other.id, reason: root.querySelector('#blockReason').value } });
+            close();
+            toast('اتحظر المستخدم', 'success');
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
+
+  // حذف رسالة
+  box.querySelectorAll('[data-del]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const ok = await confirmDialog('حذف الرسالة', 'الرسالة هتتشال من المحادثة للطرفين. تكمل؟', 'حذف');
+      if (!ok) return;
+      try {
+        await api('/messages/' + b.getAttribute('data-del'), { method: 'DELETE' });
+        const bubble = b.closest('.bubble');
+        bubble.innerHTML = 'اتحذفت الرسالة<span class="when">' + fmtDateTime(new Date().toISOString()) + '</span>';
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
 
   document.getElementById('msgForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    const input = e.target.querySelector('[name=body]');
     if (!input.value.trim()) return;
     try {
       const res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
       input.value = '';
-      box.insertAdjacentHTML('beforeend', '<div class="bubble mine">' + esc(res.message.body) +
+      box.insertAdjacentHTML('beforeend', '<div class="bubble mine" data-msgid="' + esc(res.message.id) + '">' + esc(res.message.body) +
         '<span class="when">الآن</span></div>');
       box.scrollTop = box.scrollHeight;
     } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+// ---------- إعدادات الحساب والإشعارات ----------
+
+export async function settingsPage() {
+  if (!requireRole()) return;
+  const [prefs, blocks] = await Promise.all([api('/me/notification-settings'), api('/me/blocks')]);
+  const labels = {
+    application: 'تحديثات الطلبات', message: 'الرسائل', job: 'وظائف جديدة',
+    interview: 'المقابلات', system: 'إشعارات النظام'
+  };
+  main().innerHTML =
+    '<h1>الإعدادات</h1>' +
+    '<div class="grid grid-2 mt-2">' +
+      '<div class="card"><h2 class="mb-1">الإشعارات</h2>' +
+        '<p class="muted small">اختار اللي عايز توصلك إشعارات بيه. الإعدادات بتتطبق على كل إشعار جديد.</p>' +
+        Object.keys(labels).map(function (k) {
+          return '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
+            '<span>' + labels[k] + '</span>' +
+            '<input type="checkbox" data-pref="' + k + '" ' + (prefs.settings[k] !== false ? 'checked' : '') + ' />' +
+          '</label>';
+        }).join('') +
+        '<button class="btn btn-primary btn-sm mt-2" id="savePrefs">حفظ الإعدادات</button>' +
+      '</div>' +
+      '<div class="card"><h2 class="mb-1">المستخدمون المحظورون</h2>' +
+        (blocks.blocks.length ? blocks.blocks.map(function (b) {
+          return '<div class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
+            '<div><strong class="small">' + esc(b.name) + '</strong>' +
+            (b.company ? '<div class="muted small">' + esc(b.company) + '</div>' : '') +
+            (b.reason ? '<div class="muted small">' + esc(b.reason) + '</div>' : '') + '</div>' +
+            '<button class="btn btn-outline btn-sm" data-unblock="' + esc(b.userId) + '">إلغاء الحظر</button></div>';
+        }).join('') : '<p class="muted small">مفيش مستخدمين محظورين.</p>') +
+      '</div>' +
+    '</div>' +
+    '<div class="card mt-2"><h2 class="mb-1">الخصوصية</h2>' +
+      '<p class="muted small">تقدر تصدّر بياناتك أو تحذف حسابك من صفحة <a href="/me/profile" data-link>ملفي الشخصي</a>.</p>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/privacy" data-link>سياسة الخصوصية</a>' +
+      '<a class="btn btn-outline btn-sm" href="/terms" data-link>شروط الاستخدام</a></div>' +
+    '</div>';
+
+  document.getElementById('savePrefs').addEventListener('click', async function () {
+    const body = {};
+    document.querySelectorAll('[data-pref]').forEach(function (c) {
+      body[c.getAttribute('data-pref')] = c.checked;
+    });
+    try {
+      await api('/me/notification-settings', { method: 'PATCH', body: body });
+      toast('اتحفظت الإعدادات', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  document.querySelectorAll('[data-unblock]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      try {
+        await api('/me/blocks/' + b.getAttribute('data-unblock'), { method: 'DELETE' });
+        toast('اتلغى الحظر', 'success');
+        settingsPage();
+      } catch (err) { toast(err.message, 'error'); }
+    });
   });
 }
 

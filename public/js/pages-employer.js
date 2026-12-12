@@ -322,7 +322,8 @@ export async function applicantsPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">المتقدمون</h1>' +
-      '<p class="muted mb-0" id="appCount">' + appsData.total + ' متقدم — مرتبين بدرجة التوافق.</p></div></div>' +
+      '<p class="muted mb-0" id="appCount">' + appsData.total + ' متقدم — مرتبين بدرجة التوافق.</p></div>' +
+      '<a class="btn btn-outline btn-sm" id="exportApplicants" href="/api/employer/applicants/export' + (jobId ? '?jobId=' + encodeURIComponent(jobId) : '') + '">' + icon('download', 16) + ' تصدير نتائج الفرز (CSV)</a></div>' +
     '<div class="card mb-2"><div class="row">' +
       '<select class="select" id="jobFilter" style="max-width:260px"><option value="">كل الوظائف</option>' +
         jobsData.jobs.map(function (j) {

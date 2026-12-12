@@ -90,6 +90,23 @@ function sendFile(req, res, filePath, statusCode) {
   return true;
 }
 
+// حد أعلى لعدد الطلبات لكل IP في الدقيقة (حماية بسيطة)
+const rateBuckets = new Map();
+const RATE_LIMIT = 240; // طلب في الدقيقة
+const RATE_WINDOW = 60000;
+
+function rateLimited(ip) {
+  const now = Date.now();
+  let bucket = rateBuckets.get(ip);
+  if (!bucket || now - bucket.start > RATE_WINDOW) {
+    bucket = { start: now, count: 0 };
+    rateBuckets.set(ip, bucket);
+  }
+  bucket.count++;
+  if (rateBuckets.size > 5000) rateBuckets.clear();
+  return bucket.count > RATE_LIMIT;
+}
+
 const server = http.createServer(function (req, res) {
   const started = Date.now();
   const urlObj = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -97,6 +114,14 @@ const server = http.createServer(function (req, res) {
 
   // الـ API الأول
   if (urlObj.pathname.indexOf('/api/') === 0) {
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+      (req.socket && req.socket.remoteAddress) || 'unknown';
+    if (rateLimited(ip)) {
+      res.setHeader('Retry-After', '60');
+      res.writeHead(429, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: 'طلبات كتير في وقت قصير، استنى دقيقة وحاول تاني' }));
+      return;
+    }
     api.handle(req, res, urlObj);
     return;
   }

@@ -94,14 +94,14 @@ async function main() {
 
   // ---------- تسجيل ودخول ----------
   const email = 'test-' + Date.now() + '@example.com';
-  r = await call(seeker, 'POST', '/auth/register', { role: 'seeker', name: 'مستخدم اختبار', email: email, password: 'secret123', city: 'القاهرة' });
+  r = await call(seeker, 'POST', '/auth/register', { role: 'seeker', name: 'مستخدم اختبار', email: email, password: 'secret123', city: 'القاهرة', acceptTerms: true });
   ok(r.status === 201 && r.data.user.role === 'seeker', 'تسجيل باحث جديد', r.status);
   ok(r.data.user.email === email, 'البريد محفوظ صح');
 
-  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'مكرر', email: email, password: 'secret123' });
+  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'مكرر', email: email, password: 'secret123', acceptTerms: true });
   ok(r.status === 409, 'منع تكرار البريد', r.status);
 
-  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'قصير', email: 'x' + Date.now() + '@e.com', password: '123' });
+  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'قصير', email: 'x' + Date.now() + '@e.com', password: '123', acceptTerms: true });
   ok(r.status === 400, 'منع كلمة مرور قصيرة', r.status);
 
   const freshJar = cookieJar();
@@ -472,6 +472,67 @@ async function main() {
   ok(r.status === 200 && r.data.withdrawn >= 1, 'سحب الطلبات تلقائياً عند إغلاق الإعلان', JSON.stringify(r.data.withdrawn));
   r = await call(seeker, 'GET', '/applications/' + closeAppId);
   ok(r.data.application.status === 'withdrawn', 'الطلب اتسحب فعلاً');
+
+  // ---------- دفعة ٤: الرسائل والإشعارات والخصوصية ----------
+  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'بدون موافقة', email: 'nt' + Date.now() + '@e.com', password: 'secret123' });
+  ok(r.status === 400, 'التسجيل بيرفض من غير موافقة على الشروط', r.status);
+
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة اختبار المحادثة', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+  const chatJobId = r.data.job.id;
+  r = await call(seeker, 'POST', '/jobs/' + chatJobId + '/apply', { coverLetter: 'اختبار المحادثة' });
+  const chatAppId = r.data.application.id;
+  r = await call(seeker, 'POST', '/threads', { applicationId: chatAppId });
+  const chatId = r.data.thread.id;
+  r = await call(employer, 'POST', '/threads/' + chatId + '/messages', { body: 'كلمة سرية فريدة زيبرا٩٩' });
+  const empMsgId = r.data.message.id;
+  r = await call(seeker, 'GET', '/messages/search?q=' + encodeURIComponent('زيبرا٩٩'));
+  ok(r.status === 200 && r.data.results.length >= 1, 'البحث داخل الرسائل', r.status);
+
+  r = await call(seeker, 'POST', '/me/message-templates', { title: 'قالب اختبار', body: 'نص القالب' });
+  ok(r.status === 201, 'إنشاء قالب رسالة', r.status);
+  const tplId = r.data.template.id;
+  r = await call(seeker, 'GET', '/me/message-templates');
+  ok(r.data.templates.some(function (t) { return t.id === tplId; }) && r.data.defaults.length >= 3, 'قوالب الرسائل الجاهزة');
+  r = await call(seeker, 'DELETE', '/me/message-templates/' + tplId);
+  ok(r.status === 200 && r.data.deleted, 'حذف قالب رسالة');
+
+  r = await call(seeker, 'DELETE', '/messages/' + empMsgId);
+  ok(r.status === 403, 'مش ممكن تحذف رسالة غيرك');
+  r = await call(employer, 'DELETE', '/messages/' + empMsgId);
+  ok(r.status === 200 && r.data.deleted, 'حذف رسالتي أنا');
+
+  r = await call(seeker, 'POST', '/threads/' + chatId + '/archive', { archived: true });
+  ok(r.status === 200 && r.data.archived, 'أرشفة المحادثة');
+  r = await call(seeker, 'GET', '/threads?archived=1');
+  ok(r.data.threads.some(function (t) { return t.id === chatId; }), 'المحادثة ظاهرة في المؤرشفة');
+  r = await call(seeker, 'POST', '/threads/' + chatId + '/archive', { archived: false });
+  ok(r.data.archived === false, 'إلغاء أرشفة المحادثة');
+
+  const empUser = (await call(seeker, 'GET', '/threads/' + chatId)).data.thread.employer;
+  r = await call(seeker, 'POST', '/me/blocks', { userId: empUser.id, reason: 'إزعاج' });
+  ok(r.status === 201, 'حظر مستخدم', r.status);
+  r = await call(employer, 'POST', '/threads/' + chatId + '/messages', { body: 'رسالة بعد الحظر' });
+  ok(r.status === 403, 'الرسائل بتتوقف بعد الحظر', r.status);
+  r = await call(seeker, 'GET', '/me/blocks');
+  ok(r.data.blocks.some(function (b) { return b.userId === empUser.id; }), 'قائمة المحظورين');
+  r = await call(seeker, 'DELETE', '/me/blocks/' + empUser.id);
+  ok(r.status === 200 && r.data.unblocked, 'إلغاء الحظر');
+  r = await call(employer, 'POST', '/threads/' + chatId + '/messages', { body: 'رسالة بعد فك الحظر' });
+  ok(r.status === 201, 'الرسائل رجعت بعد فك الحظر', r.status);
+
+  r = await call(seeker, 'PATCH', '/me/notification-settings', { message: false });
+  ok(r.status === 200 && r.data.settings.message === false, 'إعدادات الإشعارات', r.status);
+  r = await call(seeker, 'PATCH', '/me/notification-settings', { message: true });
+  ok(r.data.settings.message === true, 'إرجاع إعداد الإشعارات');
+
+  const csvRes = await fetch(BASE + '/api/employer/applicants/export', { headers: { Cookie: employer.get() } });
+  const csvText = await csvRes.text();
+  ok(csvRes.status === 200 && csvText.indexOf('الوظيفة') !== -1, 'تصدير نتائج الفرز CSV', csvRes.status);
+
+  const privacyRes = await fetch(BASE + '/privacy');
+  ok(privacyRes.status === 200, 'صفحة سياسة الخصوصية متاحة', privacyRes.status);
+  const termsRes = await fetch(BASE + '/terms');
+  ok(termsRes.status === 200, 'صفحة شروط الاستخدام متاحة', termsRes.status);
 
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {

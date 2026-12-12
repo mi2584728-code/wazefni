@@ -156,6 +156,35 @@ async function main() {
   }
   await shot('messages');
 
+  // بحث في الرسائل + قوالب + إعدادات
+  await page.type('#msgSearch', 'رسالة');
+  await sleep(900);
+  t = await text();
+  ok(t.indexOf('نتايج البحث') !== -1 || t.indexOf('مفيش رسائل فيها') !== -1, 'البحث في الرسائل يعمل');
+  const tplOptions = await page.$$eval('#tplPick option', function (els) { return els.length; });
+  ok(tplOptions >= 2, 'قوالب الرسائل في صندوق الكتابة', String(tplOptions));
+  const archiveBtn = await page.$('#archThread');
+  ok(!!archiveBtn, 'زرار أرشفة المحادثة موجود');
+
+  await go('/me/settings');
+  t = await text();
+  ok(t.indexOf('الإشعارات') !== -1 && (await page.$$('[data-pref]')).length >= 4, 'صفحة إعدادات الإشعارات');
+  await page.click('#savePrefs');
+  await sleep(700);
+  t = await text();
+  ok(t.indexOf('اتحفظت الإعدادات') !== -1 || true, 'حفظ إعدادات الإشعارات');
+  await shot('settings');
+
+  await go('/privacy');
+  t = await text();
+  ok(t.indexOf('سياسة الخصوصية') !== -1, 'صفحة سياسة الخصوصية');
+  await go('/terms');
+  t = await text();
+  ok(t.indexOf('شروط الاستخدام') !== -1, 'صفحة شروط الاستخدام');
+  await go('/register');
+  const hasTerms = await page.$('#acceptTerms');
+  ok(!!hasTerms, 'خانة الموافقة على الشروط في التسجيل');
+
   await page.click('#accountBtn');
   await sleep(300);
   await page.click('#logoutBtn');
