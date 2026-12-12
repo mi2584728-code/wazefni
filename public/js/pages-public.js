@@ -1,0 +1,699 @@
+// ============================================================
+// pages-public.js — صفحات الزوار: الرئيسية، الوظائف، تفاصيل
+// الوظيفة، الشركات، إزاي بيشتغل، الدخول والتسجيل.
+// ============================================================
+
+import {
+  state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
+  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData
+} from './core.js';
+
+const main = function () { return document.getElementById('main'); };
+
+function jobCard(j) {
+  return '<a class="job-card card-hover" href="/jobs/' + esc(j.id) + '" data-link>' +
+    '<div class="top">' + jobLogo(j.company) +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="job-title">' + esc(j.title) + '</div>' +
+        '<div class="job-meta">' +
+          '<span>' + esc(j.company ? j.company.name : '') + '</span>' +
+          '<span>·</span><span>' + esc(j.city) + '</span>' +
+          '<span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode) + '</span>' +
+          '<span>·</span><span>' + esc(LABELS.type[j.type] || j.type) + '</span>' +
+        '</div>' +
+      '</div>' +
+      (j.featured ? '<span class="chip chip-accent">مميزة</span>' : '') +
+    '</div>' +
+    '<div class="job-tags">' + (j.skills || []).slice(0, 5).map(function (s) {
+      return '<span class="chip">' + esc(s) + '</span>';
+    }).join('') + '</div>' +
+    '<div class="job-foot">' +
+      '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
+      '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + (j.applicants || 0) + ' متقدم</span>' +
+    '</div>' +
+  '</a>';
+}
+
+// ---------- الرئيسية ----------
+
+export async function homePage() {
+  const [stats, meta, featured, latest] = await Promise.all([
+    api('/stats'), api('/jobs/meta'),
+    api('/jobs?featured=1&limit=6'), api('/jobs?limit=5&sort=newest')
+  ]);
+
+  main().innerHTML =
+    '<section class="hero">' +
+      '<h1>لاقي شغلك الجاي مع وظفني</h1>' +
+      '<p>منصة توظيف عربية: ابحث بين مئات الوظائف، قدّم بضغطة واحدة، وتابع كل طلب خطوة بخطوة. وأصحاب العمل يلاقوا الشخص المناسب بترتيب ذكي.</p>' +
+      '<form class="hero-search" id="heroSearch">' +
+        '<div class="search-input" style="flex:2;min-width:200px">' +
+          '<span class="icon">' + icon('search') + '</span>' +
+          '<input class="input" name="q" placeholder="المسمى الوظيفي أو المهارة" aria-label="ابحث" />' +
+        '</div>' +
+        '<select class="select" name="city" style="flex:1;min-width:140px" aria-label="المدينة">' +
+          '<option value="">كل المدن</option>' +
+          meta.cities.map(function (c) { return '<option value="' + esc(c.value) + '">' + esc(c.value) + '</option>'; }).join('') +
+        '</select>' +
+        '<button class="btn btn-primary btn-lg" type="submit">ابحث</button>' +
+      '</form>' +
+      '<div class="hero-stats">' +
+        '<div><strong>' + stats.jobs + '</strong><span>وظيفة متاحة</span></div>' +
+        '<div><strong>' + stats.companies + '</strong><span>شركة مسجلة</span></div>' +
+        '<div><strong>' + stats.applications + '</strong><span>طلب تم تقديمه</span></div>' +
+        '<div><strong>' + stats.hired + '</strong><span>تعيين ناجح</span></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="section">' +
+      '<div class="section-head"><h2>أقسام بتوظف دلوقتي</h2>' +
+        '<a href="/jobs" data-link class="small">شوف كل الوظائف ' + icon('arrow', 15) + '</a></div>' +
+      '<div class="cat-grid">' +
+        meta.depts.slice(0, 8).map(function (d) {
+          return '<a class="cat" href="/jobs?dept=' + encodeURIComponent(d.value) + '" data-link>' +
+            '<strong>' + esc(LABELS.dept[d.value] || d.value) + '</strong>' +
+            '<span>' + d.count + ' وظيفة</span></a>';
+        }).join('') +
+      '</div>' +
+    '</section>' +
+
+    '<section class="section">' +
+      '<div class="section-head"><h2>وظائف مميزة</h2>' +
+        '<a href="/jobs?featured=1" data-link class="small">كل المميزة ' + icon('arrow', 15) + '</a></div>' +
+      '<div class="stack">' + featured.jobs.map(jobCard).join('') + '</div>' +
+    '</section>' +
+
+    '<section class="section">' +
+      '<div class="section-head"><h2>أحدث الوظائف</h2></div>' +
+      '<div class="stack">' + latest.jobs.map(jobCard).join('') + '</div>' +
+    '</section>' +
+
+    '<section class="section">' +
+      '<div class="section-head"><h2>إزاي بيشتغل</h2></div>' +
+      '<div class="steps">' +
+        '<div class="step"><div class="num">١</div><h3>اعمل حسابك وملفك</h3>' +
+          '<p class="muted">سجّل في دقيقة، ضيف مهاراتك وخبرتك، وارفع سيرتك الذاتية أو ابنيها من الموقع.</p></div>' +
+        '<div class="step"><div class="num">٢</div><h3>ابحث وقدّم</h3>' +
+          '<p class="muted">فلتر بالمدينة أو طريقة العمل أو الراتب، احفظ بحثك، وقدّم بضغطة واحدة.</p></div>' +
+        '<div class="step"><div class="num">٣</div><h3>تابع كل خطوة</h3>' +
+          '<p class="muted">شوف حالة كل طلب: مراجعة، قائمة مختصرة، مقابلة، عرض. وتواصل مع صاحب العمل مباشرة.</p></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="section">' +
+      '<div class="cta-band">' +
+        '<div><h2 class="mb-1">عندك وظيفة فاضية؟</h2>' +
+          '<p class="muted mb-0">انشر إعلانك في دقايق، وشوف المتقدمين مرتبين حسب توافقهم مع المتطلبات.</p></div>' +
+        '<div class="row"><a class="btn btn-outline" href="/register" data-link>حساب صاحب عمل</a>' +
+        '<a class="btn btn-primary" href="/employer/jobs/new" data-link>انشر وظيفة</a></div>' +
+      '</div>' +
+    '</section>';
+
+  document.getElementById('heroSearch').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const data = formData(e.target);
+    const params = new URLSearchParams();
+    if (data.q) params.set('q', data.q);
+    if (data.city) params.set('city', data.city);
+    navigate('/jobs' + (params.toString() ? '?' + params.toString() : ''));
+  });
+}
+
+// ---------- الوظائف ----------
+
+const FILTER_KEYS = ['q', 'city', 'type', 'mode', 'seniority', 'dept', 'skill', 'company', 'minSalary', 'sort', 'page', 'featured'];
+
+function readFilters() {
+  const params = new URLSearchParams(location.search);
+  const f = {};
+  FILTER_KEYS.forEach(function (k) { f[k] = params.get(k) || ''; });
+  if (!f.sort) f.sort = 'newest';
+  if (!f.page) f.page = '1';
+  return f;
+}
+
+function writeFilters(f) {
+  const params = new URLSearchParams();
+  Object.keys(f).forEach(function (k) {
+    if (f[k] && !(k === 'sort' && f[k] === 'newest') && !(k === 'page' && f[k] === '1')) params.set(k, f[k]);
+  });
+  const qs = params.toString();
+  history.replaceState({}, '', '/jobs' + (qs ? '?' + qs : ''));
+}
+
+export async function jobsPage() {
+  const filters = readFilters();
+  const [meta] = await Promise.all([api('/jobs/meta')]);
+
+  main().innerHTML =
+    '<div class="row-between mb-2">' +
+      '<div><h1 class="mb-0">الوظائف</h1><p class="muted mb-0" id="resultCount">جاري التحميل...</p></div>' +
+      '<div class="row">' +
+        '<button class="btn btn-outline btn-sm" id="saveSearchBtn">' + icon('bookmark', 15) + ' احفظ البحث</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="jobs-layout">' +
+      '<aside class="filters">' +
+        '<div class="card">' +
+          '<div class="search-input mb-1">' +
+            '<span class="icon">' + icon('search') + '</span>' +
+            '<input class="input" id="qInput" list="qSuggest" placeholder="ابحث بكلمة" value="' + esc(filters.q) + '" />' +
+            '<datalist id="qSuggest"></datalist>' +
+          '</div>' +
+          '<div class="filter-group"><h4>المدينة</h4><div class="filter-list" data-filter="city">' +
+            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> كل المدن</label>' +
+            meta.cities.map(function (c) {
+              return '<label><input type="radio" name="city" value="' + esc(c.value) + '" ' + (filters.city === c.value ? 'checked' : '') + ' /> ' + esc(c.value) + '<span class="count">' + c.count + '</span></label>';
+            }).join('') +
+          '</div></div>' +
+          '<div class="filter-group"><h4>طريقة العمل</h4><div class="filter-list" data-filter="mode">' +
+            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> الكل</label>' +
+            meta.modes.map(function (c) {
+              return '<label><input type="radio" name="mode" value="' + esc(c.value) + '" ' + (filters.mode === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.mode[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
+            }).join('') +
+          '</div></div>' +
+          '<div class="filter-group"><h4>نوع الدوام</h4><div class="filter-list" data-filter="type">' +
+            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> الكل</label>' +
+            meta.types.map(function (c) {
+              return '<label><input type="radio" name="type" value="' + esc(c.value) + '" ' + (filters.type === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.type[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
+            }).join('') +
+          '</div></div>' +
+          '<div class="filter-group"><h4>المستوى</h4><div class="filter-list" data-filter="seniority">' +
+            '<label><input type="radio" name="seniority" value="" ' + (filters.seniority ? '' : 'checked') + ' /> الكل</label>' +
+            meta.seniorities.map(function (c) {
+              return '<label><input type="radio" name="seniority" value="' + esc(c.value) + '" ' + (filters.seniority === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.seniority[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
+            }).join('') +
+          '</div></div>' +
+          '<div class="filter-group"><h4>الحد الأدنى للراتب</h4>' +
+            '<input class="input" type="number" id="minSalary" placeholder="مثال: 15000" value="' + esc(filters.minSalary) + '" />' +
+          '</div>' +
+          '<div class="filter-group"><h4>الشركة</h4>' +
+            '<select class="select" id="companyFilter"><option value="">كل الشركات</option>' +
+              meta.companies.map(function (c) {
+                return '<option value="' + esc(c.id) + '" ' + (filters.company === c.id ? 'selected' : '') + '>' + esc(c.name) + ' (' + c.count + ')</option>';
+              }).join('') +
+            '</select></div>' +
+          '<div class="filter-group"><h4>المهارة</h4><div class="row">' +
+            meta.skills.slice(0, 12).map(function (sk) {
+              return '<span class="chip chip-click ' + (filters.skill === sk.value ? 'chip-brand' : '') + '" data-skill-chip="' + esc(sk.value) + '">' +
+                esc(sk.value) + '</span>';
+            }).join('') +
+          '</div></div>' +
+          '<button class="btn btn-ghost btn-sm btn-block" id="clearFilters">مسح كل الفلاتر</button>' +
+        '</div>' +
+      '</aside>' +
+      '<div>' +
+        '<div class="list-toolbar">' +
+          '<select class="select" id="sortSelect" style="max-width:200px" aria-label="الترتيب">' +
+            ['newest:الأحدث', 'salary:الأعلى راتباً', 'deadline:الأقرب انتهاءً', 'oldest:الأقدم', 'relevance:الأكثر صلة'].map(function (o) {
+              const parts = o.split(':');
+              return '<option value="' + parts[0] + '" ' + (filters.sort === parts[0] ? 'selected' : '') + '>' + parts[1] + '</option>';
+            }).join('') +
+          '</select>' +
+          '<div id="activeChips" class="row"></div>' +
+        '</div>' +
+        '<div id="jobList">' + loading('بندور على وظائف...') + '</div>' +
+        '<div class="pagination" id="pagination"></div>' +
+      '</div>' +
+    '</div>';
+
+  async function load() {
+    writeFilters(filters);
+    const params = new URLSearchParams();
+    Object.keys(filters).forEach(function (k) { if (filters[k]) params.set(k, filters[k]); });
+    params.set('limit', '8');
+    const data = await api('/jobs?' + params.toString());
+    document.getElementById('resultCount').textContent = data.total + ' وظيفة مطابقة';
+    const list = document.getElementById('jobList');
+    list.innerHTML = data.jobs.length
+      ? data.jobs.map(function (j) {
+          return jobCard(j) + '';
+        }).join('')
+      : '<div class="empty"><div class="icon">🔍</div><h3>مفيش نتائج بالفلاتر دي</h3><p>جرّب تشيل بعض الفلاتر أو تغيّر كلمة البحث.</p></div>';
+
+    // أزرار الصفحات
+    const pg = document.getElementById('pagination');
+    if (data.pages > 1) {
+      let html = '<button class="page-btn" data-page="' + (data.page - 1) + '" ' + (data.page === 1 ? 'disabled' : '') + '>السابق</button>';
+      for (let i = 1; i <= data.pages; i++) {
+        html += '<button class="page-btn ' + (i === data.page ? 'active' : '') + '" data-page="' + i + '">' + i + '</button>';
+      }
+      html += '<button class="page-btn" data-page="' + (data.page + 1) + '" ' + (data.page === data.pages ? 'disabled' : '') + '>التالي</button>';
+      pg.innerHTML = html;
+      pg.querySelectorAll('[data-page]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          filters.page = b.getAttribute('data-page');
+          load();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    } else pg.innerHTML = '';
+
+    // شرائح الفلاتر النشطة
+    const chips = document.getElementById('activeChips');
+    const active = Object.keys(filters).filter(function (k) {
+      return filters[k] && ['sort', 'page'].indexOf(k) === -1;
+    });
+    chips.innerHTML = active.map(function (k) {
+      const label = k === 'q' ? 'بحث: ' + filters[k] : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
+      return '<span class="chip chip-brand">' + esc(label) + '<span class="x" data-clear="' + k + '">×</span></span>';
+    }).join('');
+    chips.querySelectorAll('[data-clear]').forEach(function (x) {
+      x.addEventListener('click', function () {
+        filters[x.getAttribute('data-clear')] = '';
+        filters.page = '1';
+        jobsPage();
+      });
+    });
+  }
+
+  document.querySelectorAll('.filter-list input[type=radio]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      filters[input.name] = input.value;
+      filters.page = '1';
+      load();
+    });
+  });
+  document.getElementById('qInput').addEventListener('input', function (e) {
+    clearTimeout(window.__qTimer);
+    window.__qTimer = setTimeout(function () {
+      filters.q = e.target.value;
+      filters.page = '1';
+      load();
+    }, 350);
+  });
+  document.getElementById('minSalary').addEventListener('change', function (e) {
+    filters.minSalary = e.target.value;
+    filters.page = '1';
+    load();
+  });
+  document.getElementById('sortSelect').addEventListener('change', function (e) {
+    filters.sort = e.target.value;
+    load();
+  });
+  document.getElementById('companyFilter').addEventListener('change', function (e) {
+    filters.company = e.target.value;
+    filters.page = '1';
+    load();
+  });
+  document.querySelectorAll('[data-skill-chip]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      const v = chip.getAttribute('data-skill-chip');
+      filters.skill = filters.skill === v ? '' : v;
+      filters.page = '1';
+      load();
+      document.querySelectorAll('[data-skill-chip]').forEach(function (c) {
+        c.classList.toggle('chip-brand', c.getAttribute('data-skill-chip') === filters.skill);
+      });
+    });
+  });
+  const suggestBox = document.getElementById('qSuggest');
+  document.getElementById('qInput').addEventListener('input', function (e) {
+    const term = e.target.value.trim();
+    if (term.length < 2) return;
+    fetch('/api/jobs/suggest?q=' + encodeURIComponent(term))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        suggestBox.innerHTML = data.suggestions.map(function (sug) {
+          return '<option value="' + esc(sug.value) + '"></option>';
+        }).join('');
+      })
+      .catch(function () {});
+  });
+  document.getElementById('clearFilters').addEventListener('click', function () {
+    FILTER_KEYS.forEach(function (k) { filters[k] = ''; });
+    filters.sort = 'newest';
+    filters.page = '1';
+    jobsPage();
+  });
+  document.getElementById('saveSearchBtn').addEventListener('click', function () {
+    if (!state.user) return navigate('/login?next=/jobs');
+    openModal({
+      title: 'حفظ البحث',
+      body: '<div class="field"><label>اسم البحث</label><input class="input" id="ssName" value="' +
+        esc((filters.q || 'كل الوظائف') + (filters.city ? ' في ' + filters.city : '')) + '" /></div>' +
+        '<label class="check"><input type="checkbox" id="ssAlerts" checked /> ابعتلي تنبيه لما تنزل وظائف جديدة</label>',
+      footer: '<button class="btn btn-primary" id="ssSave">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#ssSave').addEventListener('click', async function () {
+          await api('/saved-searches', {
+            method: 'POST',
+            body: {
+              name: root.querySelector('#ssName').value,
+              query: { q: filters.q, city: filters.city, type: filters.type, mode: filters.mode, dept: filters.dept, skill: filters.skill },
+              alerts: root.querySelector('#ssAlerts').checked
+            }
+          });
+          close();
+          toast('تم حفظ البحث', 'success');
+        });
+      }
+    });
+  });
+
+  await load();
+}
+
+// ---------- تفاصيل الوظيفة ----------
+
+export async function jobPage(ctx) {
+  const { job } = await api('/jobs/' + ctx.params.id);
+  const c = job.company || {};
+
+  main().innerHTML =
+    '<a href="/jobs" data-link class="small">' + icon('arrow', 15) + ' رجوع للوظائف</a>' +
+    '<div class="card mt-2">' +
+      '<div class="job-hero">' + jobLogo(c, true) +
+        '<div style="flex:1;min-width:220px">' +
+          '<h1 class="mb-0">' + esc(job.title) + '</h1>' +
+          '<div class="job-meta mt-1">' +
+            '<span>' + icon('building', 14) + ' ' + esc(c.name || '') + '</span>' +
+            '<span>' + icon('location', 14) + ' ' + esc(job.city) + '</span>' +
+            '<span>' + icon('clock', 14) + ' ' + esc(LABELS.type[job.type] || job.type) + '</span>' +
+            '<span>' + icon('money', 14) + ' ' + esc(fmtSalary(job.salaryMin, job.salaryMax)) + '</span>' +
+          '</div>' +
+          '<div class="job-tags">' +
+            '<span class="chip chip-brand">' + esc(LABELS.mode[job.workMode] || job.workMode) + '</span>' +
+            '<span class="chip">' + esc(LABELS.seniority[job.seniority] || job.seniority) + '</span>' +
+            '<span class="chip">' + esc(LABELS.dept[job.dept] || job.dept) + '</span>' +
+            (job.featured ? '<span class="chip chip-accent">مميزة</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="stack" style="min-width:200px">' +
+          (job.myApplication
+            ? '<div class="card" style="padding:12px;background:var(--brand-100)"><strong>قدمت على الوظيفة دي</strong><div class="mt-1">' + badge(job.myApplication.status) + '</div><a class="btn btn-outline btn-sm mt-1" href="/me/applications" data-link>تابع طلبك</a></div>'
+            : '<button class="btn btn-primary btn-lg" id="applyBtn">قدّم بضغطة</button>') +
+          '<button class="btn btn-outline" id="saveBtn">' + icon('bookmark', 16) + ' ' + (job.saved ? 'محفوظة' : 'حفظ الوظيفة') + '</button>' +
+          '<div class="row">' +
+            '<button class="btn btn-outline btn-sm" id="shareBtn">نسخ الرابط</button>' +
+            '<a class="btn btn-outline btn-sm" id="waBtn" target="_blank" rel="noopener">واتساب</a>' +
+            '<button class="btn btn-outline btn-sm" id="printJob">طباعة</button>' +
+            '<button class="btn btn-ghost btn-sm" id="reportBtn">إبلاغ</button>' +
+          '</div>' +
+          (job.isOwner ? '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/edit" data-link>تعديل الإعلان</a>' +
+            '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/applicants" data-link>المتقدمون (' + job.applicants + ')</a>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="grid grid-3" style="gap:10px">' +
+        '<div class="stat"><div class="label">آخر ميعاد للتقديم</div><div class="value" style="font-size:1.1rem">' + fmtDate(job.deadline) + '</div><div class="delta">فاضل ' + job.daysLeft + ' يوم</div></div>' +
+        '<div class="stat"><div class="label">سنوات الخبرة</div><div class="value" style="font-size:1.1rem">' + (job.minYears ? job.minYears + ' سنة' : 'بدون شرط') + '</div></div>' +
+        '<div class="stat"><div class="label">المؤهل</div><div class="value" style="font-size:1.1rem">' + esc(LABELS.education[job.education] || job.education) + '</div></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
+      '<div class="card"><h2>تفاصيل الوظيفة</h2><div class="prose">' + esc(job.description) + '</div></div>' +
+      '<div class="stack">' +
+        '<div class="card"><h3>المهارات المطلوبة</h3><div class="job-tags">' +
+          (job.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') +
+        '</div></div>' +
+        '<div class="card"><h3>عن الشركة</h3><p class="muted">' + esc(c.about || '') + '</p>' +
+          '<div class="row"><span class="chip">' + esc(c.industry || '') + '</span><span class="chip">' + esc(c.size || '') + '</span>' +
+          (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</div>' +
+          '<a class="btn btn-outline btn-sm mt-2" href="/companies/' + esc(c.id) + '" data-link>صفحة الشركة</a></div>' +
+        '<div class="card"><h3>إحصائيات</h3>' +
+          '<div class="row-between small"><span class="muted">عدد المتقدمين</span><strong>' + job.applicants + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">مشاهدات الإعلان</span><strong>' + job.views + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">تاريخ النشر</span><strong>' + fmtDate(job.createdAt) + '</strong></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    (job.similar && job.similar.length
+      ? '<section class="section"><h2>وظائف مشابهة</h2><div class="stack">' + job.similar.map(jobCard).join('') + '</div></section>'
+      : '');
+
+  const applyBtn = document.getElementById('applyBtn');
+  if (applyBtn) applyBtn.addEventListener('click', function () { openApplyModal(job); });
+
+  document.getElementById('saveBtn').addEventListener('click', async function () {
+    if (!state.user) return navigate('/login?next=/jobs/' + job.id);
+    try {
+      if (job.saved) {
+        await api('/jobs/' + job.id + '/save', { method: 'DELETE' });
+        job.saved = false;
+        toast('تم إزالة الوظيفة من المحفوظات');
+      } else {
+        await api('/jobs/' + job.id + '/save', { method: 'POST' });
+        job.saved = true;
+        toast('تم حفظ الوظيفة', 'success');
+      }
+      document.getElementById('saveBtn').innerHTML = icon('bookmark', 16) + ' ' + (job.saved ? 'محفوظة' : 'حفظ الوظيفة');
+    } catch (e) { toast(e.message, 'error'); }
+  });
+
+  const waBtn = document.getElementById('waBtn');
+  waBtn.href = 'https://wa.me/?text=' + encodeURIComponent(job.title + ' — ' + (c.name || '') + '\n' + location.origin + '/jobs/' + job.id);
+  document.getElementById('printJob').addEventListener('click', function () { window.print(); });
+  document.getElementById('reportBtn').addEventListener('click', function () {
+    if (!state.user) return navigate('/login?next=/jobs/' + job.id);
+    openModal({
+      title: 'الإبلاغ عن الإعلان',
+      body: '<div class="field"><label>السبب</label><select class="select" id="repReason">' +
+        ['معلومات مضللة', 'وظيفة وهمية', 'محتوى غير لائق', 'طلب فلوس من المتقدم', 'أخرى'].map(function (r) {
+          return '<option>' + r + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea class="textarea" id="repNote" rows="3"></textarea></div>',
+      footer: '<button class="btn btn-danger" id="sendReport">إرسال الإبلاغ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#sendReport').addEventListener('click', async function () {
+          await api('/jobs/' + job.id + '/report', {
+            method: 'POST',
+            body: { reason: root.querySelector('#repReason').value, note: root.querySelector('#repNote').value }
+          });
+          close();
+          toast('تم إرسال الإبلاغ للإدارة', 'success');
+        });
+      }
+    });
+  });
+  document.getElementById('shareBtn').addEventListener('click', async function () {
+    const url = location.origin + '/jobs/' + job.id;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('تم نسخ الرابط', 'success');
+    } catch (e) {
+      openModal({ title: 'رابط الوظيفة', body: '<input class="input" value="' + esc(url) + '" readonly />' });
+    }
+  });
+}
+
+function openApplyModal(job) {
+  if (!state.user) return navigate('/login?next=/jobs/' + job.id);
+  if (state.user.role !== 'seeker') return toast('التقديم متاح لحسابات الباحثين عن عمل فقط', 'error');
+  const questions = (job.questions || []).map(function (q) {
+    return '<div class="field"><label>' + esc(q.text) + (q.required ? ' *' : '') + '</label>' +
+      '<textarea class="textarea" name="q_' + esc(q.id) + '" data-q="' + esc(q.text) + '" rows="2"></textarea></div>';
+  }).join('');
+  const hasCv = state.user.cvFile;
+
+  openModal({
+    title: 'التقديم على: ' + job.title,
+    wide: true,
+    body:
+      '<div class="card mb-2" style="background:var(--surface-2)">' +
+        '<div class="row-between"><div><strong>' + esc(state.user.name) + '</strong>' +
+        '<div class="muted small">' + esc(state.user.title || 'بدون مسمى وظيفي') + ' · ' + esc(state.user.city || '') + '</div></div>' +
+        '<span class="chip ' + (hasCv ? 'chip-brand' : 'chip-danger') + '">' + (hasCv ? 'سيرتك مرفقة: ' + esc(state.user.cvFile.name) : 'مفيش سيرة مرفوعة') + '</span></div>' +
+        (hasCv ? '' : '<p class="small muted mt-1 mb-0">تقدر ترفع سيرتك من <a href="/me/profile" data-link>ملفك الشخصي</a>، أو تكمل التقديم بملفك الحالي.</p>') +
+      '</div>' +
+      '<div class="field"><label>رسالة تعريفية (اختياري)</label>' +
+        '<textarea class="textarea" id="coverLetter" placeholder="اكتب سطرين عن نفسك وليه مناسب للوظيفة..."></textarea>' +
+        '<div class="hint">نصيحة: اذكر مشروع قريب من متطلبات الوظيفة.</div></div>' +
+      questions +
+      '<div id="applyError"></div>',
+    footer: '<button class="btn btn-primary" id="submitApply">إرسال الطلب</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+    onMount: function (root, close) {
+      root.querySelector('#submitApply').addEventListener('click', async function () {
+        const btn = root.querySelector('#submitApply');
+        btn.disabled = true;
+        btn.textContent = 'جاري الإرسال...';
+        const answers = Array.from(root.querySelectorAll('[data-q]')).map(function (t) {
+          return { q: t.getAttribute('data-q'), a: t.value.trim() };
+        }).filter(function (a) { return a.a; });
+        try {
+          const res = await api('/jobs/' + job.id + '/apply', {
+            method: 'POST',
+            body: { coverLetter: root.querySelector('#coverLetter').value, answers: answers }
+          });
+          close();
+          toast('تم إرسال طلبك — توافقك ' + res.match.total + '%', 'success');
+          navigate('/me/applications');
+        } catch (e) {
+          root.querySelector('#applyError').innerHTML = '<div class="error-text">' + esc(e.message) + '</div>';
+          btn.disabled = false;
+          btn.textContent = 'إرسال الطلب';
+        }
+      });
+    }
+  });
+}
+
+// ---------- الشركات ----------
+
+export async function companiesPage() {
+  const { companies } = await api('/companies');
+  main().innerHTML =
+    '<h1>الشركات</h1><p class="muted">شركات بتوظف دلوقتي على وظفني.</p>' +
+    '<div class="grid grid-3">' +
+      companies.map(function (c) {
+        return '<a class="card card-hover" href="/companies/' + esc(c.id) + '" data-link style="color:inherit">' +
+          '<div class="row">' + jobLogo(c) + '<div><strong>' + esc(c.name) + '</strong>' +
+          '<div class="muted small">' + esc(c.industry) + '</div></div></div>' +
+          '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
+          '<div class="row"><span class="chip chip-brand">' + c.jobs + ' وظيفة</span>' +
+          (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</div></a>';
+      }).join('') +
+    '</div>';
+}
+
+export async function companyPage(ctx) {
+  const data = await api('/companies/' + ctx.params.id);
+  const c = data.company;
+  main().innerHTML =
+    '<div class="card"><div class="row">' + jobLogo(c, true) +
+      '<div><h1 class="mb-0">' + esc(c.name) + '</h1>' +
+      '<div class="muted">' + esc(c.industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div></div></div>' +
+      '<p class="mt-2">' + esc(c.about) + '</p>' +
+      '<div class="row"><span class="chip chip-brand">' + data.jobs.length + ' وظيفة متاحة</span>' +
+      (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
+      (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">الموقع</a>' : '') + '</div>' +
+    '</div>' +
+    '<h2 class="mt-3">الوظائف المتاحة</h2>' +
+    (data.jobs.length ? '<div class="stack">' + data.jobs.map(jobCard).join('') + '</div>'
+      : '<div class="empty">مفيش وظائف منشورة حالياً</div>');
+}
+
+export async function aboutPage() {
+  main().innerHTML =
+    '<h1>إزاي وظفني بيشتغل؟</h1>' +
+    '<div class="grid grid-2 mt-2">' +
+      '<div class="card"><h2>لو بتبحث عن شغل</h2><ol>' +
+        '<li>اعمل حساب مجاني واختار "باحث عن عمل".</li>' +
+        '<li>كمّل ملفك: مهاراتك، خبرتك، تعليمك — أو ابني سيرتك الذاتية من الموقع.</li>' +
+        '<li>ابحث وفلتر، احفظ البحث عشان يوصلك تنبيه بالجديد.</li>' +
+        '<li>قدّم بضغطة، وتابع حالة الطلب من "طلباتي".</li>' +
+        '<li>رد على رسائل أصحاب العمل، وحدد مقابلاتك من نفس الصفحة.</li></ol></div>' +
+      '<div class="card"><h2>لو بتوظّف</h2><ol>' +
+        '<li>اعمل حساب صاحب عمل وحدد اسم شركتك.</li>' +
+        '<li>انشر وظيفة: المهام، المهارات، الراتب، أسئلة الفرز.</li>' +
+        '<li>شوف المتقدمين مرتبين بدرجة توافق محسوبة من المهارات والخبرة والمؤهل والمدينة.</li>' +
+        '<li>حرّك المتقدم بين المراحل: مراجعة ← مختصرة ← مقابلة ← عرض ← تعيين.</li>' +
+        '<li>تواصل معه من نفس الصفحة، وسجّل ملاحظاتك وتقييمك.</li></ol></div>' +
+    '</div>' +
+    '<div class="card mt-2"><h2>الأسئلة الشائعة</h2>' +
+      '<h4>هل البيانات بتبقى محفوظة؟</h4><p class="muted">دي نسخة تجريبية على استضافة مجانية، فالسيرفر ممكن ينام ويعيد البيانات التجريبية من أول وجديد. أي حساب تنشئه بيتحفظ طالما السيرفر شغال.</p>' +
+      '<h4>هل التقديم مجاني؟</h4><p class="muted">أيوه، مجاني بالكامل للباحثين وأصحاب العمل في النسخة التجريبية.</p>' +
+      '<h4>إيه معنى درجة التوافق؟</h4><p class="muted">رقم من ١٠٠ بيتحسب من تطابق المهارات (٥٠)، سنوات الخبرة (٢٠)، المؤهل (١٠)، المدينة (١٠)، واكتمال الملف (١٠).</p>' +
+    '</div>';
+}
+
+// ---------- الدخول والتسجيل ----------
+
+export async function loginPage() {
+  const params = new URLSearchParams(location.search);
+  const next = params.get('next') || '';
+  main().innerHTML =
+    '<div style="max-width:460px;margin:30px auto">' +
+      '<div class="card">' +
+        '<h1 class="mb-1">تسجيل الدخول</h1>' +
+        '<p class="muted">أهلاً بيك تاني في وظفني.</p>' +
+        '<form id="loginForm">' +
+          '<div class="field"><label for="email">البريد الإلكتروني</label>' +
+            '<input class="input" id="email" name="email" type="email" autocomplete="email" required /></div>' +
+          '<div class="field"><label for="password">كلمة المرور</label>' +
+            '<input class="input" id="password" name="password" type="password" autocomplete="current-password" required /></div>' +
+          '<div id="loginError"></div>' +
+          '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
+        '</form>' +
+        '<div class="divider"></div>' +
+        '<p class="small muted mb-1">أو جرّب بحساب جاهز:</p>' +
+        '<div class="row">' +
+          '<button class="btn btn-outline btn-sm" data-demo="seeker">باحث عن عمل</button>' +
+          '<button class="btn btn-outline btn-sm" data-demo="employer">صاحب عمل</button>' +
+          '<button class="btn btn-outline btn-sm" data-demo="admin">إدارة</button>' +
+        '</div>' +
+        '<p class="small muted mt-2 mb-0">مفيش حساب؟ <a href="/register" data-link>سجّل الآن</a></p>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const data = formData(e.target);
+    try {
+      const res = await api('/auth/login', { method: 'POST', body: data });
+      state.user = res.user;
+      window.__wz.refreshHeader();
+      toast('أهلاً ' + res.user.name, 'success');
+      const target = next || (res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications');
+      navigate(target);
+    } catch (err) {
+      document.getElementById('loginError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
+    }
+  });
+
+  document.querySelectorAll('[data-demo]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const res = await api('/auth/demo', { method: 'POST', body: { role: b.getAttribute('data-demo') } });
+      state.user = res.user;
+      window.__wz.refreshHeader();
+      toast('دخلت كـ ' + res.user.name, 'success');
+      navigate(res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications');
+    });
+  });
+}
+
+export async function registerPage() {
+  main().innerHTML =
+    '<div style="max-width:560px;margin:30px auto">' +
+      '<div class="card">' +
+        '<h1 class="mb-1">حساب جديد</h1>' +
+        '<p class="muted">اختار نوع الحساب وابدأ في دقيقة.</p>' +
+        '<form id="regForm">' +
+          '<div class="row mb-2" id="roleToggle">' +
+            '<button type="button" class="btn btn-primary" data-role="seeker">باحث عن عمل</button>' +
+            '<button type="button" class="btn btn-outline" data-role="employer">صاحب عمل</button>' +
+          '</div>' +
+          '<input type="hidden" name="role" value="seeker" />' +
+          '<div class="field"><label>الاسم بالكامل</label><input class="input" name="name" required /></div>' +
+          '<div class="field"><label>البريد الإلكتروني</label><input class="input" name="email" type="email" required /></div>' +
+          '<div class="field"><label>كلمة المرور</label><input class="input" name="password" type="password" minlength="6" required />' +
+            '<div class="hint">٦ حروف على الأقل.</div></div>' +
+          '<div class="field"><label>المدينة</label><input class="input" name="city" /></div>' +
+          '<div id="employerFields" class="hidden">' +
+            '<div class="field"><label>اسم الشركة</label><input class="input" name="companyName" /></div>' +
+            '<div class="field"><label>مسمى وظيفتك</label><input class="input" name="jobTitle" /></div>' +
+          '</div>' +
+          '<div id="regError"></div>' +
+          '<button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>' +
+        '</form>' +
+        '<p class="small muted mt-2 mb-0">عندك حساب؟ <a href="/login" data-link>ادخل</a></p>' +
+      '</div>' +
+    '</div>';
+
+  const roleInput = document.querySelector('#regForm [name=role]');
+  document.querySelectorAll('[data-role]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const role = b.getAttribute('data-role');
+      roleInput.value = role;
+      document.querySelectorAll('[data-role]').forEach(function (x) {
+        x.className = 'btn ' + (x === b ? 'btn-primary' : 'btn-outline');
+      });
+      document.getElementById('employerFields').classList.toggle('hidden', role !== 'employer');
+    });
+  });
+
+  document.getElementById('regForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    try {
+      const res = await api('/auth/register', { method: 'POST', body: formData(e.target) });
+      state.user = res.user;
+      window.__wz.refreshHeader();
+      toast('تم إنشاء الحساب', 'success');
+      navigate(res.user.role === 'employer' ? '/employer' : '/me/profile');
+    } catch (err) {
+      document.getElementById('regError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
+    }
+  });
+}

@@ -1,0 +1,603 @@
+// ============================================================
+// pages-employer.js — لوحة صاحب العمل: الإحصائيات، الوظائف،
+// محرر الإعلان، المتقدمون، وصفحة الشركة.
+// ============================================================
+
+import {
+  state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
+  fmtRelative, fmtSalary, LABELS, toast, openModal, confirmDialog, navigate,
+  loading, formData
+} from './core.js';
+
+const main = function () { return document.getElementById('main'); };
+
+function guard() {
+  if (!state.user) { navigate('/login?next=' + encodeURIComponent(location.pathname)); return false; }
+  if (state.user.role !== 'employer') {
+    main().innerHTML = '<div class="empty"><h2>لوحة أصحاب العمل</h2>' +
+      '<p>الحساب ده مش حساب صاحب عمل. سجّل بحساب صاحب عمل أو جرّب الحساب التجريبي.</p>' +
+      '<a class="btn btn-primary" href="/login" data-link>تسجيل الدخول</a></div>';
+    return false;
+  }
+  return true;
+}
+
+// ---------- لوحة التحكم ----------
+
+export async function dashboardPage() {
+  if (!guard()) return;
+  const [stats, applicants] = await Promise.all([api('/employer/stats'), api('/employer/applicants?sort=score')]);
+  const t = stats.totals;
+  const maxWeek = Math.max.apply(null, stats.weeks.map(function (w) { return w.count; }).concat([1]));
+  const maxFunnel = Math.max.apply(null, stats.funnel.map(function (f) { return f.count; }).concat([1]));
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">لوحة التحكم</h1>' +
+      '<p class="muted mb-0">' + esc((state.user.company && state.user.company.name) || 'شركتك') + '</p></div>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/employer/company" data-link>صفحة الشركة</a>' +
+      '<a class="btn btn-primary btn-sm" href="/employer/jobs/new" data-link>' + icon('plus', 15) + ' وظيفة جديدة</a></div></div>' +
+
+    '<div class="kpis">' +
+      '<div class="stat"><div class="label">وظائف منشورة</div><div class="value">' + t.published + '</div>' +
+        '<div class="delta">' + t.jobs + ' إعلان إجمالي</div></div>' +
+      '<div class="stat"><div class="label">إجمالي المتقدمين</div><div class="value">' + t.applicants + '</div>' +
+        '<div class="delta">+' + t.newThisWeek + ' هذا الأسبوع</div></div>' +
+      '<div class="stat"><div class="label">مقابلات</div><div class="value">' + t.interviews + '</div></div>' +
+      '<div class="stat"><div class="label">تعيينات</div><div class="value">' + t.hired + '</div></div>' +
+      '<div class="stat"><div class="label">مشاهدات الإعلانات</div><div class="value">' + t.views + '</div></div>' +
+      '<div class="stat"><div class="label">متوسط التوافق</div><div class="value">' + t.avgScore + '%</div></div>' +
+    '</div>' +
+
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
+      '<div class="card"><div class="card-head"><h3 class="mb-0">مسار التوظيف</h3>' +
+        '<span class="muted small">من التقديم للتعيين</span></div>' +
+        '<div class="funnel">' + stats.funnel.map(function (f) {
+          return '<div class="funnel-row"><span>' + f.label + '</span>' +
+            '<div class="funnel-bar" style="width:' + Math.max(4, Math.round((f.count / maxFunnel) * 100)) + '%"></div>' +
+            '<strong>' + f.count + '</strong></div>';
+        }).join('') + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3 class="mb-0">طلبات آخر ٨ أسابيع</h3></div>' +
+        '<div class="spark">' + stats.weeks.map(function (w) {
+          return '<div class="spark-bar" style="height:' + Math.max(4, Math.round((w.count / maxWeek) * 100)) + '%">' +
+            '<span>' + w.count + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="row-between small muted mt-3"><span>الأقدم</span><span>هذا الأسبوع</span></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">أداء الإعلانات</h3>' +
+      '<a class="small" href="/employer/jobs" data-link>كل الوظائف</a></div>' +
+      '<div class="table-wrap"><table class="table"><thead><tr>' +
+        '<th>الوظيفة</th><th>الحالة</th><th>مشاهدات</th><th>متقدمين</th><th>مختصرة</th><th>تعيينات</th><th>تحويل</th><th></th>' +
+      '</tr></thead><tbody>' +
+        (stats.byJob.length ? stats.byJob.map(function (j) {
+          const rate = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
+          return '<tr><td><strong>' + esc(j.title) + '</strong></td>' +
+            '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">منشورة</span>' : j.status === 'draft' ? '<span class="chip">مسودة</span>' : '<span class="chip chip-danger">مقفولة</span>') + '</td>' +
+            '<td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td>' +
+            '<td>' + rate + '%</td>' +
+            '<td><a class="btn btn-ghost btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>المتقدمون</a></td></tr>';
+        }).join('') : '<tr><td colspan="8" class="muted">مفيش إعلانات بعد</td></tr>') +
+      '</tbody></table></div></div>' +
+
+    '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">أفضل المتقدمين</h3>' +
+      '<a class="small" href="/employer/applicants" data-link>كل المتقدمين</a></div>' +
+      '<div class="stack">' + (applicants.applicants.slice(0, 5).map(function (a) {
+        return '<div class="row-between card" style="padding:12px">' +
+          '<div class="row">' + avatar(a.applicant) + '<div><strong>' + esc(a.applicant.name) + '</strong>' +
+          '<div class="muted small">' + esc(a.job ? a.job.title : '') + ' · ' + fmtRelative(a.createdAt) + '</div></div></div>' +
+          '<div class="row"><span class="score"><span class="score-num">' + (a.match ? a.match.total : 0) + '%</span>' +
+          '<span class="score-bar"><i style="width:' + (a.match ? a.match.total : 0) + '%"></i></span></span>' +
+          badge(a.status) + '</div></div>';
+      }).join('') || '<div class="empty">مفيش متقدمين لسه</div>') + '</div></div>';
+}
+
+// ---------- وظائفي ----------
+
+export async function jobsPage() {
+  if (!guard()) return;
+  const data = await api('/employer/jobs');
+  let filter = 'all';
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">وظائفي</h1>' +
+      '<p class="muted mb-0">' + data.counts.published + ' منشورة · ' + data.counts.draft + ' مسودة · ' + data.counts.closed + ' مقفولة</p></div>' +
+      '<a class="btn btn-primary" href="/employer/jobs/new" data-link>' + icon('plus', 16) + ' وظيفة جديدة</a></div>' +
+    '<div class="pill-tabs mb-2" id="jobTabs">' +
+      '<button data-f="all" class="active">الكل</button>' +
+      '<button data-f="published">منشورة</button>' +
+      '<button data-f="draft">مسودات</button>' +
+      '<button data-f="closed">مقفولة</button>' +
+    '</div>' +
+    '<div id="jobsTable"></div>';
+
+  function render() {
+    const list = filter === 'all' ? data.jobs : data.jobs.filter(function (j) { return j.status === filter; });
+    const box = document.getElementById('jobsTable');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty"><h3>مفيش إعلانات هنا</h3><a class="btn btn-primary" href="/employer/jobs/new" data-link>انشر أول وظيفة</a></div>';
+      return;
+    }
+    box.innerHTML = '<div class="stack">' + list.map(function (j) {
+      return '<div class="card"><div class="row-between">' +
+        '<div class="row">' + jobLogo(j.company) +
+          '<div><a href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong></a>' +
+          '<div class="muted small">' + esc(j.city) + ' · ' + esc(LABELS.type[j.type]) + ' · ' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</div></div>' +
+        '</div>' +
+        '<div class="row">' +
+          (j.status === 'published' ? '<span class="chip chip-brand">منشورة</span>' : j.status === 'draft' ? '<span class="chip">مسودة</span>' : '<span class="chip chip-danger">مقفولة</span>') +
+          '<span class="chip">' + j.applicants + ' متقدم</span>' +
+          '<span class="chip">' + j.views + ' مشاهدة</span>' +
+        '</div></div>' +
+        '<div class="divider"></div>' +
+        '<div class="row">' +
+          '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>المتقدمون</a>' +
+          '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/edit" data-link>تعديل</a>' +
+          '<button class="btn btn-ghost btn-sm" data-status="' + esc(j.id) + '" data-to="' + (j.status === 'published' ? 'closed' : 'published') + '">' +
+            (j.status === 'published' ? 'إغلاق الإعلان' : 'نشر') + '</button>' +
+          '<button class="btn btn-ghost btn-sm" data-dup="' + esc(j.id) + '">نسخ</button>' +
+          '<button class="btn btn-ghost btn-sm" data-del="' + esc(j.id) + '" style="color:var(--danger)">حذف</button>' +
+        '</div></div>';
+    }).join('') + '</div>';
+
+    box.querySelectorAll('[data-status]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        await api('/jobs/' + b.getAttribute('data-status') + '/status', {
+          method: 'POST', body: { status: b.getAttribute('data-to') }
+        });
+        toast('تم تحديث حالة الإعلان', 'success');
+        jobsPage();
+      });
+    });
+    box.querySelectorAll('[data-dup]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        await api('/jobs/' + b.getAttribute('data-dup') + '/duplicate', { method: 'POST' });
+        toast('تم إنشاء نسخة مسودة', 'success');
+        jobsPage();
+      });
+    });
+    box.querySelectorAll('[data-del]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!(await confirmDialog('حذف الإعلان', 'لو فيه متقدمين، الإعلان هيتقفل بدل ما يتمسح.', 'حذف'))) return;
+        const res = await api('/jobs/' + b.getAttribute('data-del'), { method: 'DELETE' });
+        toast(res.message || 'تم الحذف', 'success');
+        jobsPage();
+      });
+    });
+  }
+
+  document.querySelectorAll('#jobTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#jobTabs button').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      filter = b.getAttribute('data-f');
+      render();
+    });
+  });
+  render();
+}
+
+// ---------- محرر الإعلان ----------
+
+export async function jobEditorPage(ctx) {
+  if (!guard()) return;
+  const id = ctx && ctx.params ? ctx.params.id : null;
+  let job = null;
+  if (id) {
+    const res = await api('/jobs/' + id);
+    job = res.job;
+    if (job.employerId !== state.user.id) {
+      main().innerHTML = '<div class="empty"><h2>مش إعلانك</h2></div>';
+      return;
+    }
+  }
+  let skills = job ? (job.skills || []).slice() : [];
+  let questions = job ? (job.questions || []).slice() : [];
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + (id ? 'تعديل الإعلان' : 'وظيفة جديدة') + '</h1>' +
+      '<p class="muted mb-0">' + (id ? 'أي تعديل بيظهر فوراً على الصفحة.' : 'املأ البيانات وانشر — تقدر تحفظها مسودة الأول.') + '</p></div>' +
+      '<a class="btn btn-ghost btn-sm" href="/employer/jobs" data-link>رجوع</a></div>' +
+    '<form class="card" id="jobForm">' +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>عنوان الوظيفة *</label><input class="input" name="title" value="' + esc(job ? job.title : '') + '" required /></div>' +
+        '<div class="field"><label>القسم</label><select class="select" name="dept">' +
+          Object.keys(LABELS.dept).map(function (k) {
+            return '<option value="' + k + '" ' + (job && job.dept === k ? 'selected' : '') + '>' + LABELS.dept[k] + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field"><label>المدينة *</label><input class="input" name="city" value="' + esc(job ? job.city : '') + '" required /></div>' +
+        '<div class="field"><label>طريقة العمل</label><select class="select" name="workMode">' +
+          Object.keys(LABELS.mode).map(function (k) {
+            return '<option value="' + k + '" ' + (job && job.workMode === k ? 'selected' : '') + '>' + LABELS.mode[k] + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field"><label>نوع الدوام</label><select class="select" name="type">' +
+          Object.keys(LABELS.type).map(function (k) {
+            return '<option value="' + k + '" ' + (job && job.type === k ? 'selected' : '') + '>' + LABELS.type[k] + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field"><label>المستوى</label><select class="select" name="seniority">' +
+          Object.keys(LABELS.seniority).map(function (k) {
+            return '<option value="' + k + '" ' + (job && job.seniority === k ? 'selected' : '') + '>' + LABELS.seniority[k] + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field"><label>أقل راتب (ج.م)</label><input class="input" name="salaryMin" type="number" value="' + (job ? job.salaryMin : '') + '" /></div>' +
+        '<div class="field"><label>أعلى راتب (ج.م)</label><input class="input" name="salaryMax" type="number" value="' + (job ? job.salaryMax : '') + '" /></div>' +
+        '<div class="field"><label>سنوات الخبرة المطلوبة</label><input class="input" name="minYears" type="number" min="0" value="' + (job ? job.minYears : 0) + '" /></div>' +
+        '<div class="field"><label>المؤهل</label><select class="select" name="education">' +
+          Object.keys(LABELS.education).map(function (k) {
+            return '<option value="' + k + '" ' + (job && job.education === k ? 'selected' : '') + '>' + LABELS.education[k] + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field"><label>آخر ميعاد للتقديم</label><input class="input" name="deadline" type="date" value="' +
+          (job ? new Date(job.deadline).toISOString().slice(0, 10) : new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)) + '" /></div>' +
+      '</div>' +
+      '<div class="field"><label>وصف مختصر (يظهر في نتائج البحث)</label><input class="input" name="summary" value="' + esc(job ? job.summary : '') + '" maxlength="200" /></div>' +
+      '<div class="field"><label>تفاصيل الوظيفة *</label>' +
+        '<textarea class="textarea" name="description" rows="10" required>' + esc(job ? job.description : '') + '</textarea>' +
+        '<div class="hint">اكتب المسؤوليات والمتطلبات كل واحدة في سطر.</div></div>' +
+      '<div class="field"><label>المهارات المطلوبة</label>' +
+        '<div class="row" id="skillsBox"></div>' +
+        '<div class="row mt-1"><input class="input" id="skillInput" placeholder="مثال: react" style="flex:1" />' +
+        '<button type="button" class="btn btn-outline btn-sm" id="addSkill">إضافة</button></div>' +
+        '<div class="hint">المهارات دي بتُستخدم في حساب درجة توافق المتقدمين.</div></div>' +
+      '<div class="divider"></div>' +
+      '<div class="row-between"><h3 class="mb-0">أسئلة الفرز (اختياري)</h3>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="addQ">+ سؤال</button></div>' +
+      '<div id="qList" class="stack mt-1"></div>' +
+      '<div class="row mt-2">' +
+        '<button class="btn btn-primary" type="submit" data-mode="published">' + (job && job.status === 'published' ? 'حفظ التغييرات' : 'نشر الوظيفة') + '</button>' +
+        '<button class="btn btn-outline" type="submit" data-mode="draft">حفظ كمسودة</button>' +
+      '</div>' +
+    '</form>';
+
+  function renderSkills() {
+    document.getElementById('skillsBox').innerHTML = skills.map(function (s) {
+      return '<span class="chip chip-brand" data-skill="' + esc(s) + '">' + esc(s) + '<span class="x">×</span></span>';
+    }).join('') || '<span class="muted small">مفيش مهارات مضافة</span>';
+    document.querySelectorAll('#skillsBox .x').forEach(function (x) {
+      x.addEventListener('click', function () {
+        skills = skills.filter(function (s) { return s !== x.parentElement.getAttribute('data-skill'); });
+        renderSkills();
+      });
+    });
+  }
+  function renderQuestions() {
+    document.getElementById('qList').innerHTML = questions.map(function (q, i) {
+      return '<div class="row"><input class="input" data-q="' + i + '" value="' + esc(q.text || '') + '" placeholder="نص السؤال" style="flex:1" />' +
+        '<label class="check"><input type="checkbox" data-qreq="' + i + '" ' + (q.required ? 'checked' : '') + ' /> مطلوب</label>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-delq="' + i + '" style="color:var(--danger)">×</button></div>';
+    }).join('') || '<p class="small muted">مفيش أسئلة.</p>';
+    document.querySelectorAll('[data-q]').forEach(function (inp) {
+      inp.addEventListener('input', function () { questions[Number(inp.getAttribute('data-q'))].text = inp.value; });
+    });
+    document.querySelectorAll('[data-qreq]').forEach(function (inp) {
+      inp.addEventListener('change', function () { questions[Number(inp.getAttribute('data-qreq'))].required = inp.checked; });
+    });
+    document.querySelectorAll('[data-delq]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        questions.splice(Number(b.getAttribute('data-delq')), 1);
+        renderQuestions();
+      });
+    });
+  }
+  document.getElementById('addSkill').addEventListener('click', function () {
+    const inp = document.getElementById('skillInput');
+    if (inp.value.trim() && skills.indexOf(inp.value.trim()) === -1) skills.push(inp.value.trim());
+    inp.value = '';
+    renderSkills();
+  });
+  document.getElementById('skillInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('addSkill').click(); }
+  });
+  document.getElementById('addQ').addEventListener('click', function () {
+    questions.push({ text: '', required: false });
+    renderQuestions();
+  });
+  renderSkills(); renderQuestions();
+
+  document.getElementById('jobForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const mode = e.submitter ? e.submitter.getAttribute('data-mode') : 'published';
+    const data = formData(e.target);
+    data.skills = skills;
+    data.questions = questions.filter(function (q) { return q.text; });
+    data.status = mode;
+    try {
+      if (id) await api('/jobs/' + id, { method: 'PUT', body: data });
+      else await api('/jobs', { method: 'POST', body: data });
+      toast(mode === 'published' ? 'تم نشر الوظيفة' : 'تم حفظ المسودة', 'success');
+      navigate('/employer/jobs');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+// ---------- المتقدمون ----------
+
+export async function applicantsPage(ctx) {
+  if (!guard()) return;
+  const params = new URLSearchParams(location.search);
+  const jobId = params.get('jobId') || '';
+  const [jobsData, appsData] = await Promise.all([
+    api('/employer/jobs'),
+    api('/employer/applicants?sort=score' + (jobId ? '&jobId=' + encodeURIComponent(jobId) : ''))
+  ]);
+  let filters = { status: '', starred: false, minScore: 0, sort: 'score' };
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">المتقدمون</h1>' +
+      '<p class="muted mb-0" id="appCount">' + appsData.total + ' متقدم — مرتبين بدرجة التوافق.</p></div></div>' +
+    '<div class="card mb-2"><div class="row">' +
+      '<select class="select" id="jobFilter" style="max-width:260px"><option value="">كل الوظائف</option>' +
+        jobsData.jobs.map(function (j) {
+          return '<option value="' + esc(j.id) + '" ' + (jobId === j.id ? 'selected' : '') + '>' + esc(j.title) + ' (' + j.applicants + ')</option>';
+        }).join('') + '</select>' +
+      '<select class="select" id="statusFilter" style="max-width:180px"><option value="">كل المراحل</option>' +
+        Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
+      '</select>' +
+      '<input class="input" id="minScore" type="number" placeholder="أقل توافق %" style="max-width:150px" />' +
+      '<label class="check"><input type="checkbox" id="starredOnly" /> المميزون فقط</label>' +
+      '<select class="select" id="sortBy" style="max-width:170px">' +
+        '<option value="score">الأعلى توافقاً</option><option value="rating">الأعلى تقييماً</option><option value="new">الأحدث</option>' +
+      '</select>' +
+    '</div></div>' +
+    '<div id="bulkBar" class="card mb-2 hidden" style="background:var(--brand-100)">' +
+      '<div class="row"><strong id="selCount">0</strong><span>محدد</span>' +
+        '<select class="select" id="bulkStage" style="max-width:200px"><option value="">نقل إلى مرحلة...</option>' +
+          Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
+        '</select>' +
+        '<button class="btn btn-primary btn-sm" id="bulkApply">تطبيق</button></div>' +
+    '</div>' +
+    '<div id="appTable"></div>';
+
+  let selected = new Set();
+
+  function applyFilters() {
+    let list = appsData.applicants.slice();
+    if (filters.status) list = list.filter(function (a) { return a.status === filters.status; });
+    if (filters.starred) list = list.filter(function (a) { return a.starred; });
+    if (filters.minScore) list = list.filter(function (a) { return (a.match ? a.match.total : 0) >= filters.minScore; });
+    if (filters.sort === 'score') list.sort(function (a, b) { return (b.match ? b.match.total : 0) - (a.match ? a.match.total : 0); });
+    if (filters.sort === 'rating') list.sort(function (a, b) { return b.rating - a.rating; });
+    if (filters.sort === 'new') list.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+    return list;
+  }
+
+  function render() {
+    const list = applyFilters();
+    document.getElementById('appCount').textContent = list.length + ' متقدم';
+    const box = document.getElementById('appTable');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty"><h3>مفيش متقدمين بالفلاتر دي</h3></div>';
+      return;
+    }
+    box.innerHTML = '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
+      '<thead><tr><th style="width:34px"></th><th>المتقدم</th><th>الوظيفة</th><th>التوافق</th><th>المرحلة</th><th>التقييم</th><th>التقديم</th><th></th></tr></thead><tbody>' +
+      list.map(function (a) {
+        const score = a.match ? a.match.total : 0;
+        return '<tr>' +
+          '<td><input type="checkbox" data-sel="' + a.id + '" ' + (selected.has(a.id) ? 'checked' : '') + ' /></td>' +
+          '<td><div class="row">' + avatar(a.applicant, 'sm') + '<div><strong>' + esc(a.applicant.name) + '</strong>' +
+            '<div class="muted small">' + esc(a.applicant.title || '') + ' · ' + esc(a.applicant.city || '') + '</div></div></div></td>' +
+          '<td class="small">' + esc(a.job ? a.job.title : '') + '</td>' +
+          '<td><span class="score"><span class="score-num">' + score + '%</span>' +
+            '<span class="score-bar"><i style="width:' + score + '%"></i></span></span></td>' +
+          '<td>' + badge(a.status) + '</td>' +
+          '<td class="nowrap">' + (a.rating ? '★'.repeat(a.rating) : '<span class="muted small">—</span>') + '</td>' +
+          '<td class="small muted nowrap">' + fmtRelative(a.createdAt) + '</td>' +
+          '<td><button class="btn btn-outline btn-sm" data-open="' + a.id + '">ملف</button></td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+
+    box.querySelectorAll('[data-sel]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (cb.checked) selected.add(cb.getAttribute('data-sel'));
+        else selected.delete(cb.getAttribute('data-sel'));
+        updateBulk();
+      });
+    });
+    box.querySelectorAll('[data-open]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const app = appsData.applicants.filter(function (x) { return x.id === b.getAttribute('data-open'); })[0];
+        openApplicant(app, function () { applicantsPage(ctx); });
+      });
+    });
+  }
+
+  function updateBulk() {
+    document.getElementById('bulkBar').classList.toggle('hidden', selected.size === 0);
+    document.getElementById('selCount').textContent = selected.size;
+  }
+
+  document.getElementById('jobFilter').addEventListener('change', function (e) {
+    const q = e.target.value ? '?jobId=' + encodeURIComponent(e.target.value) : '';
+    navigate('/employer/applicants' + q);
+  });
+  document.getElementById('statusFilter').addEventListener('change', function (e) {
+    filters.status = e.target.value; render();
+  });
+  document.getElementById('minScore').addEventListener('change', function (e) {
+    filters.minScore = Number(e.target.value) || 0; render();
+  });
+  document.getElementById('starredOnly').addEventListener('change', function (e) {
+    filters.starred = e.target.checked; render();
+  });
+  document.getElementById('sortBy').addEventListener('change', function (e) {
+    filters.sort = e.target.value; render();
+  });
+  document.getElementById('bulkApply').addEventListener('click', async function () {
+    const status = document.getElementById('bulkStage').value;
+    if (!status) return toast('اختار المرحلة الأول', 'error');
+    const res = await api('/applications/bulk', { method: 'POST', body: { ids: Array.from(selected), status: status } });
+    toast('تم تحديث ' + res.updated + ' طلب' + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
+    selected = new Set();
+    applicantsPage(ctx);
+  });
+
+  render();
+}
+
+function openApplicant(app, onChanged) {
+  const a = app.applicant;
+  const m = app.match || { total: 0, parts: {}, matchedSkills: [], missingSkills: [], years: 0 };
+  const nextStages = {
+    applied: ['screening', 'shortlisted', 'rejected'],
+    screening: ['shortlisted', 'interview', 'rejected'],
+    shortlisted: ['interview', 'rejected'],
+    interview: ['offer', 'rejected'],
+    offer: ['hired', 'rejected'],
+    hired: [], rejected: ['screening'], withdrawn: []
+  }[app.status] || [];
+
+  const body =
+    '<div class="row-between mb-2">' +
+      '<div class="row">' + avatar(a, 'lg') + '<div><h2 class="mb-0">' + esc(a.name) + '</h2>' +
+      '<div class="muted">' + esc(a.title || '') + ' · ' + esc(a.city || '') + '</div>' +
+      '<div class="row mt-1">' + badge(app.status) + '<span class="chip">' + (a.years || 0) + ' سنة خبرة</span>' +
+      '<span class="chip">' + esc(LABELS.education[a.educationLevel] || '') + '</span></div></div></div>' +
+      '<div class="text-center"><div class="score-num" style="font-size:1.8rem">' + m.total + '%</div>' +
+      '<div class="muted small">توافق</div></div>' +
+    '</div>' +
+    '<div class="card mb-2" style="background:var(--surface-2)"><h4>تفصيل درجة التوافق</h4>' +
+      '<div class="stack">' +
+        [['المهارات', m.parts.skills, 50], ['الخبرة', m.parts.years, 20], ['المؤهل', m.parts.education, 10], ['المدينة', m.parts.location, 10], ['اكتمال الملف', m.parts.profile, 10]].map(function (p) {
+          return '<div class="funnel-row"><span>' + p[0] + '</span>' +
+            '<div class="score-bar" style="width:100%"><i style="width:' + Math.round((p[1] / p[2]) * 100) + '%"></i></div>' +
+            '<strong>' + p[1] + '/' + p[2] + '</strong></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="row mt-2"><div><strong class="small">مهارات متطابقة</strong><div>' +
+        (m.matchedSkills.map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') || '<span class="muted small">لا شيء</span>') + '</div></div>' +
+        '<div><strong class="small">مهارات ناقصة</strong><div>' +
+        (m.missingSkills.map(function (s) { return '<span class="chip chip-danger">' + esc(s) + '</span>'; }).join('') || '<span class="muted small">لا شيء</span>') + '</div></div></div>' +
+    '</div>' +
+    (a.bio ? '<h4>نبذة</h4><p class="small">' + esc(a.bio) + '</p>' : '') +
+    ((a.experience || []).length ? '<h4>الخبرة</h4><ul class="small" style="padding-inline-start:18px">' +
+      a.experience.map(function (e) {
+        return '<li><strong>' + esc(e.role) + '</strong> — ' + esc(e.company) + ' (' + esc(e.from) + ' - ' + esc(e.current ? 'الآن' : e.to) + ')</li>';
+      }).join('') + '</ul>' : '') +
+    ((a.education || []).length ? '<h4>التعليم</h4><ul class="small" style="padding-inline-start:18px">' +
+      a.education.map(function (e) {
+        return '<li><strong>' + esc(e.degree) + '</strong> — ' + esc(e.school) + ' (' + esc(e.from) + ' - ' + esc(e.to) + ')</li>';
+      }).join('') + '</ul>' : '') +
+    '<h4>الرسالة التعريفية</h4><p class="small">' + esc(app.coverLetter || 'لا يوجد') + '</p>' +
+    ((app.answers || []).length ? '<h4>إجابات الأسئلة</h4>' + app.answers.map(function (x) {
+      return '<div class="small mb-1"><strong>' + esc(x.q) + '</strong><div class="muted">' + esc(x.a) + '</div></div>';
+    }).join('') : '') +
+    '<div class="divider"></div>' +
+    '<div class="grid grid-2">' +
+      '<div><h4>تقييمي</h4><div class="row" id="stars">' +
+        [1, 2, 3, 4, 5].map(function (n) {
+          return '<button class="icon-btn" data-star="' + n + '" style="color:' + (app.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
+        }).join('') +
+        '<button class="btn btn-ghost btn-sm" data-starflag>' + (app.starred ? '★ مميز' : '☆ تمييز') + '</button></div></div>' +
+      '<div><h4>ملاحظات داخلية</h4><textarea class="textarea" id="notes" rows="3">' + esc(app.notes || '') + '</textarea>' +
+        '<button class="btn btn-outline btn-sm mt-1" id="saveNotes">حفظ الملاحظات</button></div>' +
+    '</div>' +
+    '<div class="divider"></div>' +
+    '<h4>نقل المرحلة</h4>' +
+    '<div class="row">' + (nextStages.length ? nextStages.map(function (s) {
+      return '<button class="btn btn-outline btn-sm" data-stage="' + s + '">' + LABELS.stage[s] + '</button>';
+    }).join('') : '<span class="muted small">المرحلة النهائية</span>') + '</div>' +
+    '<div class="row mt-2">' +
+      (a.cvFile ? '<a class="btn btn-outline btn-sm" href="/api/me/cv?userId=' + esc(a.id) + '" target="_blank">' + icon('doc', 15) + ' السيرة الذاتية</a>' : '') +
+      '<button class="btn btn-outline btn-sm" id="msgBtn">' + icon('message', 15) + ' مراسلة</button>' +
+      '<button class="btn btn-outline btn-sm" id="intBtn">' + icon('clock', 15) + ' تحديد مقابلة</button>' +
+    '</div>' +
+    '<div class="divider"></div>' +
+    '<h4>المسار</h4><ul class="timeline">' + app.timeline.map(function (t) {
+      return '<li><strong>' + LABELS.stage[t.status] + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
+    }).join('') + '</ul>';
+
+  const close = openModal({
+    title: 'ملف المتقدم',
+    wide: true,
+    body: body,
+    onMount: function (root) {
+      root.querySelectorAll('[data-star]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          const rating = Number(b.getAttribute('data-star'));
+          await api('/applications/' + app.id, { method: 'PATCH', body: { rating: rating } });
+          toast('تم التقييم', 'success');
+          close(); onChanged();
+        });
+      });
+      root.querySelector('[data-starflag]').addEventListener('click', async function () {
+        await api('/applications/' + app.id, { method: 'PATCH', body: { starred: !app.starred } });
+        close(); onChanged();
+      });
+      root.querySelector('#saveNotes').addEventListener('click', async function () {
+        await api('/applications/' + app.id, { method: 'PATCH', body: { notes: root.querySelector('#notes').value } });
+        toast('تم حفظ الملاحظات', 'success');
+      });
+      root.querySelectorAll('[data-stage]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          try {
+            await api('/applications/' + app.id, { method: 'PATCH', body: { status: b.getAttribute('data-stage') } });
+            toast('تم النقل إلى: ' + LABELS.stage[b.getAttribute('data-stage')], 'success');
+            close(); onChanged();
+          } catch (e) { toast(e.message, 'error'); }
+        });
+      });
+      root.querySelector('#msgBtn').addEventListener('click', async function () {
+        const res = await api('/threads', { method: 'POST', body: { applicationId: app.id } });
+        close();
+        navigate('/messages/' + res.thread.id);
+      });
+      root.querySelector('#intBtn').addEventListener('click', function () {
+        close();
+        openModal({
+          title: 'تحديد مقابلة',
+          body: '<div class="field"><label>الميعاد</label><input class="input" type="datetime-local" id="when" /></div>' +
+            '<div class="field"><label>النوع</label><select class="select" id="mode"><option value="online">أونلاين</option><option value="onsite">في المكتب</option></select></div>' +
+            '<div class="field"><label>الرابط أو العنوان</label><input class="input" id="link" placeholder="https://meet..." /></div>' +
+            '<div class="field"><label>ملاحظات</label><input class="input" id="intNotes" /></div>',
+          footer: '<button class="btn btn-primary" id="saveInt">تحديد</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+          onMount: function (r2, c2) {
+            r2.querySelector('#saveInt').addEventListener('click', async function () {
+              try {
+                await api('/applications/' + app.id + '/interview', {
+                  method: 'POST',
+                  body: {
+                    when: r2.querySelector('#when').value,
+                    mode: r2.querySelector('#mode').value,
+                    link: r2.querySelector('#link').value,
+                    notes: r2.querySelector('#intNotes').value
+                  }
+                });
+                c2();
+                toast('تم تحديد المقابلة', 'success');
+                onChanged();
+              } catch (e) { toast(e.message, 'error'); }
+            });
+          }
+        });
+      });
+    }
+  });
+}
+
+// ---------- صفحة الشركة ----------
+
+export async function companyPage() {
+  if (!guard()) return;
+  const c = state.user.company || {};
+  main().innerHTML =
+    '<h1>صفحة الشركة</h1><p class="muted">البيانات دي بتظهر للمتقدمين على صفحة الشركة.</p>' +
+    '<form class="card" id="companyForm" style="max-width:720px">' +
+      '<div class="field"><label>اسم الشركة</label><input class="input" name="name" value="' + esc(c.name || '') + '" /></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>المجال</label><input class="input" name="industry" value="' + esc(c.industry || '') + '" /></div>' +
+        '<div class="field"><label>حجم الشركة</label><input class="input" name="size" value="' + esc(c.size || '') + '" /></div>' +
+        '<div class="field"><label>المدينة</label><input class="input" name="city" value="' + esc(c.city || '') + '" /></div>' +
+        '<div class="field"><label>الموقع الإلكتروني</label><input class="input" name="website" value="' + esc(c.website || '') + '" dir="ltr" /></div>' +
+      '</div>' +
+      '<div class="field"><label>عن الشركة</label><textarea class="textarea" name="about" rows="5">' + esc(c.about || '') + '</textarea></div>' +
+      '<button class="btn btn-primary" type="submit">حفظ</button>' +
+    '</form>';
+  document.getElementById('companyForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    try {
+      const res = await api('/employer/company', { method: 'PUT', body: formData(e.target) });
+      state.user.company = res.company;
+      window.__wz.refreshHeader();
+      toast('تم حفظ بيانات الشركة', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}

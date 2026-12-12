@@ -1,0 +1,679 @@
+// ============================================================
+// pages-me.js — صفحات الباحث عن عمل: الملف، السيرة الذاتية،
+// الطلبات، المحفوظات، والرسائل.
+// ============================================================
+
+import {
+  state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
+  fmtRelative, fmtSalary, LABELS, toast, openModal, confirmDialog, navigate,
+  loading, formData
+} from './core.js';
+
+const main = function () { return document.getElementById('main'); };
+
+function requireRole(role) {
+  if (!state.user) {
+    navigate('/login?next=' + encodeURIComponent(location.pathname));
+    return false;
+  }
+  if (role && state.user.role !== role) {
+    main().innerHTML = '<div class="empty"><h2>الصفحة دي مش لحسابك</h2><p>سجّل بحساب ' +
+      (role === 'seeker' ? 'باحث عن عمل' : 'صاحب عمل') + ' للوصول.</p></div>';
+    return false;
+  }
+  return true;
+}
+
+// ---------- الملف الشخصي ----------
+
+export async function profilePage() {
+  if (!requireRole()) return;
+  const data = await api('/me/profile');
+  const u = data.user;
+  const comp = data.completeness;
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><h1 class="mb-0">ملفي الشخصي</h1>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/me/cv" data-link>' + icon('doc', 15) + ' سيرتي الذاتية</a>' +
+      '<button class="btn btn-outline btn-sm" id="exportBtn">تصدير بياناتي</button></div></div>' +
+    '<div class="grid" style="grid-template-columns:320px minmax(0,1fr);align-items:start">' +
+      '<div class="stack">' +
+        '<div class="card text-center">' + avatar(u, 'lg') +
+          '<h3 class="mt-1 mb-0">' + esc(u.name) + '</h3>' +
+          '<div class="muted small">' + esc(u.title || 'ضيف مسمى وظيفي') + '</div>' +
+          '<div class="row" style="justify-content:center;margin-top:8px">' +
+            '<span class="chip">' + esc(u.city || 'بدون مدينة') + '</span>' +
+            '<span class="chip">' + (u.years || 0) + ' سنة خبرة</span></div>' +
+          '<div class="divider"></div>' +
+          '<div class="row-between small"><span class="muted">اكتمال الملف</span><strong>' + comp.percent + '%</strong></div>' +
+          '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + comp.percent + '%"></i></div>' +
+          '<div class="hint mt-1">' + comp.done + ' من ' + comp.total + ' خطوات مكتملة</div>' +
+        '</div>' +
+        '<div class="card"><h4>سيرتك الذاتية</h4>' +
+          (u.cvFile
+            ? '<div class="row-between"><div><strong>' + esc(u.cvFile.name) + '</strong>' +
+              '<div class="muted small">' + Math.round(u.cvFile.size / 1024) + ' كيلوبايت · ' + fmtDate(u.cvFile.uploadedAt) + '</div></div>' +
+              '<a class="btn btn-sm btn-outline" href="/api/me/cv" target="_blank">عرض</a></div>' +
+              '<button class="btn btn-ghost btn-sm mt-1" id="removeCv">حذف الملف</button>'
+            : '<p class="small muted">مفيش ملف مرفوع. ارفع PDF أو صورة، أو ابني سيرتك من الموقع.</p>') +
+          '<label class="btn btn-outline btn-sm btn-block mt-1" style="cursor:pointer">' +
+            icon('upload', 15) + ' ارفع ملف (PDF / DOCX / صورة)' +
+            '<input type="file" id="cvInput" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" hidden /></label>' +
+          '<a class="btn btn-ghost btn-sm btn-block mt-1" href="/me/cv" data-link>ابني سيرة من الموقع</a>' +
+        '</div>' +
+        '<div class="card"><h4>إعدادات الحساب</h4>' +
+          '<label class="switch mb-1"><input type="checkbox" id="openToWork" ' + (u.openToWork ? 'checked' : '') + ' />' +
+            '<span class="track"></span> متاح للعمل</label>' +
+          '<button class="btn btn-outline btn-sm btn-block mt-1" id="pwBtn">تغيير كلمة المرور</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block mt-1" id="deleteBtn" style="color:var(--danger)">حذف الحساب</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="stack">' +
+        '<form class="card" id="profileForm">' +
+          '<h3>البيانات الأساسية</h3>' +
+          '<div class="grid grid-2">' +
+            '<div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(u.name) + '" /></div>' +
+            '<div class="field"><label>المسمى الوظيفي</label><input class="input" name="title" value="' + esc(u.title) + '" placeholder="مثال: مطور واجهات أمامية" /></div>' +
+            '<div class="field"><label>المدينة</label><input class="input" name="city" value="' + esc(u.city) + '" /></div>' +
+            '<div class="field"><label>رقم الهاتف</label><input class="input" name="phone" value="' + esc(u.phone) + '" dir="ltr" /></div>' +
+            '<div class="field"><label>سنوات الخبرة</label><input class="input" name="years" type="number" min="0" max="60" value="' + (u.years || 0) + '" /></div>' +
+            '<div class="field"><label>المؤهل</label><select class="select" name="educationLevel">' +
+              Object.keys(LABELS.education).map(function (k) {
+                return '<option value="' + k + '" ' + (u.educationLevel === k ? 'selected' : '') + '>' + LABELS.education[k] + '</option>';
+              }).join('') + '</select></div>' +
+          '</div>' +
+          '<div class="field"><label>نبذة عنك</label>' +
+            '<textarea class="textarea" name="bio" rows="4" maxlength="1200">' + esc(u.bio) + '</textarea>' +
+            '<div class="hint">اكتب ٣-٤ سطور عن خبرتك واهتماماتك.</div></div>' +
+          '<div class="field"><label>المهارات</label>' +
+            '<div class="row" id="skillsBox"></div>' +
+            '<div class="row mt-1"><input class="input" id="skillInput" placeholder="ضيف مهارة واضغط Enter" style="flex:1" />' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addSkill">إضافة</button></div>' +
+          '</div>' +
+          '<div class="divider"></div>' +
+          '<div class="row-between"><h3 class="mb-0">الخبرة العملية</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addExp">+ خبرة</button></div>' +
+          '<div id="expList" class="stack mt-1"></div>' +
+          '<div class="divider"></div>' +
+          '<div class="row-between"><h3 class="mb-0">التعليم</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addEdu">+ مؤهل</button></div>' +
+          '<div id="eduList" class="stack mt-1"></div>' +
+          '<div class="divider"></div>' +
+          '<div class="row-between"><h3 class="mb-0">روابط</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addLink">+ رابط</button></div>' +
+          '<div id="linkList" class="stack mt-1"></div>' +
+          '<button class="btn btn-primary mt-2" type="submit">حفظ التغييرات</button>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+
+  let skills = (u.skills || []).slice();
+  let experience = JSON.parse(JSON.stringify(u.experience || []));
+  let education = JSON.parse(JSON.stringify(u.education || []));
+  let links = JSON.parse(JSON.stringify(u.links || []));
+
+  function renderSkills() {
+    document.getElementById('skillsBox').innerHTML = skills.map(function (s) {
+      return '<span class="chip chip-brand" data-skill="' + esc(s) + '">' + esc(s) + '<span class="x">×</span></span>';
+    }).join('') || '<span class="muted small">مفيش مهارات مضافة</span>';
+    document.querySelectorAll('#skillsBox .x').forEach(function (x) {
+      x.addEventListener('click', function () {
+        skills = skills.filter(function (s) { return s !== x.parentElement.getAttribute('data-skill'); });
+        renderSkills();
+      });
+    });
+  }
+  function addSkill() {
+    const input = document.getElementById('skillInput');
+    const v = input.value.trim();
+    if (!v) return;
+    if (skills.indexOf(v) === -1) skills.push(v);
+    input.value = '';
+    renderSkills();
+  }
+  document.getElementById('addSkill').addEventListener('click', addSkill);
+  document.getElementById('skillInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addSkill(); }
+  });
+  renderSkills();
+
+  function renderExp() {
+    const box = document.getElementById('expList');
+    box.innerHTML = experience.map(function (e, i) {
+      return '<div class="card" style="padding:12px;background:var(--surface-2)">' +
+        '<div class="grid grid-2">' +
+          '<div class="field mb-0"><label>المسمى</label><input class="input" data-exp="' + i + '" data-key="role" value="' + esc(e.role || '') + '" /></div>' +
+          '<div class="field mb-0"><label>الشركة</label><input class="input" data-exp="' + i + '" data-key="company" value="' + esc(e.company || '') + '" /></div>' +
+          '<div class="field mb-0"><label>من</label><input class="input" data-exp="' + i + '" data-key="from" value="' + esc(e.from || '') + '" placeholder="2023" /></div>' +
+          '<div class="field mb-0"><label>إلى</label><input class="input" data-exp="' + i + '" data-key="to" value="' + esc(e.to || '') + '" placeholder="2025" /></div>' +
+        '</div>' +
+        '<div class="field mt-1 mb-0"><label>وصف مختصر</label><textarea class="textarea" rows="2" data-exp="' + i + '" data-key="desc">' + esc(e.desc || '') + '</textarea></div>' +
+        '<div class="row-between mt-1"><label class="check"><input type="checkbox" data-exp="' + i + '" data-key="current" ' + (e.current ? 'checked' : '') + ' /> لسه شغال هنا</label>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-del-exp="' + i + '" style="color:var(--danger)">حذف</button></div>' +
+      '</div>';
+    }).join('') || '<p class="small muted">مفيش خبرات مضافة.</p>';
+    box.querySelectorAll('[data-exp]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        const i = Number(input.getAttribute('data-exp'));
+        const key = input.getAttribute('data-key');
+        experience[i][key] = input.type === 'checkbox' ? input.checked : input.value;
+      });
+    });
+    box.querySelectorAll('[data-del-exp]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        experience.splice(Number(b.getAttribute('data-del-exp')), 1);
+        renderExp();
+      });
+    });
+  }
+  function renderEdu() {
+    const box = document.getElementById('eduList');
+    box.innerHTML = education.map(function (e, i) {
+      return '<div class="card" style="padding:12px;background:var(--surface-2)">' +
+        '<div class="grid grid-2">' +
+          '<div class="field mb-0"><label>المؤهل</label><input class="input" data-edu="' + i + '" data-key="degree" value="' + esc(e.degree || '') + '" /></div>' +
+          '<div class="field mb-0"><label>الجهة</label><input class="input" data-edu="' + i + '" data-key="school" value="' + esc(e.school || '') + '" /></div>' +
+          '<div class="field mb-0"><label>من</label><input class="input" data-edu="' + i + '" data-key="from" value="' + esc(e.from || '') + '" /></div>' +
+          '<div class="field mb-0"><label>إلى</label><input class="input" data-edu="' + i + '" data-key="to" value="' + esc(e.to || '') + '" /></div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm mt-1" data-del-edu="' + i + '" style="color:var(--danger)">حذف</button>' +
+      '</div>';
+    }).join('') || '<p class="small muted">مفيش مؤهلات مضافة.</p>';
+    box.querySelectorAll('[data-edu]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        const i = Number(input.getAttribute('data-edu'));
+        education[i][input.getAttribute('data-key')] = input.value;
+      });
+    });
+    box.querySelectorAll('[data-del-edu]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        education.splice(Number(b.getAttribute('data-del-edu')), 1);
+        renderEdu();
+      });
+    });
+  }
+  function renderLinks() {
+    const box = document.getElementById('linkList');
+    box.innerHTML = links.map(function (l, i) {
+      return '<div class="row"><input class="input" data-link-i="' + i + '" data-key="label" value="' + esc(l.label || '') + '" placeholder="GitHub" style="max-width:140px" />' +
+        '<input class="input" data-link-i="' + i + '" data-key="url" value="' + esc(l.url || '') + '" placeholder="https://..." style="flex:1" dir="ltr" />' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-del-link="' + i + '" style="color:var(--danger)">×</button></div>';
+    }).join('') || '<p class="small muted">مفيش روابط مضافة.</p>';
+    box.querySelectorAll('[data-link-i]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        const i = Number(input.getAttribute('data-link-i'));
+        links[i][input.getAttribute('data-key')] = input.value;
+      });
+    });
+    box.querySelectorAll('[data-del-link]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        links.splice(Number(b.getAttribute('data-del-link')), 1);
+        renderLinks();
+      });
+    });
+  }
+  document.getElementById('addExp').addEventListener('click', function () {
+    experience.push({ role: '', company: '', from: '', to: '', current: false, desc: '' });
+    renderExp();
+  });
+  document.getElementById('addEdu').addEventListener('click', function () {
+    education.push({ degree: '', school: '', from: '', to: '' });
+    renderEdu();
+  });
+  document.getElementById('addLink').addEventListener('click', function () {
+    links.push({ label: '', url: '' });
+    renderLinks();
+  });
+  renderExp(); renderEdu(); renderLinks();
+
+  document.getElementById('profileForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const data2 = formData(e.target);
+    try {
+      const res = await api('/me/profile', {
+        method: 'PATCH',
+        body: Object.assign(data2, { skills: skills, experience: experience, education: education, links: links })
+      });
+      state.user = res.user;
+      window.__wz.refreshHeader();
+      toast('تم حفظ الملف الشخصي', 'success');
+      profilePage();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  document.getElementById('openToWork').addEventListener('change', async function (e) {
+    await api('/me/profile', { method: 'PATCH', body: { openToWork: e.target.checked } });
+    toast(e.target.checked ? 'ظاهر لأصحاب العمل إنك متاح' : 'تم إخفاء حالة التوفر');
+  });
+
+  document.getElementById('cvInput').addEventListener('change', function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) return toast('الملف أكبر من ٤ ميجا', 'error');
+    const reader = new FileReader();
+    reader.onload = async function () {
+      try {
+        const res = await api('/me/cv', {
+          method: 'POST',
+          body: { name: file.name, type: file.type, data: reader.result }
+        });
+        state.user.cvFile = res.cvFile;
+        toast('تم رفع السيرة الذاتية', 'success');
+        profilePage();
+      } catch (err) { toast(err.message, 'error'); }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const removeCv = document.getElementById('removeCv');
+  if (removeCv) removeCv.addEventListener('click', async function () {
+    if (!(await confirmDialog('حذف السيرة', 'هيتم حذف الملف المرفوع نهائياً.', 'حذف'))) return;
+    await api('/me/cv', { method: 'DELETE' });
+    state.user.cvFile = null;
+    toast('تم حذف الملف');
+    profilePage();
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', async function () {
+    const data2 = await api('/me/export');
+    const blob = new Blob([JSON.stringify(data2, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'wazefni-my-data.json';
+    a.click();
+    toast('تم تنزيل نسخة من بياناتك', 'success');
+  });
+
+  document.getElementById('pwBtn').addEventListener('click', function () {
+    openModal({
+      title: 'تغيير كلمة المرور',
+      body: '<div class="field"><label>كلمة المرور الحالية</label><input class="input" type="password" id="curPw" /></div>' +
+        '<div class="field"><label>كلمة المرور الجديدة</label><input class="input" type="password" id="newPw" /></div>',
+      footer: '<button class="btn btn-primary" id="savePw">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#savePw').addEventListener('click', async function () {
+          try {
+            await api('/auth/password', {
+              method: 'POST',
+              body: { current: root.querySelector('#curPw').value, next: root.querySelector('#newPw').value }
+            });
+            close();
+            toast('تم تغيير كلمة المرور', 'success');
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
+
+  document.getElementById('deleteBtn').addEventListener('click', async function () {
+    if (!(await confirmDialog('حذف الحساب', 'هيتم إيقاف حسابك وحذف بياناتك الشخصية. متأكد؟', 'حذف نهائي'))) return;
+    await api('/me', { method: 'DELETE' });
+    state.user = null;
+    window.__wz.refreshHeader();
+    toast('تم حذف الحساب');
+    navigate('/');
+  });
+}
+
+// ---------- السيرة الذاتية ----------
+
+export async function cvPage() {
+  if (!requireRole()) return;
+  const { user } = await api('/me/profile');
+  let template = localStorage.getItem('wz-cv-template') || '1';
+
+  function cvHtml() {
+    const exp = (user.experience || []).map(function (e) {
+      return '<li style="margin-bottom:8px"><strong>' + esc(e.role) + '</strong> — ' + esc(e.company) +
+        ' <span style="color:#666">(' + esc(e.from || '') + ' - ' + esc(e.current ? 'الآن' : (e.to || '')) + ')</span>' +
+        (e.desc ? '<div>' + esc(e.desc) + '</div>' : '') + '</li>';
+    }).join('');
+    const edu = (user.education || []).map(function (e) {
+      return '<li><strong>' + esc(e.degree) + '</strong> — ' + esc(e.school) +
+        ' <span style="color:#666">(' + esc(e.from || '') + ' - ' + esc(e.to || '') + ')</span></li>';
+    }).join('');
+    return '<div class="cv-paper cv-template-' + template + '" id="cvPaper">' +
+      '<h1>' + esc(user.name) + '</h1>' +
+      '<div class="cv-role">' + esc(user.title || '') + '</div>' +
+      '<div style="color:#555;font-size:.8rem;margin-top:6px">' +
+        [user.city, user.phone, user.email].filter(Boolean).map(esc).join(' · ') +
+      '</div>' +
+      (user.bio ? '<h2>نبذة</h2><div>' + esc(user.bio) + '</div>' : '') +
+      ((user.skills || []).length ? '<h2>المهارات</h2><div>' + user.skills.map(esc).join(' · ') + '</div>' : '') +
+      (exp ? '<h2>الخبرة العملية</h2><ul>' + exp + '</ul>' : '') +
+      (edu ? '<h2>التعليم</h2><ul>' + edu + '</ul>' : '') +
+      ((user.links || []).length ? '<h2>روابط</h2><div>' +
+        user.links.map(function (l) { return esc(l.label) + ': ' + esc(l.url); }).join('<br/>') + '</div>' : '') +
+    '</div>';
+  }
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">سيرتي الذاتية</h1>' +
+      '<p class="muted mb-0">بتتبني تلقائي من ملفك الشخصي. عدّل القالب أو اطبعها PDF.</p></div>' +
+      '<div class="row no-print">' +
+        '<button class="btn btn-outline btn-sm" id="downloadHtml">' + icon('download', 15) + ' تحميل HTML</button>' +
+        '<button class="btn btn-outline btn-sm" id="copyText">نسخ كنص</button>' +
+        '<button class="btn btn-primary btn-sm" id="printCv">' + icon('doc', 15) + ' طباعة / PDF</button>' +
+      '</div></div>' +
+    '<div class="cv-layout">' +
+      '<div class="stack no-print">' +
+        '<div class="card"><h3>القالب</h3>' +
+          '<div class="stack">' +
+            '<label class="check"><input type="radio" name="tpl" value="1" ' + (template === '1' ? 'checked' : '') + ' /> أخضر كلاسيك</label>' +
+            '<label class="check"><input type="radio" name="tpl" value="2" ' + (template === '2' ? 'checked' : '') + ' /> أزرق احترافي</label>' +
+            '<label class="check"><input type="radio" name="tpl" value="3" ' + (template === '3' ? 'checked' : '') + ' /> بني دافئ</label>' +
+          '</div></div>' +
+        '<div class="card"><h3>نصايح سريعة</h3><ul class="small muted" style="padding-inline-start:18px">' +
+          '<li>خلّي المسمى الوظيفي واضح في أول السيرة.</li>' +
+          '<li>اكتب في كل خبرة رقم أو نتيجة حققتها.</li>' +
+          '<li>٣ مهارات قوية أفضل من ١٥ مهارة ضعيفة.</li>' +
+          '<li>راجع الإملاء قبل الإرسال.</li></ul>' +
+          '<a class="btn btn-outline btn-sm btn-block" href="/me/profile" data-link>تعديل بيانات الملف</a></div>' +
+      '</div>' +
+      '<div>' + cvHtml() + '</div>' +
+    '</div>';
+
+  document.querySelectorAll('[name=tpl]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      template = r.value;
+      localStorage.setItem('wz-cv-template', template);
+      document.querySelector('.cv-paper').className = 'cv-paper cv-template-' + template;
+    });
+  });
+  document.getElementById('printCv').addEventListener('click', function () { window.print(); });
+  document.getElementById('downloadHtml').addEventListener('click', function () {
+    const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السيرة الذاتية — ' +
+      esc(user.name) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;line-height:1.8;max-width:800px;margin:40px auto;padding:0 20px;color:#1a1a1a}h1{color:#0b6553;margin-bottom:2px}h2{font-size:1rem;color:#0b6553;border-bottom:2px solid #0b6553;padding-bottom:3px;margin-top:18px}ul{padding-inline-start:18px}</style></head><body>' +
+      document.getElementById('cvPaper').innerHTML + '</body></html>';
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cv-' + user.name.replace(/\s+/g, '-') + '.html';
+    a.click();
+    toast('تم تحميل السيرة', 'success');
+  });
+  document.getElementById('copyText').addEventListener('click', async function () {
+    const text = document.getElementById('cvPaper').innerText;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('تم نسخ السيرة كنص', 'success');
+    } catch (e) { toast('المتصفح منع النسخ', 'error'); }
+  });
+}
+
+// ---------- طلباتي ----------
+
+export async function applicationsPage() {
+  if (!requireRole()) return;
+  const data = await api('/me/applications');
+  const stages = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected', 'withdrawn'];
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">طلباتي</h1>' +
+      '<p class="muted mb-0">' + data.applications.length + ' طلب — تابع كل خطوة.</p></div>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/me/applications/export">تصدير CSV</a>' +
+      '<a class="btn btn-outline btn-sm" href="/me/activity" data-link>نشاطي</a>' +
+      '<a class="btn btn-primary btn-sm" href="/jobs" data-link>ابحث عن وظيفة</a></div></div>' +
+    '<div class="kpis mb-2">' +
+      stages.slice(0, 5).map(function (s) {
+        return '<div class="stat"><div class="label">' + LABELS.stage[s] + '</div><div class="value">' + (data.counts[s] || 0) + '</div></div>';
+      }).join('') +
+    '</div>' +
+    '<div class="row mb-2" id="stageFilter">' +
+      '<button class="chip chip-click chip-brand" data-stage="">الكل (' + data.applications.length + ')</button>' +
+      stages.map(function (s) {
+        return '<button class="chip chip-click" data-stage="' + s + '">' + LABELS.stage[s] + ' (' + (data.counts[s] || 0) + ')</button>';
+      }).join('') +
+    '</div>' +
+    '<div id="appList" class="stack"></div>';
+
+  function render(stage) {
+    const list = stage ? data.applications.filter(function (a) { return a.status === stage; }) : data.applications;
+    const box = document.getElementById('appList');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty"><div class="icon">📄</div><h3>مفيش طلبات هنا</h3>' +
+        '<p>ابدأ بالتقديم على وظيفة تناسب مهاراتك.</p><a class="btn btn-primary" href="/jobs" data-link>الوظائف</a></div>';
+      return;
+    }
+    box.innerHTML = list.map(function (a) {
+      return '<div class="card">' +
+        '<div class="row-between">' +
+          '<div class="row">' + jobLogo(a.company) +
+            '<div><strong>' + esc(a.job ? a.job.title : '') + '</strong>' +
+            '<div class="muted small">' + esc(a.company ? a.company.name : '') + ' · ' + esc(a.job ? a.job.city : '') + ' · ' + fmtRelative(a.createdAt) + '</div></div>' +
+          '</div>' +
+          '<div class="row">' + badge(a.status) +
+            (a.match ? '<span class="chip chip-brand">توافق ' + a.match.total + '%</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="divider"></div>' +
+        '<div class="grid grid-2" style="gap:14px">' +
+          '<div><h4 class="mb-1">مسار الطلب</h4><ul class="timeline">' +
+            a.timeline.map(function (t) {
+              return '<li><strong>' + LABELS.stage[t.status] + '</strong>' +
+                '<span class="when">' + fmtDateTime(t.at) + '</span></li>';
+            }).join('') + '</ul></div>' +
+          '<div><h4 class="mb-1">تفاصيل</h4>' +
+            '<div class="small muted">' + (a.cvFile ? 'السيرة المرفقة: ' + esc(a.cvFile) : 'بدون سيرة مرفقة') + '</div>' +
+            (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
+            '<div class="row mt-1">' +
+              '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">تفاصيل الطلب</button>' +
+              '<button class="btn btn-outline btn-sm" data-msg="' + a.id + '">مراسلة</button>' +
+              (['hired', 'withdrawn'].indexOf(a.status) === -1
+                ? '<button class="btn btn-ghost btn-sm" data-withdraw="' + a.id + '" style="color:var(--danger)">سحب الطلب</button>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    box.querySelectorAll('[data-view]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const app = data.applications.filter(function (x) { return x.id === b.getAttribute('data-view'); })[0];
+        openModal({
+          title: 'طلب: ' + (app.job ? app.job.title : ''),
+          body: '<div class="row-between mb-2"><span>' + badge(app.status) + '</span>' +
+            '<span class="muted small">' + fmtDateTime(app.createdAt) + '</span></div>' +
+            (app.match ? '<div class="card mb-2" style="background:var(--surface-2)"><strong>درجة التوافق: ' + app.match.total + '%</strong>' +
+              '<div class="small muted mt-1">مهارات متطابقة: ' + (app.match.matchedSkills.join('، ') || 'لا شيء') + '</div>' +
+              '<div class="small muted">مهارات ناقصة: ' + (app.match.missingSkills.join('، ') || 'لا شيء') + '</div></div>' : '') +
+            '<h4>الرسالة التعريفية</h4><p class="small">' + esc(app.coverLetter || 'لا يوجد') + '</p>' +
+            (app.answers.length ? '<h4>إجابات الأسئلة</h4>' + app.answers.map(function (x) {
+              return '<div class="small mb-1"><strong>' + esc(x.q) + '</strong><div class="muted">' + esc(x.a) + '</div></div>';
+            }).join('') : '') +
+            '<h4>المسار</h4><ul class="timeline">' + app.timeline.map(function (t) {
+              return '<li><strong>' + LABELS.stage[t.status] + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
+            }).join('') + '</ul>'
+        });
+      });
+    });
+
+    box.querySelectorAll('[data-msg]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        try {
+          const res = await api('/threads', { method: 'POST', body: { applicationId: b.getAttribute('data-msg') } });
+          navigate('/messages/' + res.thread.id);
+        } catch (e) { toast(e.message, 'error'); }
+      });
+    });
+
+    box.querySelectorAll('[data-withdraw]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!(await confirmDialog('سحب الطلب', 'هيتم سحب طلبك من الوظيفة دي. متأكد؟', 'سحب'))) return;
+        try {
+          await api('/applications/' + b.getAttribute('data-withdraw') + '/withdraw', { method: 'POST' });
+          toast('تم سحب الطلب');
+          applicationsPage();
+        } catch (e) { toast(e.message, 'error'); }
+      });
+    });
+  }
+
+  document.querySelectorAll('#stageFilter [data-stage]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#stageFilter [data-stage]').forEach(function (x) { x.className = 'chip chip-click'; });
+      b.className = 'chip chip-click chip-brand';
+      render(b.getAttribute('data-stage'));
+    });
+  });
+  render('');
+}
+
+// ---------- المحفوظات ----------
+
+export async function savedPage() {
+  if (!requireRole()) return;
+  const [jobs, searches] = await Promise.all([api('/me/saved-jobs'), api('/saved-searches')]);
+
+  main().innerHTML =
+    '<h1>المحفوظات</h1>' +
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">وظائف محفوظة (' + jobs.total + ')</h2></div>' +
+        '<div class="stack" id="savedJobs">' +
+          (jobs.jobs.length ? jobs.jobs.map(function (j) {
+            return '<div class="card"><div class="row-between">' +
+              '<div class="row">' + jobLogo(j.company) + '<div><a href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong></a>' +
+              '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></div></div>' +
+              '<div class="row"><span class="salary small">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
+              '<button class="btn btn-ghost btn-sm" data-unsave="' + j.id + '">إزالة</button></div>' +
+            '</div></div>';
+          }).join('') : '<div class="empty">مفيش وظائف محفوظة</div>') +
+        '</div></div>' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">بحثات محفوظة (' + searches.searches.length + ')</h2></div>' +
+        '<div class="stack">' +
+          (searches.searches.length ? searches.searches.map(function (s) {
+            return '<div class="card"><div class="row-between">' +
+              '<div><strong>' + esc(s.name) + '</strong>' +
+              '<div class="muted small">' + s.matches + ' نتيجة دلوقتي · تنبيهات: ' + (s.alerts ? 'مفعلة' : 'مقفولة') + '</div></div>' +
+              '<div class="row"><button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
+              '<button class="btn btn-ghost btn-sm" data-toggle="' + s.id + '" data-on="' + (s.alerts ? '1' : '0') + '">' +
+                (s.alerts ? 'إيقاف التنبيه' : 'تفعيل التنبيه') + '</button>' +
+              '<button class="btn btn-ghost btn-sm" data-del="' + s.id + '" style="color:var(--danger)">حذف</button></div>' +
+            '</div></div>';
+          }).join('') : '<div class="empty">مفيش بحثات محفوظة</div>') +
+        '</div></div>' +
+    '</div>';
+
+  document.querySelectorAll('[data-unsave]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/jobs/' + b.getAttribute('data-unsave') + '/save', { method: 'DELETE' });
+      toast('تمت الإزالة');
+      savedPage();
+    });
+  });
+  document.querySelectorAll('[data-run]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const res = await api('/saved-searches/' + b.getAttribute('data-run') + '/run', { method: 'POST' });
+      openModal({
+        title: 'نتائج البحث (' + res.total + ')',
+        body: res.jobs.length ? res.jobs.map(function (j) {
+          return '<a class="job-card mb-1" href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong>' +
+            '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></a>';
+        }).join('') : '<div class="empty">مفيش نتائج جديدة</div>'
+      });
+    });
+  });
+  document.querySelectorAll('[data-toggle]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/saved-searches/' + b.getAttribute('data-toggle'), {
+        method: 'PATCH', body: { alerts: b.getAttribute('data-on') !== '1' }
+      });
+      savedPage();
+    });
+  });
+  document.querySelectorAll('[data-del]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/saved-searches/' + b.getAttribute('data-del'), { method: 'DELETE' });
+      toast('تم الحذف');
+      savedPage();
+    });
+  });
+}
+
+// ---------- الرسائل ----------
+
+export async function messagesPage(ctx) {
+  if (!requireRole()) return;
+  const activeId = ctx && ctx.params ? ctx.params.id : null;
+  const data = await api('/threads');
+  const isEmployer = state.user.role === 'employer';
+
+  main().innerHTML =
+    '<h1>الرسائل</h1>' +
+    '<div class="chat-layout mt-2">' +
+      '<div class="card card-flush thread-list">' +
+        (data.threads.length ? data.threads.map(function (t) {
+          const other = isEmployer ? t.seeker : t.employer;
+          return '<div class="thread-item ' + (activeId === t.id ? 'active' : '') + '" data-thread="' + t.id + '">' +
+            '<div class="row-between"><strong class="small">' + esc(other ? other.name : '') + '</strong>' +
+            (t.unread ? '<span class="chip chip-brand">' + t.unread + '</span>' : '') + '</div>' +
+            '<div class="muted small">' + esc(t.job ? t.job.title : '') + '</div>' +
+            '<div class="preview">' + esc(t.lastMessage ? t.lastMessage.body : 'مفيش رسائل') + '</div>' +
+          '</div>';
+        }).join('') : '<div class="empty">مفيش محادثات</div>') +
+      '</div>' +
+      '<div class="card card-flush chat-panel" id="chatPanel">' +
+        '<div class="empty" style="margin:auto;border:0">اختار محادثة من القائمة</div>' +
+      '</div>' +
+    '</div>';
+
+  document.querySelectorAll('[data-thread]').forEach(function (item) {
+    item.addEventListener('click', function () {
+      navigate('/messages/' + item.getAttribute('data-thread'));
+    });
+  });
+
+  if (!activeId) return;
+  const chat = await api('/threads/' + activeId);
+  const other = isEmployer ? chat.thread.seeker : chat.thread.employer;
+  const panel = document.getElementById('chatPanel');
+  panel.innerHTML =
+    '<div class="row-between" style="padding:12px 16px;border-bottom:1px solid var(--line)">' +
+      '<div class="row">' + avatar(other) + '<div><strong>' + esc(other ? other.name : '') + '</strong>' +
+      '<div class="muted small">' + esc(chat.thread.job ? chat.thread.job.title : '') + '</div></div></div>' +
+      (isEmployer ? '<a class="btn btn-outline btn-sm" href="/employer/applicants?jobId=' + esc(chat.thread.jobId) + '" data-link>ملف المتقدم</a>' : '') +
+    '</div>' +
+    '<div class="chat-messages" id="chatMessages">' +
+      chat.messages.map(function (m) {
+        return '<div class="bubble ' + (m.mine ? 'mine' : '') + '">' + esc(m.body) +
+          '<span class="when">' + fmtDateTime(m.createdAt) + '</span></div>';
+      }).join('') +
+    '</div>' +
+    '<form class="chat-input" id="msgForm">' +
+      '<input class="input" name="body" placeholder="اكتب رسالة..." autocomplete="off" />' +
+      '<button class="btn btn-primary" type="submit">إرسال</button>' +
+    '</form>';
+
+  const box = document.getElementById('chatMessages');
+  box.scrollTop = box.scrollHeight;
+
+  document.getElementById('msgForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const input = e.target.querySelector('[name=body]');
+    if (!input.value.trim()) return;
+    try {
+      const res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
+      input.value = '';
+      box.insertAdjacentHTML('beforeend', '<div class="bubble mine">' + esc(res.message.body) +
+        '<span class="when">الآن</span></div>');
+      box.scrollTop = box.scrollHeight;
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+
+// ---------- نشاطي ----------
+
+export async function activityPage() {
+  if (!requireRole()) return;
+  const data = await api('/me/activity');
+  const icons = { application: '📄', notification: '🔔', account: '👤' };
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">نشاطي</h1>' +
+      '<p class="muted mb-0">كل اللي حصل على حسابك في مكان واحد.</p></div>' +
+      '<a class="btn btn-outline btn-sm" href="/me/applications" data-link>طلباتي</a></div>' +
+    (data.activity.length ? '<div class="card"><ul class="timeline">' + data.activity.map(function (a) {
+      return '<li><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
+        '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
+    }).join('') + '</ul></div>' : '<div class="empty">مفيش نشاط لسه</div>');
+}

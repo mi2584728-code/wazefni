@@ -1,0 +1,322 @@
+// ============================================================
+// core.js — الأساس: الاتصال بالـ API، الراوتر، أدوات الواجهة
+// ============================================================
+
+export const state = {
+  user: null,
+  unread: 0,
+  theme: localStorage.getItem('wz-theme') || 'light',
+  lastSearch: null
+};
+
+// ---------- الاتصال بالسيرفر ----------
+
+export async function api(path, options) {
+  const opts = options || {};
+  const init = {
+    method: opts.method || 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin'
+  };
+  if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+  const res = await fetch('/api' + path, init);
+  let data = null;
+  const text = await res.text();
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = { message: text }; }
+  if (!res.ok) {
+    const err = new Error((data && data.message) || 'حصل خطأ');
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+// ---------- أدوات نصية ----------
+
+export function esc(value) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+export function initials(name) {
+  const parts = String(name || '؟').trim().split(/\s+/);
+  return parts.slice(0, 2).map(function (p) { return p.charAt(0); }).join('');
+}
+
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+export function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+export function fmtDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return fmtDate(iso) + ' — ' + hh + ':' + mm;
+}
+
+export function fmtRelative(iso) {
+  if (!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(diff / 60000);
+  if (mins < 1) return 'الآن';
+  if (mins < 60) return 'من ' + mins + ' دقيقة';
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return 'من ' + hours + ' ساعة';
+  const days = Math.round(hours / 24);
+  if (days === 1) return 'امبارح';
+  if (days < 30) return 'من ' + days + ' يوم';
+  return fmtDate(iso);
+}
+
+export function fmtMoney(n) {
+  if (!n) return 'غير محدد';
+  return Number(n).toLocaleString('en-US') + ' ج.م';
+}
+
+export function fmtSalary(min, max) {
+  if (!min && !max) return 'الراتب حسب الخبرة';
+  if (min && max) return fmtMoney(min) + ' - ' + fmtMoney(max);
+  return fmtMoney(min || max);
+}
+
+export const LABELS = {
+  type: { full: 'دوام كامل', part: 'دوام جزئي', contract: 'عقد', internship: 'تدريب' },
+  mode: { onsite: 'من المكتب', remote: 'عن بعد', hybrid: 'هجين' },
+  seniority: { intern: 'متدرب', junior: 'مبتدئ', mid: 'متوسط', senior: 'خبير', lead: 'قائد فريق' },
+  dept: {
+    engineering: 'هندسة برمجيات', data: 'بيانات وتحليلات', design: 'تصميم', marketing: 'تسويق',
+    product: 'منتج', support: 'دعم عملاء', finance: 'مالية ومحاسبة', hr: 'موارد بشرية',
+    content: 'محتوى', ops: 'عمليات', it: 'تقنية معلومات', mobile: 'تطبيقات موبايل',
+    success: 'نجاح العملاء', business: 'تحليل أعمال', account: 'إدارة حسابات'
+  },
+  education: { none: 'بدون شرط', diploma: 'دبلوم', bachelor: 'بكالوريوس', master: 'ماجستير', phd: 'دكتوراه' },
+  stage: {
+    applied: 'تم التقديم', screening: 'مراجعة أولية', shortlisted: 'قائمة مختصرة',
+    interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التعيين', rejected: 'مرفوض', withdrawn: 'مسحوب'
+  }
+};
+
+// ---------- أيقونات ----------
+
+const ICON_PATHS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="m20 6-11 11-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M18 9l-5 5-3-3-4 4"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  filter: '<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3h.1A2 2 0 1 1 13 3v.1A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9v.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/>',
+  location: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5-5 5 5"/><path d="M12 5v12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+};
+
+export function icon(name, size) {
+  const p = ICON_PATHS[name] || '';
+  const s = size || 18;
+  return '<svg class="icon" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+}
+
+// ---------- عناصر ----------
+
+export function el(html) {
+  const t = document.createElement('template');
+  t.innerHTML = String(html).trim();
+  return t.content.firstElementChild;
+}
+
+export function avatar(user, size) {
+  const cls = size === 'lg' ? 'avatar avatar-lg' : (size === 'sm' ? 'avatar avatar-sm' : 'avatar');
+  const color = (user && user.avatarColor) || '#0e7c66';
+  return '<span class="' + cls + '" style="background:' + esc(color) + '">' + esc(initials(user && user.name)) + '</span>';
+}
+
+export function jobLogo(company, big) {
+  const color = (company && company.color) || '#0e7c66';
+  const name = (company && company.name) || 'شركة';
+  const cls = big ? 'job-logo' : 'job-logo';
+  return '<span class="' + cls + '" style="background:' + esc(color) + '">' + esc(name.slice(0, 2)) + '</span>';
+}
+
+export function badge(status) {
+  const label = LABELS.stage[status] || status;
+  return '<span class="badge badge-' + esc(status) + '">' + esc(label) + '</span>';
+}
+
+// ---------- تنبيهات ----------
+
+export function toast(message, type) {
+  const box = document.getElementById('toasts');
+  if (!box) return;
+  const node = el('<div class="toast ' + (type || '') + '">' + esc(message) + '</div>');
+  box.appendChild(node);
+  setTimeout(function () {
+    node.style.opacity = '0';
+    node.style.transform = 'translateY(6px)';
+    node.style.transition = 'all .25s';
+    setTimeout(function () { node.remove(); }, 260);
+  }, 3200);
+}
+
+// ---------- نوافذ ----------
+
+export function openModal(opts) {
+  const root = document.getElementById('modalRoot');
+  const backdrop = el(
+    '<div class="modal-backdrop">' +
+      '<div class="modal ' + (opts.wide ? 'modal-wide' : '') + '" role="dialog" aria-modal="true">' +
+        '<div class="modal-head"><h3 style="margin:0">' + esc(opts.title || '') + '</h3>' +
+          '<button class="icon-btn" data-close aria-label="إغلاق">' + icon('x') + '</button></div>' +
+        '<div class="modal-body">' + (opts.body || '') + '</div>' +
+        (opts.footer ? '<div class="modal-foot">' + opts.footer + '</div>' : '') +
+      '</div>' +
+    '</div>'
+  );
+  root.appendChild(backdrop);
+  function close() {
+    backdrop.remove();
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+  backdrop.addEventListener('click', function (e) {
+    if (e.target === backdrop || e.target.closest('[data-close]')) close();
+  });
+  document.addEventListener('keydown', onKey);
+  if (typeof opts.onMount === 'function') opts.onMount(backdrop, close);
+  return close;
+}
+
+export function confirmDialog(title, message, confirmLabel) {
+  return new Promise(function (resolve) {
+    const close = openModal({
+      title: title,
+      body: '<p class="mb-0">' + esc(message) + '</p>',
+      footer: '<button class="btn btn-danger" data-yes>' + esc(confirmLabel || 'تأكيد') + '</button>' +
+              '<button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, closeFn) {
+        root.querySelector('[data-yes]').addEventListener('click', function () {
+          closeFn();
+          resolve(true);
+        });
+        root.addEventListener('click', function (e) {
+          if (e.target.closest('[data-close]') || e.target === root) resolve(false);
+        });
+      }
+    });
+    void close;
+  });
+}
+
+// ---------- الراوتر ----------
+
+const routeTable = [];
+
+export function route(pattern, handler) {
+  routeTable.push({ pattern: pattern, parts: pattern.split('/').filter(Boolean), handler: handler });
+}
+
+export function navigate(path, opts) {
+  const options = opts || {};
+  if (options.replace) history.replaceState({}, '', path);
+  else history.pushState({}, '', path);
+  resolveRoute();
+  window.scrollTo({ top: 0, behavior: options.instant ? 'auto' : 'smooth' });
+}
+
+export function currentPath() {
+  return location.pathname.replace(/\/+$/, '') || '/';
+}
+
+export function resolveRoute() {
+  const path = currentPath();
+  const parts = path.split('/').filter(Boolean);
+  let match = null;
+  for (const r of routeTable) {
+    if (r.parts.length !== parts.length) continue;
+    const params = {};
+    let ok = true;
+    for (let i = 0; i < r.parts.length; i++) {
+      if (r.parts[i].charAt(0) === ':') params[r.parts[i].slice(1)] = decodeURIComponent(parts[i]);
+      else if (r.parts[i] !== parts[i]) { ok = false; break; }
+    }
+    if (ok) { match = { handler: r.handler, params: params, pattern: r.pattern }; break; }
+  }
+  const main = document.getElementById('main');
+  if (!match) {
+    main.innerHTML = '<div class="empty"><div class="icon">🔍</div><h2>الصفحة غير موجودة</h2>' +
+      '<p>يمكن الرابط قديم أو فيه خطأ.</p><a class="btn btn-primary" href="/" data-link>الرئيسية</a></div>';
+    return;
+  }
+  document.querySelectorAll('[data-link]').forEach(function (a) {
+    const href = a.getAttribute('href');
+    a.classList.toggle('active', href === path || (href !== '/' && path.indexOf(href) === 0));
+  });
+  Promise.resolve(match.handler({ params: match.params, path: path })).catch(function (err) {
+    console.error(err);
+    main.innerHTML = '<div class="empty"><h2>حصل خطأ في تحميل الصفحة</h2><p>' + esc(err.message) + '</p></div>';
+  });
+}
+
+export function bootRouter() {
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest('a[data-link]');
+    if (!a) return;
+    if (a.target === '_blank' || a.hasAttribute('download')) return;
+    const href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || href.indexOf('http') === 0) return;
+    e.preventDefault();
+    navigate(href);
+  });
+  window.addEventListener('popstate', resolveRoute);
+}
+
+// ---------- أدوات نماذج ----------
+
+export function formData(form) {
+  const out = {};
+  new FormData(form).forEach(function (v, k) { out[k] = v; });
+  return out;
+}
+
+export function fieldError(form, name, message) {
+  const input = form.querySelector('[name="' + name + '"]');
+  if (!input) return;
+  input.classList.toggle('invalid', !!message);
+  let hint = input.parentElement.querySelector('.error-text');
+  if (!hint) {
+    hint = el('<div class="error-text"></div>');
+    input.parentElement.appendChild(hint);
+  }
+  hint.textContent = message || '';
+}
+
+export function loading(text) {
+  return '<div class="card" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div><p class="muted mt-2">' + esc(text || 'جاري التحميل...') + '</p></div>';
+}

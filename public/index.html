@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>وظفني — منصة التوظيف</title>
+<meta name="description" content="وظفني: منصة توظيف عربية تربط الباحثين عن عمل بأصحاب العمل. ابحث عن وظيفة، قدّم بضغطة، وتابع طلبك خطوة بخطوة." />
+<meta name="theme-color" content="#0e7c66" />
+<meta property="og:title" content="وظفني — منصة التوظيف" />
+<meta property="og:description" content="ابحث عن وظيفة تناسبك، قدّم بضغطة واحدة، وتابع كل طلب خطوة بخطوة." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" data-link aria-label="وظفني - الرئيسية">
+      <img src="/img/logo.svg" alt="" width="34" height="34" />
+      <span class="brand-name">وظفني</span>
+    </a>
+
+    <nav class="mainnav" aria-label="التنقل الرئيسي">
+      <a href="/jobs" data-link class="nav-link">الوظائف</a>
+      <a href="/companies" data-link class="nav-link">الشركات</a>
+      <a href="/about" data-link class="nav-link">إزاي بيشتغل</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" title="الوضع الليلي" aria-label="تبديل الوضع الليلي">
+        <span class="icon" data-icon="moon"></span>
+      </button>
+      <div class="notif-wrap">
+        <button class="icon-btn" id="notifBtn" aria-label="الإشعارات">
+          <span class="icon" data-icon="bell"></span>
+          <span class="badge-dot" id="notifDot" hidden></span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden></div>
+      </div>
+      <div class="account" id="accountSlot"></div>
+      <button class="hamburger" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <a href="/jobs" data-link>الوظائف</a>
+    <a href="/companies" data-link>الشركات</a>
+    <a href="/about" data-link>إزاي بيشتغل</a>
+    <a href="/login" data-link>تسجيل الدخول</a>
+  </div>
+</header>
+
+<main id="main" class="main" tabindex="-1"></main>
+
+<nav class="tabbar" id="tabbar" aria-label="تنقل سريع"></nav>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="modal-root" id="modalRoot"></div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="brand brand-sm">
+        <img src="/img/logo.svg" alt="" width="26" height="26" />
+        <span class="brand-name">وظفني</span>
+      </div>
+      <p class="muted small">منصة توظيف عربية: باحث عن عمل يلاقي فرصة، وصاحب عمل يلاقي الشخص المناسب.</p>
+    </div>
+    <div class="footer-cols">
+      <div>
+        <h4>للباحثين</h4>
+        <a href="/jobs" data-link>الوظائف</a>
+        <a href="/me/cv" data-link>بناء السيرة الذاتية</a>
+        <a href="/me/applications" data-link>طلباتي</a>
+      </div>
+      <div>
+        <h4>لأصحاب العمل</h4>
+        <a href="/employer" data-link>لوحة التحكم</a>
+        <a href="/employer/jobs/new" data-link>نشر وظيفة</a>
+        <a href="/employer/applicants" data-link>المتقدمون</a>
+      </div>
+      <div>
+        <h4>الحساب</h4>
+        <a href="/login" data-link>دخول</a>
+        <a href="/register" data-link>حساب جديد</a>
+        <a href="/admin" data-link>الإدارة</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© <span id="year"></span> وظفني — نسخة تجريبية للعرض.</span>
+    <span class="muted small">البيانات تجريبية وتُعاد تلقائياً عند إعادة تشغيل السيرفر.</span>
+  </div>
+</footer>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

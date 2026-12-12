@@ -1,0 +1,365 @@
+// ============================================================
+// api-test.js — اختبار كل نقاط الـ API على السيرفر الشغال
+// التشغيل: BASE=https://... node test/api-test.js
+// ============================================================
+
+const BASE = process.env.BASE || 'http://localhost:3111';
+
+let pass = 0, fail = 0;
+const failures = [];
+
+function ok(cond, name, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; failures.push(name + (extra ? ' — ' + extra : '')); console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); }
+}
+
+function cookieJar() {
+  let cookie = '';
+  return {
+    get() { return cookie; },
+    set(res) {
+      const raw = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+      raw.forEach(function (c) { if (c.indexOf('wz_sid=') === 0) cookie = c.split(';')[0]; });
+      if (!raw.length) {
+        const single = res.headers.get('set-cookie');
+        if (single && single.indexOf('wz_sid=') === 0) cookie = single.split(';')[0];
+      }
+    }
+  };
+}
+
+async function call(jar, method, path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (jar && jar.get()) headers.Cookie = jar.get();
+  const res = await fetch(BASE + '/api' + path, {
+    method: method || 'GET',
+    headers: headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (jar) jar.set(res);
+  let data = null;
+  const text = await res.text();
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
+  return { status: res.status, data: data };
+}
+
+async function main() {
+  console.log('اختبار API على ' + BASE);
+  const anon = cookieJar();
+  const seeker = cookieJar();
+  const employer = cookieJar();
+  const admin = cookieJar();
+
+  // ---------- عام ----------
+  let r = await call(anon, 'GET', '/health');
+  ok(r.status === 200 && r.data.ok === true, 'health يرجع ok', r.status);
+  ok(r.data.jobs >= 30, 'عدد الوظائف المزروعة >= 30', r.data.jobs);
+
+  r = await call(anon, 'GET', '/stats');
+  ok(r.status === 200 && r.data.jobs > 0 && r.data.companies > 0, 'إحصائيات عامة');
+
+  r = await call(anon, 'GET', '/jobs?limit=5');
+  ok(r.status === 200 && r.data.jobs.length === 5, 'قائمة وظائف بصفحة 5');
+  ok(r.data.total > 30, 'إجمالي الوظائف', r.data.total);
+  const firstJob = r.data.jobs[0];
+
+  r = await call(anon, 'GET', '/jobs?city=' + encodeURIComponent('القاهرة'));
+  ok(r.status === 200 && r.data.jobs.every(function (j) { return j.city === 'القاهرة'; }), 'فلتر المدينة');
+
+  r = await call(anon, 'GET', '/jobs?mode=remote');
+  ok(r.status === 200 && r.data.jobs.every(function (j) { return j.workMode === 'remote'; }), 'فلتر عن بعد');
+
+  r = await call(anon, 'GET', '/jobs?q=react');
+  ok(r.status === 200 && r.data.jobs.length > 0, 'بحث بكلمة react', r.data.total);
+
+  r = await call(anon, 'GET', '/jobs?sort=salary&limit=5');
+  const salaries = r.data.jobs.map(function (j) { return j.salaryMax; });
+  ok(salaries[0] >= salaries[salaries.length - 1], 'ترتيب بالراتب');
+
+  r = await call(anon, 'GET', '/jobs?page=2&limit=5');
+  ok(r.status === 200 && r.data.page === 2 && r.data.jobs.length === 5, 'الصفحة الثانية');
+
+  r = await call(anon, 'GET', '/jobs/meta');
+  ok(r.status === 200 && r.data.cities.length > 0 && r.data.skills.length > 0, 'بيانات الفلاتر');
+
+  r = await call(anon, 'GET', '/jobs/' + firstJob.id);
+  ok(r.status === 200 && r.data.job.id === firstJob.id, 'تفاصيل وظيفة');
+  ok(Array.isArray(r.data.job.similar), 'وظائف مشابهة');
+
+  r = await call(anon, 'GET', '/jobs/job-does-not-exist');
+  ok(r.status === 404, 'وظيفة غير موجودة 404', r.status);
+
+  r = await call(anon, 'GET', '/me/profile');
+  ok(r.status === 401, 'الملف بدون تسجيل 401', r.status);
+
+  // ---------- تسجيل ودخول ----------
+  const email = 'test-' + Date.now() + '@example.com';
+  r = await call(seeker, 'POST', '/auth/register', { role: 'seeker', name: 'مستخدم اختبار', email: email, password: 'secret123', city: 'القاهرة' });
+  ok(r.status === 201 && r.data.user.role === 'seeker', 'تسجيل باحث جديد', r.status);
+  ok(r.data.user.email === email, 'البريد محفوظ صح');
+
+  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'مكرر', email: email, password: 'secret123' });
+  ok(r.status === 409, 'منع تكرار البريد', r.status);
+
+  r = await call(anon, 'POST', '/auth/register', { role: 'seeker', name: 'قصير', email: 'x' + Date.now() + '@e.com', password: '123' });
+  ok(r.status === 400, 'منع كلمة مرور قصيرة', r.status);
+
+  const freshJar = cookieJar();
+  r = await call(freshJar, 'POST', '/auth/login', { email: email, password: 'wrongpass' });
+  ok(r.status === 401, 'كلمة مرور خطأ 401', r.status);
+
+  r = await call(freshJar, 'POST', '/auth/login', { email: email, password: 'secret123' });
+  ok(r.status === 200 && r.data.user, 'دخول صحيح');
+
+  r = await call(seeker, 'GET', '/auth/me');
+  ok(r.status === 200 && r.data.user && r.data.user.email === email, 'auth/me بعد الدخول');
+
+  // ---------- الملف الشخصي ----------
+  r = await call(seeker, 'PATCH', '/me/profile', {
+    name: 'مستخدم اختبار', title: 'مطور واجهات', city: 'القاهرة', phone: '01000000000',
+    bio: 'مطور واجهات بخبرة سنتين في بناء لوحات تحكم وتطبيقات ويب سريعة وقابلة للصيانة.',
+    skills: ['react', 'javascript', 'css'], years: 2, educationLevel: 'bachelor',
+    experience: [{ role: 'مطور', company: 'شركة', from: '2023', to: '', current: true, desc: 'بناء واجهات' }],
+    education: [{ degree: 'بكالوريوس', school: 'جامعة', from: '2019', to: '2023' }],
+    links: [{ label: 'GitHub', url: 'https://github.com/x' }]
+  });
+  ok(r.status === 200 && r.data.user.title === 'مطور واجهات', 'تحديث الملف');
+  ok(r.data.completeness.percent >= 50, 'اكتمال الملف محسوب', r.data.completeness.percent);
+
+  // رفع سيرة ذاتية صغيرة
+  const cvData = Buffer.from('سيرة ذاتية تجريبية').toString('base64');
+  r = await call(seeker, 'POST', '/me/cv', { name: 'cv.txt', type: 'text/plain', data: cvData });
+  ok(r.status === 200 && r.data.cvFile.name === 'cv.txt', 'رفع السيرة الذاتية');
+
+  const cvRes = await fetch(BASE + '/api/me/cv', { headers: { Cookie: seeker.get() } });
+  const cvText = await cvRes.text();
+  ok(cvRes.status === 200 && cvText.indexOf('سيرة') !== -1, 'تنزيل السيرة');
+
+  r = await call(seeker, 'GET', '/me/export');
+  ok(r.status === 200 && r.data.profile && Array.isArray(r.data.applications), 'تصدير بياناتي');
+
+  // ---------- التقديم ----------
+  r = await call(anon, 'GET', '/jobs?limit=1&city=' + encodeURIComponent('القاهرة'));
+  const applyJob = r.data.jobs[0];
+  r = await call(seeker, 'POST', '/jobs/' + applyJob.id + '/apply', {
+    coverLetter: 'أنا مهتم بالوظيفة وخبرتي قريبة من المطلوب.',
+    answers: (applyJob.questions || []).map(function (q) { return { q: q.text, a: 'إجابة تجريبية' }; })
+  });
+  ok(r.status === 201 && r.data.application.status === 'applied', 'التقديم على وظيفة', r.status + ' ' + JSON.stringify(r.data).slice(0, 120));
+  ok(r.data.match && typeof r.data.match.total === 'number', 'درجة التوافق محسوبة', r.data.match && r.data.match.total);
+  const myAppId = r.data.application.id;
+
+  r = await call(seeker, 'POST', '/jobs/' + applyJob.id + '/apply', { coverLetter: 'مرة تانية' });
+  ok(r.status === 409, 'منع التقديم مرتين', r.status);
+
+  r = await call(seeker, 'GET', '/me/applications');
+  ok(r.status === 200 && r.data.applications.length >= 1, 'طلباتي');
+  ok(r.data.counts && typeof r.data.counts.applied === 'number', 'عدّاد المراحل');
+
+  r = await call(seeker, 'GET', '/applications/' + myAppId);
+  ok(r.status === 200 && r.data.application.id === myAppId, 'تفاصيل طلب');
+
+  r = await call(cookieJar(), 'GET', '/applications/' + myAppId);
+  ok(r.status === 401, 'منع قراءة طلب بدون دخول', r.status);
+
+  // ---------- حفظ الوظائف ----------
+  r = await call(seeker, 'POST', '/jobs/' + applyJob.id + '/save');
+  ok(r.status === 200 && r.data.saved === true, 'حفظ وظيفة');
+  r = await call(seeker, 'GET', '/me/saved-jobs');
+  ok(r.status === 200 && r.data.jobs.some(function (j) { return j.id === applyJob.id; }), 'قائمة المحفوظة');
+  r = await call(seeker, 'DELETE', '/jobs/' + applyJob.id + '/save');
+  ok(r.status === 200 && r.data.saved === false, 'إزالة من المحفوظة');
+
+  // ---------- البحثات المحفوظة ----------
+  r = await call(seeker, 'POST', '/saved-searches', { name: 'وظائف القاهرة', query: { city: 'القاهرة' }, alerts: true });
+  ok(r.status === 201 && r.data.search.id, 'حفظ بحث');
+  const searchId = r.data.search.id;
+  r = await call(seeker, 'GET', '/saved-searches');
+  ok(r.status === 200 && r.data.searches.length === 1 && typeof r.data.searches[0].matches === 'number', 'قراءة البحثات');
+  r = await call(seeker, 'POST', '/saved-searches/' + searchId + '/run');
+  ok(r.status === 200 && r.data.jobs.length > 0, 'تشغيل البحث المحفوظ');
+  r = await call(seeker, 'PATCH', '/saved-searches/' + searchId, { alerts: false });
+  ok(r.status === 200 && r.data.search.alerts === false, 'تعديل البحث المحفوظ');
+  r = await call(seeker, 'DELETE', '/saved-searches/' + searchId);
+  ok(r.status === 200 && r.data.ok, 'حذف البحث المحفوظ');
+
+  // ---------- الإشعارات ----------
+  r = await call(seeker, 'GET', '/notifications');
+  ok(r.status === 200 && r.data.notifications.length > 0, 'إشعارات الباحث');
+  const notifId = r.data.notifications[0].id;
+  r = await call(seeker, 'POST', '/notifications/' + notifId + '/read');
+  ok(r.status === 200, 'تعليم إشعار كمقروء');
+  r = await call(seeker, 'POST', '/notifications/read-all');
+  ok(r.status === 200, 'تعليم كل الإشعارات');
+
+  // ---------- صاحب العمل ----------
+  r = await call(employer, 'POST', '/auth/login', { email: 'noura@madatech.example', password: 'demo1234' });
+  ok(r.status === 200 && r.data.user.role === 'employer', 'دخول صاحب عمل');
+  ok(r.data.user.company && r.data.user.company.name, 'الشركة مرتبطة بالحساب');
+
+  r = await call(employer, 'GET', '/employer/stats');
+  ok(r.status === 200 && r.data.totals && r.data.funnel.length === 6, 'إحصائيات صاحب العمل');
+  ok(r.data.weeks.length === 8, 'سلسلة 8 أسابيع');
+
+  r = await call(employer, 'GET', '/employer/jobs');
+  ok(r.status === 200 && r.data.jobs.length > 0, 'وظائف صاحب العمل');
+
+  r = await call(employer, 'POST', '/jobs', {
+    title: 'مطور اختبار آلي', dept: 'engineering', city: 'القاهرة', workMode: 'remote',
+    type: 'full', seniority: 'mid', salaryMin: 15000, salaryMax: 25000,
+    skills: ['javascript', 'testing'], minYears: 1, education: 'bachelor',
+    description: 'وصف وظيفة اختبار آلي بالتفصيل.', status: 'published',
+    questions: [{ text: 'سؤال اختبار؟', required: false }]
+  });
+  ok(r.status === 201 && r.data.job.status === 'published', 'إنشاء وظيفة', r.status);
+  const newJobId = r.data.job.id;
+
+  r = await call(employer, 'PUT', '/jobs/' + newJobId, { title: 'مطور اختبار آلي (معدل)', salaryMax: 27000 });
+  ok(r.status === 200 && r.data.job.title.indexOf('معدل') !== -1, 'تعديل الوظيفة');
+
+  r = await call(employer, 'POST', '/jobs/' + newJobId + '/status', { status: 'closed' });
+  ok(r.status === 200 && r.data.job.status === 'closed', 'إغلاق الإعلان');
+  r = await call(employer, 'POST', '/jobs/' + newJobId + '/status', { status: 'published' });
+  ok(r.status === 200 && r.data.job.status === 'published', 'إعادة نشر الإعلان');
+
+  r = await call(employer, 'POST', '/jobs/' + newJobId + '/duplicate');
+  ok(r.status === 201 && r.data.job.status === 'draft', 'نسخ الإعلان كمسودة');
+  const dupId = r.data.job.id;
+  r = await call(employer, 'DELETE', '/jobs/' + dupId);
+  ok(r.status === 200 && r.data.deleted, 'حذف إعلان بدون متقدمين');
+
+  r = await call(employer, 'GET', '/employer/applicants?sort=score');
+  ok(r.status === 200 && r.data.applicants.length > 0, 'قائمة المتقدمين');
+  const appToMove = r.data.applicants.filter(function (a) { return a.status === 'applied'; })[0];
+  ok(!!appToMove, 'في متقدم في مرحلة التقديم');
+
+  r = await call(employer, 'PATCH', '/applications/' + appToMove.id, { status: 'shortlisted', rating: 4, starred: true, notes: 'جيد' });
+  ok(r.status === 200 && r.data.application.status === 'shortlisted', 'نقل مرحلة المتقدم', r.status + ' ' + (r.data.message || ''));
+
+  r = await call(employer, 'PATCH', '/applications/' + appToMove.id, { status: 'hired' });
+  ok(r.status === 400, 'منع الانتقال غير المسموح', r.status);
+
+  r = await call(employer, 'POST', '/applications/bulk', { ids: [appToMove.id], status: 'interview' });
+  ok(r.status === 200 && r.data.updated === 1, 'تحديث جماعي', JSON.stringify(r.data));
+
+  r = await call(employer, 'POST', '/applications/' + appToMove.id + '/interview', {
+    when: new Date(Date.now() + 86400000).toISOString(), mode: 'online', link: 'https://meet.example.com/x', durationMin: 30
+  });
+  ok(r.status === 201 && r.data.interview.id, 'تحديد مقابلة', r.status);
+
+  r = await call(employer, 'GET', '/interviews');
+  ok(r.status === 200 && r.data.interviews.length > 0, 'قائمة المقابلات');
+
+  // محادثة
+  r = await call(employer, 'POST', '/threads', { applicationId: appToMove.id });
+  ok(r.status === 201 || r.status === 200, 'فتح محادثة');
+  const threadId = r.data.thread.id;
+  r = await call(employer, 'POST', '/threads/' + threadId + '/messages', { body: 'أهلاً، عندنا سؤال عن خبرتك.' });
+  ok(r.status === 201 && r.data.message.mine === true, 'إرسال رسالة');
+  r = await call(employer, 'GET', '/threads/' + threadId);
+  ok(r.status === 200 && r.data.messages.length > 0, 'قراءة المحادثة');
+
+  r = await call(employer, 'GET', '/threads');
+  ok(r.status === 200 && r.data.threads.length > 0, 'قائمة المحادثات');
+
+  r = await call(employer, 'PUT', '/employer/company', { about: 'وصف محدث للشركة', size: '50 - 100 موظف' });
+  ok(r.status === 200 && r.data.company.about === 'وصف محدث للشركة', 'تحديث صفحة الشركة');
+
+  // صلاحيات
+  r = await call(employer, 'GET', '/admin/stats');
+  ok(r.status === 403, 'منع صاحب العمل من الإدارة', r.status);
+  r = await call(employer, 'POST', '/jobs/' + newJobId + '/apply', {});
+  ok(r.status === 400 || r.status === 403 || r.status === 409, 'منع صاحب العمل من التقديم');
+
+  // ---------- الإدارة ----------
+  r = await call(admin, 'POST', '/auth/login', { email: 'admin@wazefni.app', password: 'demo1234' });
+  ok(r.status === 200 && r.data.user.role === 'admin', 'دخول الإدارة');
+
+  r = await call(admin, 'GET', '/admin/stats');
+  ok(r.status === 200 && r.data.users > 0 && r.data.jobs > 0, 'إحصائيات الإدارة');
+
+  r = await call(admin, 'GET', '/admin/users?role=seeker');
+  ok(r.status === 200 && r.data.users.every(function (u) { return u.role === 'seeker'; }), 'فلتر المستخدمين');
+
+  const someUser = r.data.users.filter(function (u) { return u.email !== email; })[0];
+  r = await call(admin, 'PATCH', '/admin/users/' + someUser.id, { status: 'blocked' });
+  ok(r.status === 200 && r.data.user.status === 'blocked', 'إيقاف مستخدم');
+  r = await call(admin, 'PATCH', '/admin/users/' + someUser.id, { status: 'active' });
+  ok(r.status === 200 && r.data.user.status === 'active', 'إلغاء إيقاف المستخدم');
+
+  r = await call(admin, 'GET', '/admin/jobs');
+  ok(r.status === 200 && r.data.jobs.length > 0, 'إعلانات الإدارة');
+  r = await call(admin, 'POST', '/admin/jobs/' + newJobId + '/moderate', { action: 'close' });
+  ok(r.status === 200 && r.data.job.status === 'closed', 'إجراء إداري على إعلان');
+
+  r = await call(admin, 'GET', '/admin/audit');
+  ok(r.status === 200 && r.data.audit.length > 0, 'سجل التغييرات');
+
+  // ---------- مسارات غير موجودة ----------
+  r = await call(anon, 'GET', '/does-not-exist');
+  ok(r.status === 404, 'مسار API غير موجود 404', r.status);
+
+  // ---------- السيرة الذاتية لصاحب العمل ----------
+  r = await call(employer, 'GET', '/me/cv?userId=' + appToMove.applicant.id);
+  ok(r.status === 200 || r.status === 404, 'صاحب العمل يشوف سيرة المتقدم', r.status);
+  r = await call(employer, 'GET', '/me/cv?userId=usr-seeker-8');
+  ok(r.status === 403 || r.status === 404, 'منع سيرة شخص غير متقدم', r.status);
+
+  // ---------- إضافات ----------
+  r = await call(seeker, 'GET', '/jobs/suggest?q=مطور');
+  ok(r.status === 200 && r.data.suggestions.length > 0, 'اقتراحات البحث');
+
+  r = await call(seeker, 'GET', '/insights');
+  ok(r.status === 200 && r.data.depts.length > 0 && r.data.topSkills.length > 0, 'تحليل الرواتب والمهارات');
+
+  r = await call(seeker, 'GET', '/me/activity');
+  ok(r.status === 200 && r.data.activity.length > 0, 'خط زمني للنشاط');
+
+  r = await call(seeker, 'POST', '/jobs/' + applyJob.id + '/report', { reason: 'معلومات مضللة', note: 'اختبار' });
+  ok(r.status === 201 && r.data.report.id, 'الإبلاغ عن إعلان', r.status);
+
+  r = await call(admin, 'GET', '/admin/reports');
+  ok(r.status === 200 && r.data.reports.length > 0, 'الإدارة تشوف الإبلاغات');
+
+  r = await call(seeker, 'GET', '/me/applications/export');
+  ok(r.status === 200 && typeof r.data === 'object', 'تصدير طلباتي CSV');
+
+  r = await call(employer, 'GET', '/employer/export/applicants');
+  ok(r.status === 200, 'تصدير المتقدمين CSV لصاحب العمل');
+
+  r = await call(employer, 'GET', '/employer/templates');
+  ok(r.status === 200 && r.data.templates.length >= 3, 'قوالب الإعلانات');
+
+  r = await call(employer, 'GET', '/employer/compare?ids=' + appToMove.id + ',' + appToMove.id);
+  ok(r.status === 200 && r.data.candidates.length >= 1, 'مقارنة المتقدمين', r.status);
+
+  r = await call(employer, 'POST', '/applications/' + appToMove.id + '/offer', { salary: 20000, startDate: new Date(Date.now() + 14 * 86400000).toISOString(), notes: 'عرض تجريبي' });
+  ok(r.status === 201 && r.data.offer.salary === 20000, 'إرسال عرض عمل', r.status);
+
+  r = await call(seeker, 'GET', '/offers');
+  ok(r.status === 200, 'عروض العمل للباحث');
+
+  r = await call(admin, 'POST', '/admin/broadcast', { text: 'رسالة تجريبية لكل المستخدمين', role: 'seeker' });
+  ok(r.status === 200 && r.data.sent > 0, 'إشعار جماعي', JSON.stringify(r.data));
+
+  r = await call(admin, 'GET', '/admin/export/users');
+  ok(r.status === 200, 'تصدير المستخدمين CSV');
+
+  r = await call(admin, 'POST', '/admin/jobs/' + newJobId + '/feature');
+  ok(r.status === 200 && typeof r.data.job.featured === 'boolean', 'تمييز إعلان من الإدارة');
+
+  r = await call(seeker, 'PATCH', '/me/profile', { name: '' });
+  ok(r.status === 400, 'منع حفظ ملف بدون اسم', r.status);
+
+  console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
+  if (failures.length) {
+    console.log('\nالفاشلة:');
+    failures.forEach(function (f) { console.log(' - ' + f); });
+    process.exitCode = 1;
+  }
+}
+
+main().catch(function (e) {
+  console.error('فشل الاختبار:', e);
+  process.exitCode = 1;
+});

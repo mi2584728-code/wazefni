@@ -1,0 +1,11 @@
+{
+  "name": "وظفني — منصة التوظيف",
+  "short_name": "وظفني",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#0e7c66",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [{ "src": "/img/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

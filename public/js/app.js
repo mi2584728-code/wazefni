@@ -1,0 +1,214 @@
+// ============================================================
+// app.js — تشغيل التطبيق: الشريط العلوي، الإشعارات، المسارات
+// ============================================================
+
+import {
+  state, api, icon, avatar, esc, toast, navigate, route, bootRouter,
+  resolveRoute, currentPath, el, fmtRelative
+} from './core.js';
+import * as pub from './pages-public.js';
+import * as me from './pages-me.js';
+import * as emp from './pages-employer.js';
+import * as adm from './pages-admin.js';
+
+// ---------- الوضع الليلي ----------
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('wz-theme', theme);
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0f1a' : '#0e7c66');
+}
+
+// ---------- الشريط العلوي ----------
+function renderAccount() {
+  const slot = document.getElementById('accountSlot');
+  const u = state.user;
+  if (!u) {
+    slot.innerHTML =
+      '<a class="btn btn-ghost btn-sm" href="/login" data-link>دخول</a>' +
+      '<a class="btn btn-primary btn-sm" href="/register" data-link>حساب جديد</a>';
+    return;
+  }
+  const dashboard = u.role === 'employer' ? '/employer' : (u.role === 'admin' ? '/admin' : '/me/applications');
+  slot.innerHTML =
+    '<div class="menu">' +
+      '<button class="row" style="gap:8px;background:none;border:0;cursor:pointer;padding:0" id="accountBtn">' +
+        avatar(u) + '<span class="name small" style="font-weight:700">' + esc(u.name.split(' ')[0]) + '</span>' +
+      '</button>' +
+      '<div class="menu-panel" id="accountMenu" hidden>' +
+        '<div style="padding:8px 10px"><strong>' + esc(u.name) + '</strong><div class="muted small">' + esc(u.email) + '</div></div>' +
+        '<div class="menu-sep"></div>' +
+        '<a href="' + dashboard + '" data-link>' + icon('chart') + ' لوحتي</a>' +
+        (u.role === 'seeker' ? '<a href="/me/profile" data-link>' + icon('users') + ' ملفي الشخصي</a>' +
+          '<a href="/me/cv" data-link>' + icon('doc') + ' سيرتي الذاتية</a>' +
+          '<a href="/me/applications" data-link>' + icon('list') + ' طلباتي</a>' +
+          '<a href="/me/saved" data-link>' + icon('bookmark') + ' المحفوظات</a>' +
+          '<a href="/me/activity" data-link>' + icon('clock') + ' نشاطي</a>' : '') +
+        (u.role === 'employer' ? '<a href="/employer/jobs" data-link>' + icon('briefcase') + ' وظائفي</a>' +
+          '<a href="/employer/applicants" data-link>' + icon('users') + ' المتقدمون</a>' +
+          '<a href="/employer/company" data-link>' + icon('building') + ' صفحة الشركة</a>' : '') +
+        (u.role === 'admin' ? '<a href="/admin" data-link>' + icon('shield') + ' لوحة الإدارة</a>' : '') +
+        '<a href="/messages" data-link>' + icon('message') + ' الرسائل</a>' +
+        '<div class="menu-sep"></div>' +
+        '<button id="logoutBtn">' + icon('logout') + ' تسجيل الخروج</button>' +
+      '</div>' +
+    '</div>';
+
+  const btn = document.getElementById('accountBtn');
+  const menu = document.getElementById('accountMenu');
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+  });
+  document.addEventListener('click', function () { if (menu) menu.hidden = true; });
+  document.getElementById('logoutBtn').addEventListener('click', async function () {
+    await api('/auth/logout', { method: 'POST' });
+    state.user = null;
+    state.unread = 0;
+    renderAccount();
+    renderTabbar();
+    toast('تم تسجيل الخروج');
+    navigate('/');
+  });
+}
+
+function renderTabbar() {
+  const bar = document.getElementById('tabbar');
+  const u = state.user;
+  const items = [
+    { href: '/', label: 'الرئيسية', icon: 'home' },
+    { href: '/jobs', label: 'الوظائف', icon: 'search' }
+  ];
+  if (u && u.role === 'employer') {
+    items.push({ href: '/employer', label: 'لوحتي', icon: 'chart' });
+    items.push({ href: '/employer/applicants', label: 'المتقدمون', icon: 'users' });
+  } else if (u && u.role === 'admin') {
+    items.push({ href: '/admin', label: 'الإدارة', icon: 'shield' });
+  } else if (u) {
+    items.push({ href: '/me/applications', label: 'طلباتي', icon: 'list' });
+    items.push({ href: '/me/profile', label: 'حسابي', icon: 'users' });
+  } else {
+    items.push({ href: '/login', label: 'دخول', icon: 'users' });
+  }
+  bar.innerHTML = items.map(function (i) {
+    return '<a href="' + i.href + '" data-link>' + icon(i.icon, 20) + '<span>' + i.label + '</span></a>';
+  }).join('');
+}
+
+// ---------- الإشعارات ----------
+async function refreshNotifications() {
+  if (!state.user) {
+    document.getElementById('notifDot').hidden = true;
+    return;
+  }
+  try {
+    const data = await api('/notifications');
+    state.unread = data.unread;
+    document.getElementById('notifDot').hidden = data.unread === 0;
+    const panel = document.getElementById('notifPanel');
+    panel.innerHTML =
+      '<div class="notif-head"><strong>الإشعارات</strong>' +
+        (data.unread ? '<button class="btn btn-ghost btn-sm" id="readAll">تحديد الكل كمقروء</button>' : '') +
+      '</div>' +
+      (data.notifications.length
+        ? data.notifications.map(function (n) {
+            return '<a class="notif-item ' + (n.read ? '' : 'unread') + '" href="#" data-notif="' + n.id + '">' +
+              esc(n.text) + '<span class="when">' + fmtRelative(n.createdAt) + '</span></a>';
+          }).join('')
+        : '<div style="padding:24px;text-align:center" class="muted">مفيش إشعارات جديدة</div>');
+    const readAll = document.getElementById('readAll');
+    if (readAll) {
+      readAll.addEventListener('click', async function () {
+        await api('/notifications/read-all', { method: 'POST' });
+        refreshNotifications();
+      });
+    }
+    panel.querySelectorAll('[data-notif]').forEach(function (a) {
+      a.addEventListener('click', async function (e) {
+        e.preventDefault();
+        const id = a.getAttribute('data-notif');
+        await api('/notifications/' + id + '/read', { method: 'POST' });
+        refreshNotifications();
+      });
+    });
+  } catch (e) { /* صامت */ }
+}
+
+// ---------- المسارات ----------
+route('/', pub.homePage);
+route('/jobs', pub.jobsPage);
+route('/jobs/:id', pub.jobPage);
+route('/companies', pub.companiesPage);
+route('/companies/:id', pub.companyPage);
+route('/about', pub.aboutPage);
+route('/login', pub.loginPage);
+route('/register', pub.registerPage);
+route('/me/profile', me.profilePage);
+route('/me/cv', me.cvPage);
+route('/me/applications', me.applicationsPage);
+route('/me/saved', me.savedPage);
+route('/me/activity', me.activityPage);
+route('/messages', me.messagesPage);
+route('/messages/:id', me.messagesPage);
+route('/employer', emp.dashboardPage);
+route('/employer/jobs', emp.jobsPage);
+route('/employer/jobs/new', emp.jobEditorPage);
+route('/employer/jobs/:id/edit', emp.jobEditorPage);
+route('/employer/jobs/:id/applicants', emp.applicantsPage);
+route('/employer/applicants', emp.applicantsPage);
+route('/employer/company', emp.companyPage);
+route('/admin', adm.adminPage);
+route('/admin/users', adm.usersPage);
+route('/admin/jobs', adm.adminJobsPage);
+route('/admin/audit', adm.auditPage);
+
+// ---------- بدء التشغيل ----------
+async function boot() {
+  applyTheme(state.theme);
+  document.getElementById('year').textContent = new Date().getFullYear();
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(state.theme);
+  });
+  document.getElementById('menuBtn').addEventListener('click', function () {
+    const m = document.getElementById('mobileMenu');
+    m.hidden = !m.hidden;
+    m.style.display = m.hidden ? 'none' : 'block';
+  });
+  document.getElementById('notifBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    const p = document.getElementById('notifPanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) refreshNotifications();
+  });
+  document.addEventListener('click', function (e) {
+    const p = document.getElementById('notifPanel');
+    if (p && !e.target.closest('.notif-wrap')) p.hidden = true;
+  });
+
+  try {
+    const meData = await api('/auth/me');
+    state.user = meData.user;
+    state.unread = meData.unreadNotifications || 0;
+  } catch (e) { state.user = null; }
+
+  renderAccount();
+  renderTabbar();
+  refreshNotifications();
+  bootRouter();
+  resolveRoute();
+
+  // تحديث الإشعارات كل دقيقة
+  setInterval(refreshNotifications, 60000);
+}
+
+export function refreshHeader() {
+  renderAccount();
+  renderTabbar();
+  refreshNotifications();
+}
+
+window.__wz = { refreshHeader: refreshHeader, state: state };
+boot();
