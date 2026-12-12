@@ -745,6 +745,61 @@ async function main() {
   r = await call(anon, 'GET', '/companies/' + r.data.company.id);
   ok(r.data.company.nameEn === 'Mada Tech' && r.data.company.logoUrl, 'صفحة الشركة فيها الشعار والنسخة الإنجليزية', JSON.stringify({ logo: !!r.data.company.logoUrl }));
 
+  // ---------- دفعة ٨: عروض العمل وفريق التوظيف ----------
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة عرض عمل', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+  const offJobId = r.data.job.id;
+  r = await call(seeker, 'POST', '/jobs/' + offJobId + '/apply', { coverLetter: 'عايز العرض' });
+  const offAppId = r.data.application.id;
+  r = await call(employer, 'POST', '/applications/' + offAppId + '/offer', { salary: 20000, benefits: 'تأمين طبي', probationMonths: 3, expiresAt: new Date(Date.now() + 86400000).toISOString() });
+  ok(r.status === 201 && !!r.data.offer.id, 'إرسال عرض عمل', r.status);
+  const offerId = r.data.offer.id;
+
+  r = await call(seeker, 'GET', '/offers');
+  ok(r.status === 200 && r.data.offers.some(function (o) { return o.id === offerId; }), 'الباحث بيشوف عروضه');
+  r = await call(seeker, 'GET', '/offers/' + offerId);
+  ok(r.status === 200 && r.data.offer.breakdown && r.data.offer.breakdown.net > 0, 'تفاصيل العرض مع حساب الصافي', r.status);
+  ok(r.data.offer.breakdown.insuranceEmployee > 0 && r.data.offer.breakdown.annualLeaveDays === 21, 'حساب التأمين والإجازة', JSON.stringify(r.data.offer.breakdown));
+
+  r = await call(seeker, 'POST', '/offers/' + offerId + '/sign', { name: 'محمد إبراهيم', agree: true });
+  ok(r.status === 200 && r.data.offer.signatures.seeker.name === 'محمد إبراهيم', 'توقيع إلكتروني على العرض', r.status);
+  r = await call(seeker, 'POST', '/offers/' + offerId + '/sign', { name: 'محمد', agree: false });
+  ok(r.status === 400, 'التوقيع بيرفض من غير موافقة', r.status);
+
+  r = await call(seeker, 'POST', '/me/run-offer-reminders');
+  ok(r.status === 200 && typeof r.data.created === 'number', 'تنبيه العرض قرب ينتهي', JSON.stringify(r.data));
+
+  r = await call(seeker, 'POST', '/offers/' + offerId + '/respond', { accept: true });
+  ok(r.status === 200 && r.data.offer.status === 'accepted', 'قبول العرض من الباحث', r.status);
+  r = await call(seeker, 'GET', '/applications/' + offAppId);
+  ok(r.data.application.status === 'hired', 'الطلب اتحول لتم التعيين بعد القبول');
+
+  // 341: إشعار بقية المتقدمين عند إغلاق الوظيفة
+  r = await call(seeker, 'POST', '/jobs/' + offJobId + '/apply', { coverLetter: 'متأخر' });
+  const lateApp = r.status;
+  r = await call(employer, 'POST', '/jobs/' + offJobId + '/status', { status: 'closed' });
+  ok(r.status === 200, 'إغلاق الوظيفة', r.status);
+  r = await call(seeker, 'GET', '/notifications');
+  ok(r.data.notifications.some(function (n) { return n.text.indexOf('اتقفل') !== -1; }), 'إشعار المتقدمين بإغلاق الإعلان');
+
+  // 342: زمن الوصول للتعيين
+  r = await call(employer, 'GET', '/employer/time-to-hire');
+  ok(r.status === 200 && Array.isArray(r.data.byStage) && r.data.byStage.length === 6, 'تقرير زمن الوصول للتعيين', r.status);
+
+  // 259: فريق التوظيف
+  r = await call(employer, 'GET', '/employer/team');
+  ok(r.status === 200 && r.data.members.length >= 1, 'قائمة فريق التوظيف', r.status);
+  r = await call(admin, 'POST', '/auth/register', { role: 'employer', name: 'عضو فريق', email: 'team' + Date.now() + '@wazefni.app', password: 'secret123', acceptTerms: true });
+  const memberEmail = r.data.user.email;
+  const memberId = r.data.user.id;
+  r = await call(employer, 'POST', '/employer/team', { email: memberEmail, jobTitle: 'مسؤول توظيف' });
+  ok(r.status === 201, 'إضافة عضو للفريق', r.status);
+  r = await call(employer, 'GET', '/employer/team');
+  ok(r.data.members.some(function (m) { return m.id === memberId; }), 'العضو ظاهر في الفريق');
+  r = await call(employer, 'GET', '/employer/jobs');
+  ok(r.status === 200, 'إعلانات الشركة ظاهرة لأعضاء الفريق', r.status);
+  r = await call(employer, 'DELETE', '/employer/team/' + memberId);
+  ok(r.status === 200 && r.data.removed, 'إزالة عضو من الفريق', r.status);
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

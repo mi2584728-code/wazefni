@@ -45,10 +45,13 @@ function renderAccount() {
           '<a href="/me/cv" data-link>' + icon('doc') + ' سيرتي الذاتية</a>' +
           '<a href="/me/applications" data-link>' + icon('list') + ' طلباتي</a>' +
           '<a href="/me/saved" data-link>' + icon('bookmark') + ' المحفوظات</a>' +
+          '<a href="/me/interviews" data-link>' + icon('clock') + ' مقابلاتي</a>' +
+          '<a href="/me/offers" data-link>' + icon('doc') + ' عروض العمل</a>' +
           '<a href="/me/activity" data-link>' + icon('clock') + ' نشاطي</a>' : '') +
         (u.role === 'employer' ? '<a href="/employer/jobs" data-link>' + icon('briefcase') + ' وظائفي</a>' +
           '<a href="/employer/applicants" data-link>' + icon('users') + ' المتقدمون</a>' +
-          '<a href="/employer/company" data-link>' + icon('building') + ' صفحة الشركة</a>' : '') +
+          '<a href="/employer/company" data-link>' + icon('building') + ' صفحة الشركة</a>' +
+          '<a href="/employer/team" data-link>' + icon('users') + ' فريق التوظيف</a>' : '') +
         (u.role === 'admin' ? '<a href="/admin" data-link>' + icon('shield') + ' لوحة الإدارة</a>' : '') +
         '<a href="/messages" data-link>' + icon('message') + ' الرسائل</a>' +
         '<div class="menu-sep"></div>' +
@@ -158,6 +161,7 @@ route('/me/activity', me.activityPage);
 route('/messages', me.messagesPage);
 route('/me/settings', me.settingsPage);
 route('/me/interviews', me.interviewsPage);
+route('/me/offers', me.offersPage);
 route('/messages/:id', me.messagesPage);
 route('/employer', emp.dashboardPage);
 route('/employer/jobs', emp.jobsPage);
@@ -167,6 +171,7 @@ route('/employer/jobs/:id/applicants', emp.applicantsPage);
 route('/employer/applicants', emp.applicantsPage);
 route('/employer/company', emp.companyPage);
 route('/employer/report', emp.reportPage);
+route('/employer/team', emp.teamPage);
 route('/admin', adm.adminPage);
 route('/admin/users', adm.usersPage);
 route('/admin/jobs', adm.adminJobsPage);

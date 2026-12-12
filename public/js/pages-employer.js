@@ -893,3 +893,64 @@ export async function companyPage() {
     });
   });
 }
+
+// ---------- فريق التوظيف ----------
+
+export async function teamPage() {
+  if (!guard()) return;
+  const data = await api('/employer/team');
+  const hire = await api('/employer/time-to-hire').catch(function () { return { averageDays: null, byStage: [], rows: [] }; });
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">فريق التوظيف</h1>' +
+      '<p class="muted mb-0">أي عضو في الفريق بيشوف نفس الإعلانات والمتقدمين.</p></div>' +
+      '<button class="btn btn-primary btn-sm" id="addMember">' + icon('plus', 15) + ' إضافة عضو</button></div>' +
+    '<div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>الاسم</th><th>البريد</th><th>المسمى</th><th></th></tr></thead><tbody>' +
+      (data.members.length ? data.members.map(function (m) {
+        return '<tr><td><strong>' + esc(m.name) + '</strong>' + (m.isOwner ? ' <span class="chip">صاحب الحساب</span>' : '') + '</td>' +
+          '<td class="small" dir="ltr">' + esc(m.email) + '</td>' +
+          '<td class="small">' + esc(m.jobTitle || '—') + '</td>' +
+          '<td>' + (m.isOwner ? '' : '<button class="btn btn-ghost btn-sm" data-remove="' + esc(m.id) + '" style="color:var(--danger)">إزالة</button>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="muted">مفيش أعضاء غيرك</td></tr>') +
+    '</tbody></table></div></div>' +
+    '<div class="card mt-2"><h3 class="mb-1">زمن الوصول للتعيين</h3>' +
+      (hire.averageDays === null
+        ? '<p class="muted small">لسه مفيش تعيينات محسوبة — أول ما تعيّن حد هيتحسب المتوسط.</p>'
+        : '<div class="row-between"><span class="muted small">متوسط الأيام من التقديم للتعيين</span><strong>' + hire.averageDays + ' يوم</strong></div>' +
+          '<div class="grid grid-3 mt-2" style="gap:10px">' + hire.byStage.filter(function (s) { return s.avgDays !== null; }).map(function (s) {
+            return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' + s.avgDays + ' يوم</div></div>';
+          }).join('') + '</div>') +
+    '</div>';
+
+  document.getElementById('addMember').addEventListener('click', function () {
+    openModal({
+      title: 'إضافة عضو للفريق',
+      body: '<p class="small muted">العضو لازم يكون عنده حساب صاحب عمل على وظفني بنفس البريد.</p>' +
+        '<div class="field"><label>البريد الإلكتروني</label><input class="input" id="memberEmail" dir="ltr" /></div>' +
+        '<div class="field"><label>المسمى الوظيفي (اختياري)</label><input class="input" id="memberTitle" /></div>',
+      footer: '<button class="btn btn-primary" id="doAdd">إضافة</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#doAdd').addEventListener('click', async function () {
+          try {
+            await api('/employer/team', {
+              method: 'POST',
+              body: { email: root.querySelector('#memberEmail').value, jobTitle: root.querySelector('#memberTitle').value }
+            });
+            close();
+            toast('اتضاف العضو', 'success');
+            teamPage();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
+
+  main().querySelectorAll('[data-remove]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      try {
+        await api('/employer/team/' + b.getAttribute('data-remove'), { method: 'DELETE' });
+        toast('اتشال العضو', 'success');
+        teamPage();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+}

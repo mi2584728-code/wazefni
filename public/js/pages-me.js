@@ -1499,3 +1499,140 @@ async function openReschedule(id) {
     }
   });
 }
+
+// ---------- عروض العمل ----------
+
+export async function offersPage() {
+  if (!requireRole()) return;
+  const data = await api('/offers');
+  const list = data.offers || [];
+  const pending = list.filter(function (o) { return o.status === 'sent'; });
+  const rest = list.filter(function (o) { return o.status !== 'sent'; });
+
+  function card(o) {
+    const b = o.breakdown || {};
+    return '<div class="card">' +
+      '<div class="row-between"><div><strong>' + esc(o.job ? o.job.title : '') + '</strong>' +
+      '<div class="muted small">' + esc(o.company ? o.company.name : '') + ' · راتب ' + fmtMoney(o.salary) + '</div></div>' +
+      '<span class="chip ' + (o.status === 'accepted' ? 'chip-brand' : o.status === 'declined' ? 'chip-danger' : 'chip-info') + '">' +
+        (o.status === 'sent' ? 'مستني ردك' : o.status === 'accepted' ? 'مقبول' : o.status === 'declined' ? 'مرفوض' : o.status) + '</span></div>' +
+      '<div class="grid grid-3 mt-2" style="gap:10px">' +
+        '<div class="stat"><div class="label">الإجمالي</div><div class="value" style="font-size:1.05rem">' + fmtMoney(b.gross || o.salary) + '</div></div>' +
+        '<div class="stat"><div class="label">التأمين (11%)</div><div class="value" style="font-size:1.05rem">' + fmtMoney(b.insuranceEmployee || 0) + '</div></div>' +
+        '<div class="stat"><div class="label">الصافي التقديري</div><div class="value" style="font-size:1.05rem">' + fmtMoney(b.net || 0) + '</div></div>' +
+      '</div>' +
+      '<p class="small muted mt-1">' + esc(b.note || '') + ' · إجازة سنوية ' + (b.annualLeaveDays || 21) + ' يوم · فترة تجربة ' + (o.probationMonths || 3) + ' شهور</p>' +
+      (o.expiresAt ? '<p class="small muted">العرض صالح لحد ' + fmtDate(o.expiresAt) + (o.expired ? ' — منتهي' : '') + '</p>' : '') +
+      '<div class="row mt-2">' +
+        (o.status === 'sent'
+          ? '<button class="btn btn-primary btn-sm" data-accept="' + esc(o.id) + '">قبول العرض</button>' +
+            '<button class="btn btn-ghost btn-sm" data-decline="' + esc(o.id) + '" style="color:var(--danger)">رفض</button>'
+          : '') +
+        '<button class="btn btn-outline btn-sm" data-letter="' + esc(o.id) + '">خطاب العرض</button>' +
+        '<button class="btn btn-outline btn-sm" data-sign="' + esc(o.id) + '">توقيع إلكتروني</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">عروض العمل</h1>' +
+      '<p class="muted mb-0">' + pending.length + ' عرض مستني ردك.</p></div>' +
+      '<button class="btn btn-ghost btn-sm" id="offerReminders">شغّل تنبيهات العروض</button></div>' +
+    (pending.length ? '<div class="stack">' + pending.map(card).join('') + '</div>'
+      : '<div class="empty"><div class="icon">📄</div><h3>مفيش عروض مستنية</h3><p>لما صاحب عمل يبعتلك عرض هتلاقيه هنا.</p></div>') +
+    (rest.length ? '<h2 class="mt-3">عروض سابقة</h2><div class="stack">' + rest.map(card).join('') + '</div>' : '');
+
+  document.getElementById('offerReminders').addEventListener('click', async function () {
+    try {
+      const res = await api('/me/run-offer-reminders', { method: 'POST' });
+      toast(res.created ? 'اتعمل ' + res.created + ' تنبيه' : 'مفيش تنبيهات جديدة', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  main().querySelectorAll('[data-accept]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const ok = await confirmDialog('قبول العرض', 'بالقبول هتتحول حالتك لـ "تم التعيين" ويتقفل الطلب. تكمل؟', 'قبول');
+      if (!ok) return;
+      try {
+        await api('/offers/' + btn.getAttribute('data-accept') + '/respond', { method: 'POST', body: { accept: true } });
+        toast('مبروك! قبلت العرض', 'success');
+        offersPage();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+
+  main().querySelectorAll('[data-decline]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openModal({
+        title: 'رفض العرض',
+        body: '<div class="field"><label>سبب الرفض (اختياري)</label><textarea class="textarea" id="declReason" rows="2"></textarea></div>',
+        footer: '<button class="btn btn-danger" id="doDecline">رفض العرض</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        onMount: function (root, close) {
+          root.querySelector('#doDecline').addEventListener('click', async function () {
+            try {
+              await api('/offers/' + btn.getAttribute('data-decline') + '/respond', {
+                method: 'POST', body: { accept: false, reason: root.querySelector('#declReason').value }
+              });
+              close();
+              toast('اتسجل رفضك', 'success');
+              offersPage();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
+  });
+
+  main().querySelectorAll('[data-letter]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const res = await api('/offers/' + btn.getAttribute('data-letter'));
+      const o = res.offer;
+      openModal({
+        title: 'خطاب عرض عمل',
+        wide: true,
+        body: '<div id="offerLetter" class="card" style="background:#fff;color:#111;padding:24px">' +
+          '<h2 style="margin:0 0 6px">' + esc(o.company ? o.company.name : '') + '</h2>' +
+          '<p style="margin:0 0 16px;color:#555">' + fmtDate(o.createdAt) + '</p>' +
+          '<p>السيد/ة: <strong>' + esc(o.seeker ? o.seeker.name : '') + '</strong></p>' +
+          '<p>يسعدنا إبلاغك بقبولك في وظيفة <strong>' + esc(o.job ? o.job.title : '') + '</strong> براتب إجمالي شهري ' +
+            esc(fmtMoney(o.salary)) + ' جنيه مصري، على أن يبدأ العمل في ' +
+            (o.startDate ? fmtDate(o.startDate) : 'موعد يُتفق عليه') + '.</p>' +
+          '<p>فترة التجربة: ' + (o.probationMonths || 3) + ' شهور. الإجازة السنوية: ' + (o.breakdown.annualLeaveDays || 21) + ' يوم.</p>' +
+          (o.benefits ? '<p>مزايا إضافية: ' + esc(o.benefits) + '</p>' : '') +
+          '<p>الصافي التقديري بعد التأمين والضريبة: ' + esc(fmtMoney(o.breakdown.net)) + ' جنيه (تقديري).</p>' +
+          (o.signatures && o.signatures.employer ? '<p>توقيع صاحب العمل: <strong>' + esc(o.signatures.employer.name) + '</strong> — ' + fmtDateTime(o.signatures.employer.at) + '</p>' : '') +
+          (o.signatures && o.signatures.seeker ? '<p>توقيعك: <strong>' + esc(o.signatures.seeker.name) + '</strong> — ' + fmtDateTime(o.signatures.seeker.at) + '</p>' : '') +
+        '</div>',
+        footer: '<button class="btn btn-primary" id="printLetter">طباعة / PDF</button><button class="btn btn-ghost" data-close>إغلاق</button>',
+        onMount: function (root) {
+          root.querySelector('#printLetter').addEventListener('click', function () { window.print(); });
+        }
+      });
+    });
+  });
+
+  main().querySelectorAll('[data-sign]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openModal({
+        title: 'توقيع إلكتروني على العرض',
+        body: '<p class="small muted">اكتب اسمك بالكامل كتوقيع إلكتروني، ووافق على بنود العرض.</p>' +
+          '<div class="field"><label>الاسم بالكامل</label><input class="input" id="signName" value="' + esc(state.user.name) + '" /></div>' +
+          '<label class="check"><input type="checkbox" id="signAgree" /> أوافق على بنود العرض المذكورة في الخطاب</label>',
+        footer: '<button class="btn btn-primary" id="doSign">توقيع</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        onMount: function (root, close) {
+          root.querySelector('#doSign').addEventListener('click', async function () {
+            try {
+              await api('/offers/' + btn.getAttribute('data-sign') + '/sign', {
+                method: 'POST',
+                body: { name: root.querySelector('#signName').value, agree: root.querySelector('#signAgree').checked }
+              });
+              close();
+              toast('اتسجل توقيعك', 'success');
+              offersPage();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
+  });
+}

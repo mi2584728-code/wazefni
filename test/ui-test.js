@@ -145,6 +145,10 @@ async function main() {
   t = await text();
   ok(t.indexOf('أحمد سيد') !== -1 && t.indexOf('الخبرة') !== -1, 'الملف العام للباحث');
 
+  await go('/me/offers');
+  t = await text();
+  ok(t.indexOf('عروض العمل') !== -1, 'صفحة عروض العمل');
+
   await go('/me/saved');
   t = await text();
   ok(t.indexOf('المحفوظات') !== -1, 'صفحة المحفوظات');
@@ -232,6 +236,10 @@ async function main() {
   t = await text();
   ok(t.indexOf('تقرير اللوحة') !== -1 && (await page.$$('.stat')).length >= 4, 'تقرير اللوحة قابل للطباعة');
   await shot('employer-report');
+
+  await go('/employer/team');
+  t = await text();
+  ok(t.indexOf('فريق التوظيف') !== -1 && !!(await page.$('#addMember')), 'صفحة فريق التوظيف');
 
   await go('/employer/applicants');
   ok(!!(await page.$('#applicantSearch')) && !!(await page.$('#blindToggle')), 'بحث المتقدمين والتقييم الأعمى');
