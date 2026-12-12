@@ -92,7 +92,7 @@ function sendFile(req, res, filePath, statusCode) {
 
 // حد أعلى لعدد الطلبات لكل IP في الدقيقة (حماية بسيطة)
 const rateBuckets = new Map();
-const RATE_LIMIT = 240; // طلب في الدقيقة
+const RATE_LIMIT = 900; // طلب في الدقيقة
 const RATE_WINDOW = 60000;
 
 function rateLimited(ip) {
