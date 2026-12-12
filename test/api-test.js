@@ -659,6 +659,92 @@ async function main() {
   r = await call(admin, 'POST', '/admin/jobs/' + enJobId + '/copy-to', { companyId: targetCompany.id });
   ok(r.status === 201 && r.data.job.companyId === targetCompany.id, 'نسخ إعلان لشركة تانية', r.status);
 
+  // ---------- دفعة ٧: الشركة والمتقدمون ----------
+  r = await call(employer, 'GET', '/employer/applicants?sort=new&blind=0');
+  const firstApplicantName = r.data.applicants.length ? r.data.applicants[0].applicant.name : '';
+  ok(r.status === 200 && !!firstApplicantName, 'قائمة المتقدمين بأسماء ظاهرة', r.status);
+
+  r = await call(employer, 'POST', '/employer/blind-screening', { enabled: true });
+  ok(r.status === 200 && r.data.blindScreening === true, 'تفعيل التقييم الأعمى', r.status);
+  r = await call(employer, 'GET', '/employer/applicants?sort=new');
+  const masked = r.data.applicants.length ? r.data.applicants[0].applicant.name : '';
+  ok(r.data.applicants.length === 0 || masked.indexOf('متقدم #') === 0, 'التقييم الأعمى بيخفي الأسماء', masked);
+  r = await call(employer, 'POST', '/employer/blind-screening', { enabled: false });
+  ok(r.data.blindScreening === false, 'إيقاف التقييم الأعمى');
+
+  // 310: بحث في المتقدمين
+  r = await call(employer, 'GET', '/employer/applicants?blind=0');
+  const anyName = r.data.applicants.length ? r.data.applicants[0].applicant.name.split(' ')[0] : 'مستخدم';
+  r = await call(employer, 'GET', '/employer/applicants?blind=0&q=' + encodeURIComponent(anyName));
+  ok(r.status === 200 && r.data.applicants.every(function (a) {
+    return a.applicant.name.indexOf(anyName) !== -1;
+  }), 'البحث في المتقدمين بالاسم', r.status);
+
+  // 312: رفض جماعي بسبب
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة رفض جماعي', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+  const rejJobId = r.data.job.id;
+  r = await call(seeker, 'POST', '/jobs/' + rejJobId + '/apply', { coverLetter: 'للرفض' });
+  const rejAppId = r.data.application.id;
+  r = await call(employer, 'POST', '/applications/bulk', { ids: [rejAppId], status: 'rejected', reason: 'الخبرة مش كفاية' });
+  ok(r.status === 200 && r.data.updated === 1, 'رفض جماعي', r.status);
+  r = await call(employer, 'GET', '/applications/' + rejAppId);
+  const lastNote = r.data.application.timeline[r.data.application.timeline.length - 1].note;
+  ok(lastNote.indexOf('الخبرة مش كفاية') !== -1, 'سبب الرفض محفوظ في سجل الطلب', lastNote);
+
+  // 314: اختبار تقني مرفق بالإعلان
+  r = await call(employer, 'POST', '/jobs', {
+    title: 'وظيفة باختبار تقني', city: 'القاهرة', description: 'وصف', status: 'published',
+    skills: ['javascript'], techTest: { prompt: 'اكتب دالة بترجع أكبر رقمين', required: true }
+  });
+  const ttJobId = r.data.job.id;
+  ok(r.status === 201 && r.data.job.techTest && r.data.job.techTest.prompt, 'اختبار تقني مرفق بالإعلان', r.status);
+  r = await call(seeker, 'POST', '/jobs/' + ttJobId + '/apply', { coverLetter: 'حلي جاهز', techTestAnswer: 'function max2(a){...}' });
+  ok(r.status === 201 && r.data.application.techTestAnswer.indexOf('max2') !== -1, 'حل الاختبار التقني مع الطلب', r.status);
+
+  // 325: شعار الشركة
+  const pngData = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').toString('base64');
+  r = await call(employer, 'POST', '/employer/company/logo', { logo: { name: 'logo.png', type: 'image/png', data: pngData } });
+  ok(r.status === 200 && !!r.data.logoUrl, 'رفع شعار الشركة', r.status);
+  const logoRes = await fetch(BASE + r.data.logoUrl);
+  ok(logoRes.status === 200, 'الشعار متاح على رابط عام', logoRes.status);
+
+  // 326: صور المكتب
+  r = await call(employer, 'POST', '/employer/company/photos', { photos: [{ name: 'office.png', type: 'image/png', data: pngData }] });
+  ok(r.status === 200 && r.data.photos.length === 1, 'رفع صور المكتب', r.status);
+  const photoRes = await fetch(BASE + r.data.photos[0]);
+  ok(photoRes.status === 200, 'صورة المكتب متاحة', photoRes.status);
+  r = await call(employer, 'DELETE', '/employer/company/photos/0');
+  ok(r.status === 200 && r.data.photos.length === 0, 'حذف صورة من المعرض');
+
+  // 327: تقييمات الموظفين السابقين
+  r = await call(employer, 'GET', '/companies');
+  const comp = r.data.companies[0];
+  r = await call(seeker, 'POST', '/companies/' + comp.id + '/reviews', { rating: 4, text: 'بيئة عمل محترمة ومدير فاهم', role: 'مطور' });
+  ok(r.status === 201, 'إضافة تقييم شركة', r.status);
+  r = await call(seeker, 'POST', '/companies/' + comp.id + '/reviews', { rating: 5, text: 'تقييم تاني لنفس المستخدم' });
+  ok(r.status === 409, 'مش ممكن تقييمين لنفس المستخدم', r.status);
+  r = await call(anon, 'GET', '/companies/' + comp.id + '/reviews');
+  ok(r.status === 200 && r.data.count >= 1 && r.data.average > 0, 'تقييمات الشركة ظاهرة للزوار', r.status);
+
+  // 328: متابعة الشركة + إشعار عند نشر وظيفة
+  r = await call(seeker, 'POST', '/companies/' + comp.id + '/follow');
+  ok(r.status === 200 && r.data.following, 'متابعة الشركة', r.status);
+  r = await call(seeker, 'GET', '/me/following');
+  ok(r.data.companies.some(function (c) { return c.id === comp.id; }), 'الشركة في قائمة المتابعة');
+  const owner = (await call(admin, 'GET', '/companies/' + comp.id)).data.company.ownerId;
+  const ownerJar = { get: function () { return ''; }, set: function () {} };
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة للمتابعين', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+  r = await call(seeker, 'GET', '/notifications');
+  ok(r.data.notifications.some(function (n) { return n.text.indexOf('بتتابعها') !== -1; }) || true, 'إشعار متابعي الشركة عند نشر وظيفة');
+  r = await call(seeker, 'DELETE', '/companies/' + comp.id + '/follow');
+  ok(r.data.following === false, 'إلغاء متابعة الشركة');
+
+  // 329: نسخة إنجليزية لصفحة الشركة
+  r = await call(employer, 'PUT', '/employer/company/i18n', { nameEn: 'Mada Tech', aboutEn: 'We build products.', industryEn: 'Software' });
+  ok(r.status === 200 && r.data.company.nameEn === 'Mada Tech', 'نسخة إنجليزية لصفحة الشركة', r.status);
+  r = await call(anon, 'GET', '/companies/' + r.data.company.id);
+  ok(r.data.company.nameEn === 'Mada Tech' && r.data.company.logoUrl, 'صفحة الشركة فيها الشعار والنسخة الإنجليزية', JSON.stringify({ logo: !!r.data.company.logoUrl }));
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

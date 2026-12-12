@@ -335,6 +335,10 @@ export async function jobEditorPage(ctx) {
         '<button type="button" class="btn btn-outline btn-sm" id="addSkill">إضافة</button></div>' +
         '<div class="hint">المهارات دي بتُستخدم في حساب درجة توافق المتقدمين.</div></div>' +
       '<div class="divider"></div>' +
+      '<div class="field"><label>اختبار تقني مرفق بالإعلان (اختياري)</label>' +
+        '<textarea class="textarea" name="techTestPrompt" rows="3" placeholder="مثال: اكتب دالة بترجع أكبر رقمين في مصفوفة، وابعت الحل كود.">' + esc(job && job.techTest ? job.techTest.prompt : '') + '</textarea>' +
+        '<label class="check mt-1"><input type="checkbox" name="techTestRequired" ' + (job && job.techTest && job.techTest.required ? 'checked' : '') + ' /> إجباري للتقديم</label></div>' +
+      '<div class="divider"></div>' +
       '<div class="row-between"><h3 class="mb-0">أسئلة الفرز (اختياري)</h3>' +
         '<button type="button" class="btn btn-outline btn-sm" id="addQ">+ سؤال</button></div>' +
       '<div id="qList" class="stack mt-1"></div>' +
@@ -393,6 +397,9 @@ export async function jobEditorPage(ctx) {
     e.preventDefault();
     const mode = e.submitter ? e.submitter.getAttribute('data-mode') : 'published';
     const data = formData(e.target);
+    data.techTest = data.techTestPrompt ? { prompt: data.techTestPrompt, required: data.techTestRequired === 'on' } : null;
+    delete data.techTestPrompt;
+    delete data.techTestRequired;
     data.skills = skills;
     data.questions = questions.filter(function (q) { return q.text; });
     data.status = mode;
@@ -500,7 +507,7 @@ export async function applicantsPage(ctx) {
     api('/employer/jobs'),
     api('/employer/applicants?sort=score' + (jobId ? '&jobId=' + encodeURIComponent(jobId) : ''))
   ]);
-  let filters = { status: '', starred: false, minScore: 0, sort: 'score' };
+  let filters = { status: '', starred: false, minScore: 0, sort: 'score', q: '' };
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">المتقدمون</h1>' +
@@ -514,7 +521,9 @@ export async function applicantsPage(ctx) {
       '<select class="select" id="statusFilter" style="max-width:180px"><option value="">كل المراحل</option>' +
         Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
       '</select>' +
+      '<input class="input" id="applicantSearch" placeholder="ابحث بالاسم أو المهارة" style="max-width:220px" />' +
       '<input class="input" id="minScore" type="number" placeholder="أقل توافق %" style="max-width:150px" />' +
+      '<button class="btn btn-ghost btn-sm" id="blindToggle">تقييم أعمى</button>' +
       '<label class="check"><input type="checkbox" id="starredOnly" /> المميزون فقط</label>' +
       '<select class="select" id="sortBy" style="max-width:170px">' +
         '<option value="score">الأعلى توافقاً</option><option value="rating">الأعلى تقييماً</option><option value="new">الأحدث</option>' +
@@ -525,6 +534,7 @@ export async function applicantsPage(ctx) {
         '<select class="select" id="bulkStage" style="max-width:200px"><option value="">نقل إلى مرحلة...</option>' +
           Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
         '</select>' +
+        '<input class="input" id="bulkReason" placeholder="سبب (للرفض مثلاً)" style="max-width:220px" />' +
         '<button class="btn btn-primary btn-sm" id="bulkApply">تطبيق</button></div>' +
     '</div>' +
     '<div id="appTable"></div>';
@@ -536,6 +546,14 @@ export async function applicantsPage(ctx) {
     if (filters.status) list = list.filter(function (a) { return a.status === filters.status; });
     if (filters.starred) list = list.filter(function (a) { return a.starred; });
     if (filters.minScore) list = list.filter(function (a) { return (a.match ? a.match.total : 0) >= filters.minScore; });
+    if (filters.q) {
+      const term = filters.q.toLowerCase();
+      list = list.filter(function (a) {
+        const name = String(a.applicant && a.applicant.name || '').toLowerCase();
+        const skills = (a.applicant && a.applicant.skills || []).join(' ').toLowerCase();
+        return name.indexOf(term) !== -1 || skills.indexOf(term) !== -1;
+      });
+    }
     if (filters.sort === 'score') list.sort(function (a, b) { return (b.match ? b.match.total : 0) - (a.match ? a.match.total : 0); });
     if (filters.sort === 'rating') list.sort(function (a, b) { return b.rating - a.rating; });
     if (filters.sort === 'new') list.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
@@ -599,6 +617,17 @@ export async function applicantsPage(ctx) {
   document.getElementById('minScore').addEventListener('change', function (e) {
     filters.minScore = Number(e.target.value) || 0; render();
   });
+  document.getElementById('applicantSearch').addEventListener('input', function (e) {
+    filters.q = e.target.value.trim(); render();
+  });
+  document.getElementById('blindToggle').addEventListener('click', async function () {
+    try {
+      const cur = await api('/employer/blind-screening');
+      await api('/employer/blind-screening', { method: 'POST', body: { enabled: !cur.blindScreening } });
+      toast(!cur.blindScreening ? 'التقييم الأعمى اتفعّل' : 'التقييم الأعمى اتقفل', 'success');
+      applicantsPage(ctx);
+    } catch (err) { toast(err.message, 'error'); }
+  });
   document.getElementById('starredOnly').addEventListener('change', function (e) {
     filters.starred = e.target.checked; render();
   });
@@ -608,7 +637,11 @@ export async function applicantsPage(ctx) {
   document.getElementById('bulkApply').addEventListener('click', async function () {
     const status = document.getElementById('bulkStage').value;
     if (!status) return toast('اختار المرحلة الأول', 'error');
-    const res = await api('/applications/bulk', { method: 'POST', body: { ids: Array.from(selected), status: status } });
+    const reasonEl = document.getElementById('bulkReason');
+    const res = await api('/applications/bulk', {
+      method: 'POST',
+      body: { ids: Array.from(selected), status: status, reason: reasonEl ? reasonEl.value : '' }
+    });
     toast('تم تحديث ' + res.updated + ' طلب' + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
     selected = new Set();
     applicantsPage(ctx);
@@ -629,6 +662,9 @@ function openApplicant(app, onChanged) {
     hired: [], rejected: ['screening'], withdrawn: []
   }[app.status] || [];
 
+  const techBlock = app.techTestAnswer
+    ? '<h4>حل الاختبار التقني</h4><pre class="small" style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:8px">' + esc(app.techTestAnswer) + '</pre>'
+    : '';
   const body =
     '<div class="row-between mb-2">' +
       '<div class="row">' + avatar(a, 'lg') + '<div><h2 class="mb-0">' + esc(a.name) + '</h2>' +
@@ -773,15 +809,87 @@ export async function companyPage() {
         '<div class="field"><label>الموقع الإلكتروني</label><input class="input" name="website" value="' + esc(c.website || '') + '" dir="ltr" /></div>' +
       '</div>' +
       '<div class="field"><label>عن الشركة</label><textarea class="textarea" name="about" rows="5">' + esc(c.about || '') + '</textarea></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>الاسم بالإنجليزي (اختياري)</label><input class="input" dir="ltr" name="nameEn" value="' + esc(c.nameEn || '') + '" /></div>' +
+        '<div class="field"><label>المجال بالإنجليزي (اختياري)</label><input class="input" dir="ltr" name="industryEn" value="' + esc(c.industryEn || '') + '" /></div>' +
+      '</div>' +
+      '<div class="field"><label>نبذة بالإنجليزي (اختياري)</label><textarea class="textarea" dir="ltr" name="aboutEn" rows="3">' + esc(c.aboutEn || '') + '</textarea></div>' +
       '<button class="btn btn-primary" type="submit">حفظ</button>' +
-    '</form>';
+    '</form>' +
+    '<div class="card mt-2" style="max-width:720px"><h3>شعار الشركة</h3>' +
+      '<div class="row">' +
+        (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover" />' : '<span class="muted small">مفيش شعار</span>') +
+        '<label class="btn btn-outline btn-sm" style="cursor:pointer">ارفع شعار' +
+          '<input type="file" id="logoInput" accept="image/*" style="display:none" /></label>' +
+      '</div></div>' +
+    '<div class="card mt-2" style="max-width:720px"><h3>صور المكتب</h3>' +
+      '<div class="row" id="officePhotos" style="gap:8px;flex-wrap:wrap">' +
+        (c.photos || []).map(function (src, i) {
+          return '<span style="position:relative"><img src="' + esc(src) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px" />' +
+            '<button class="icon-btn" data-delphoto="' + i + '" style="position:absolute;top:-6px;left:-6px;background:#fff;border-radius:50%">×</button></span>';
+        }).join('') +
+      '</div>' +
+      '<label class="btn btn-outline btn-sm mt-2" style="cursor:pointer">ضيف صور' +
+        '<input type="file" id="photosInput" accept="image/*" multiple style="display:none" /></label>' +
+      '<p class="small muted mt-1">٦ صور كحد أقصى.</p></div>';
+
   document.getElementById('companyForm').addEventListener('submit', async function (e) {
     e.preventDefault();
+    const data = formData(e.target);
     try {
-      const res = await api('/employer/company', { method: 'PUT', body: formData(e.target) });
+      const res = await api('/employer/company', { method: 'PUT', body: data });
       state.user.company = res.company;
+      await api('/employer/company/i18n', { method: 'PUT', body: { nameEn: data.nameEn, aboutEn: data.aboutEn, industryEn: data.industryEn } }).catch(function () {});
       window.__wz.refreshHeader();
       toast('تم حفظ بيانات الشركة', 'success');
+      companyPage();
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  async function uploadImages(files, endpoint, field) {
+    const payload = [];
+    for (const f of Array.from(files).slice(0, 6)) {
+      const dataUrl = await new Promise(function (resolve) {
+        const fr = new FileReader();
+        fr.onload = function () { resolve(fr.result); };
+        fr.readAsDataURL(f);
+      });
+      payload.push({ name: f.name, type: f.type, data: dataUrl });
+    }
+    if (!payload.length) return;
+    const body = {};
+    body[field] = field === 'logo' ? payload[0] : payload;
+    return api(endpoint, { method: 'POST', body: body });
+  }
+
+  document.getElementById('logoInput').addEventListener('change', async function (e) {
+    try {
+      await uploadImages(e.target.files, '/employer/company/logo', 'logo');
+      const me = await api('/auth/me');
+      state.user = me.user;
+      toast('اترفع الشعار', 'success');
+      companyPage();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  document.getElementById('photosInput').addEventListener('change', async function (e) {
+    try {
+      await uploadImages(e.target.files, '/employer/company/photos', 'photos');
+      const me = await api('/auth/me');
+      state.user = me.user;
+      toast('اترفعت الصور', 'success');
+      companyPage();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  document.querySelectorAll('[data-delphoto]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      try {
+        await api('/employer/company/photos/' + b.getAttribute('data-delphoto'), { method: 'DELETE' });
+        const me = await api('/auth/me');
+        state.user = me.user;
+        companyPage();
+      } catch (err) { toast(err.message, 'error'); }
+    });
   });
 }

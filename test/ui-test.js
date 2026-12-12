@@ -82,6 +82,16 @@ async function main() {
   ok(!!(await page.$('#applyBtn')) || t.indexOf('قدمت على الوظيفة') !== -1, 'زر التقديم موجود');
   await shot('job-detail');
 
+  await go('/companies');
+  const firstCompany = await page.$('.job-card, [data-company]');
+  if (firstCompany) {
+    await firstCompany.click();
+    await sleep(1200);
+    t = await text();
+    ok(t.indexOf('تقييمات الموظفين السابقين') !== -1, 'صفحة الشركة فيها التقييمات');
+    ok(!!(await page.$('#followBtn')), 'زر متابعة الشركة');
+  }
+
   await go('/login');
   await page.click('[data-demo="seeker"]');
   await sleep(1200);
@@ -222,6 +232,10 @@ async function main() {
   t = await text();
   ok(t.indexOf('تقرير اللوحة') !== -1 && (await page.$$('.stat')).length >= 4, 'تقرير اللوحة قابل للطباعة');
   await shot('employer-report');
+
+  await go('/employer/applicants');
+  ok(!!(await page.$('#applicantSearch')) && !!(await page.$('#blindToggle')), 'بحث المتقدمين والتقييم الأعمى');
+  ok(!!(await page.$('#bulkReason')), 'سبب الرفض الجماعي موجود');
 
   await go('/employer/jobs');
   ok((await page.$$('.card')).length >= 3, 'قائمة وظائف صاحب العمل');

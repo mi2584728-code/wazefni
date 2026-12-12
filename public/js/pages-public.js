@@ -661,6 +661,11 @@ function openApplyModal(job) {
       '<div class="field"><label>رسالة تعريفية (اختياري)</label>' +
         '<textarea class="textarea" id="coverLetter" placeholder="اكتب سطرين عن نفسك وليه مناسب للوظيفة..."></textarea>' +
         '<div class="hint">نصيحة: اذكر مشروع قريب من متطلبات الوظيفة.</div></div>' +
+      (job.techTest && job.techTest.prompt
+        ? '<div class="field"><label>اختبار تقني' + (job.techTest.required ? ' *' : ' (اختياري)') + '</label>' +
+          '<div class="card mb-1" style="background:var(--surface-2)"><span class="small">' + esc(job.techTest.prompt) + '</span></div>' +
+          '<textarea class="textarea" id="techAnswer" rows="4" placeholder="اكتب حلّك هنا..."></textarea></div>'
+        : '') +
       questions +
       '<div class="field"><label>مرفقات إضافية (اختياري، حتى ٣ ملفات)</label>' +
         '<input class="input" type="file" id="applyFiles" multiple /></div>' +
@@ -699,7 +704,10 @@ function openApplyModal(job) {
         try {
           const res = await api('/jobs/' + job.id + '/apply', {
             method: 'POST',
-            body: { coverLetter: root.querySelector('#coverLetter').value, answers: answers, source: 'job-page' }
+            body: {
+              coverLetter: root.querySelector('#coverLetter').value, answers: answers, source: 'job-page',
+              techTestAnswer: root.querySelector('#techAnswer') ? root.querySelector('#techAnswer').value : ''
+            }
           });
           const files = root.querySelector('#applyFiles').files;
           if (files && files.length) {
@@ -750,18 +758,83 @@ export async function companiesPage() {
 export async function companyPage(ctx) {
   const data = await api('/companies/' + ctx.params.id);
   const c = data.company;
+  const en = new URLSearchParams(location.search).get('lang') === 'en';
+  const name = en && c.nameEn ? c.nameEn : c.name;
+  const about = en && c.aboutEn ? c.aboutEn : c.about;
+  const industry = en && c.industryEn ? c.industryEn : c.industry;
+  const reviews = await api('/companies/' + c.id + '/reviews').catch(function () { return { reviews: [], average: null, count: 0 }; });
+
   main().innerHTML =
-    '<div class="card"><div class="row">' + jobLogo(c, true) +
-      '<div><h1 class="mb-0">' + esc(c.name) + '</h1>' +
-      '<div class="muted">' + esc(c.industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div></div></div>' +
-      '<p class="mt-2">' + esc(c.about) + '</p>' +
+    '<div class="card"><div class="row">' +
+      (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover" />' : jobLogo(c, true)) +
+      '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
+      '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div>' +
+      (reviews.average ? '<div class="small mt-1">تقييم ' + reviews.average + '/5 من ' + reviews.count + ' مراجعة</div>' : '') + '</div>' +
+      '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
+        (data.following ? 'بتتابع الشركة' : 'متابعة الشركة') + '</button>' +
+    '</div>' +
+      '<p class="mt-2">' + esc(about) + '</p>' +
       '<div class="row"><span class="chip chip-brand">' + data.jobs.length + ' وظيفة متاحة</span>' +
       (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
-      (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">الموقع</a>' : '') + '</div>' +
+      '<span class="chip">' + (c.followers || 0) + ' متابع</span>' +
+      (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">الموقع</a>' : '') +
+      (c.nameEn || c.aboutEn ? '<a class="chip chip-click" href="?lang=' + (en ? 'ar' : 'en') + '">' + (en ? 'عربي' : 'English') + '</a>' : '') +
+      '</div>' +
+      ((c.photos || []).length ? '<h3 class="mt-3">صور من المكتب</h3><div class="row" style="gap:8px;flex-wrap:wrap">' +
+        c.photos.map(function (src) {
+          return '<img src="' + esc(src) + '" alt="" style="width:150px;height:110px;object-fit:cover;border-radius:10px" />';
+        }).join('') + '</div>' : '') +
+    '</div>' +
+    '<div class="card mt-2"><div class="row-between"><h3 class="mb-0">تقييمات الموظفين السابقين</h3>' +
+      (state.user ? '<button class="btn btn-outline btn-sm" id="addReview">أضف تقييمك</button>' : '') + '</div>' +
+      (reviews.reviews.length ? reviews.reviews.map(function (r) {
+        return '<div style="padding:10px 0;border-top:1px solid var(--line)">' +
+          '<strong class="small">' + esc(r.author) + '</strong>' + (r.role ? ' · <span class="muted small">' + esc(r.role) + '</span>' : '') +
+          ' <span class="small">' + '★'.repeat(r.rating) + '</span>' +
+          '<div class="small muted">' + esc(r.text) + '</div></div>';
+      }).join('') : '<p class="muted small">مفيش تقييمات لسه — كن أول واحد يقيّم الشركة.</p>') +
     '</div>' +
     '<h2 class="mt-3">الوظائف المتاحة</h2>' +
     (data.jobs.length ? '<div class="stack">' + data.jobs.map(jobCard).join('') + '</div>'
       : '<div class="empty">مفيش وظائف منشورة حالياً</div>');
+
+  document.getElementById('followBtn').addEventListener('click', async function () {
+    if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
+    try {
+      if (data.following) await api('/companies/' + c.id + '/follow', { method: 'DELETE' });
+      else await api('/companies/' + c.id + '/follow', { method: 'POST' });
+      companyPage(ctx);
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  const addBtn = document.getElementById('addReview');
+  if (addBtn) addBtn.addEventListener('click', function () {
+    openModal({
+      title: 'تقييم الشركة',
+      body: '<div class="field"><label>تقييمك</label><select class="select" id="revRating">' +
+        [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + n + ' نجوم</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>وظيفتك السابقة (اختياري)</label><input class="input" id="revRole" /></div>' +
+        '<div class="field"><label>تجربتك</label><textarea class="textarea" id="revText" rows="4" placeholder="ايه أحسن حاجة وايه اللي محتاج تحسين؟"></textarea></div>',
+      footer: '<button class="btn btn-primary" id="saveReview">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#saveReview').addEventListener('click', async function () {
+          try {
+            await api('/companies/' + c.id + '/reviews', {
+              method: 'POST',
+              body: {
+                rating: Number(root.querySelector('#revRating').value),
+                role: root.querySelector('#revRole').value,
+                text: root.querySelector('#revText').value
+              }
+            });
+            close();
+            toast('اتحفظ تقييمك', 'success');
+            companyPage(ctx);
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
 }
 
 export async function aboutPage() {
