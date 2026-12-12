@@ -152,8 +152,10 @@ export async function jobsPage() {
         '<button class="btn btn-outline btn-sm" id="saveSearchBtn">' + icon('bookmark', 15) + ' احفظ البحث</button>' +
       '</div>' +
     '</div>' +
+    '<button class="btn btn-outline btn-block filters-toggle" id="filtersToggle">' +
+      icon('filter', 15) + ' الفلاتر والترتيب</button>' +
     '<div class="jobs-layout">' +
-      '<aside class="filters">' +
+      '<aside class="filters collapsed" id="filtersAside">' +
         '<div class="card">' +
           '<div class="search-input mb-1">' +
             '<span class="icon">' + icon('search') + '</span>' +
@@ -290,6 +292,12 @@ export async function jobsPage() {
   document.getElementById('sortSelect').addEventListener('change', function (e) {
     filters.sort = e.target.value;
     load();
+  });
+  const fToggle = document.getElementById('filtersToggle');
+  fToggle.addEventListener('click', function () {
+    const aside = document.getElementById('filtersAside');
+    aside.classList.toggle('collapsed');
+    fToggle.textContent = aside.classList.contains('collapsed') ? 'إظهار الفلاتر' : 'إخفاء الفلاتر';
   });
   document.getElementById('companyFilter').addEventListener('change', function (e) {
     filters.company = e.target.value;

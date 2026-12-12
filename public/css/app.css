@@ -347,6 +347,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: .87rem; }
 .chat-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--surface); }
 
 /* ---------- تجاوب ---------- */
+.filters-toggle { display: none; }
+@media (max-width: 960px) {
+  .filters-toggle { display: inline-flex; margin-bottom: 12px; }
+  .filters.collapsed .card { display: none; }
+}
 @media (max-width: 960px) {
   .jobs-layout { grid-template-columns: 1fr; }
   .filters { position: static; }
