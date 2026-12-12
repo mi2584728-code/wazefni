@@ -90,6 +90,96 @@ export async function dashboardPage() {
           '<span class="score-bar"><i style="width:' + (a.match ? a.match.total : 0) + '%"></i></span></span>' +
           badge(a.status) + '</div></div>';
       }).join('') || '<div class="empty">مفيش متقدمين لسه</div>') + '</div></div>';
+
+  // ---------- مؤشرات إضافية: مقارنة بالشهر السابق، وقت الرد، إعلانات متراكمة، هدف شهري ----------
+  const insights = await api('/employer/insights').catch(function () { return null; });
+  if (!insights) return;
+  const deltaText = insights.applicants.delta >= 0
+    ? '+' + insights.applicants.delta + ' عن الشهر اللي فات'
+    : insights.applicants.delta + ' عن الشهر اللي فات';
+  const goalHtml = insights.goal
+    ? '<div class="row-between mt-2"><span class="small">هدف الشهر: ' + insights.goal.monthlyHires + ' تعيين</span>' +
+      '<strong class="small">' + insights.hiredThisMonth + ' / ' + insights.goal.monthlyHires + '</strong></div>' +
+      '<div class="score-bar" style="display:block"><i style="width:' +
+        Math.min(100, Math.round((insights.hiredThisMonth / insights.goal.monthlyHires) * 100)) + '%"></i></div>'
+    : '<button class="btn btn-outline btn-sm mt-2" id="setGoal">حدد هدف شهري للتعيينات</button>';
+
+  main().insertAdjacentHTML('beforeend',
+    '<div class="grid grid-3 mt-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mb-1">متقدمين الشهر ده</h3>' +
+        '<div class="value" style="font-size:1.6rem">' + insights.applicants.thisMonth + '</div>' +
+        '<div class="small ' + (insights.applicants.delta >= 0 ? 'ok' : 'muted') + '">' + esc(deltaText) + '</div>' + goalHtml + '</div>' +
+      '<div class="card"><h3 class="mb-1">متوسط وقت الرد</h3>' +
+        '<div class="value" style="font-size:1.6rem">' +
+          (insights.avgResponseHours === null ? '—' : insights.avgResponseHours + ' ساعة') + '</div>' +
+        '<div class="small muted">محسوب على ' + insights.responseSampleSize + ' طلب اترد عليهم</div></div>' +
+      '<div class="card"><h3 class="mb-1">إعلانات محتاجة متابعة</h3>' +
+        (insights.staleJobs.length
+          ? '<ul class="small" style="margin:0;padding-inline-start:16px">' + insights.staleJobs.slice(0, 4).map(function (j) {
+              return '<li><a href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(j.title) + '</a>' +
+                ' — ' + j.waiting + ' متقدم مستني، أقدمهم ' + j.oldestDays + ' يوم</li>';
+            }).join('') + '</ul>'
+          : '<div class="small muted">كل الإعلانات متتابعة كويس.</div>') + '</div>' +
+    '</div>' +
+    '<div class="row mt-2"><a class="btn btn-outline btn-sm" href="/employer/report" data-link>' + icon('download', 15) + ' تقرير اللوحة (طباعة / PDF)</a></div>');
+
+  const goalBtn = document.getElementById('setGoal');
+  if (goalBtn) {
+    goalBtn.addEventListener('click', function () {
+      openModal({
+        title: 'هدف شهري للتعيينات',
+        body: '<div class="field"><label>عدد التعيينات اللي مستهدفها الشهر ده</label>' +
+          '<input class="input" type="number" min="1" max="100" id="goalInput" value="3" /></div>',
+        footer: '<button class="btn btn-primary" id="saveGoal">حفظ الهدف</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        onMount: function (root, close) {
+          root.querySelector('#saveGoal').addEventListener('click', async function () {
+            try {
+              await api('/employer/goal', { method: 'POST', body: { monthlyHires: Number(root.querySelector('#goalInput').value) } });
+              close();
+              toast('اتحفظ الهدف', 'success');
+              dashboardPage();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
+  }
+}
+
+// ---------- تقرير اللوحة (طباعة / PDF) ----------
+
+export async function reportPage() {
+  if (!guard()) return;
+  const [stats, insights] = await Promise.all([api('/employer/stats'), api('/employer/insights')]);
+  const t = stats.totals;
+  main().innerHTML =
+    '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">تقرير اللوحة</h1>' +
+      '<p class="muted mb-0">ملخص أداء التوظيف — اطبعه أو احفظه PDF من المتصفح.</p></div>' +
+      '<div class="row"><button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' طباعة / حفظ PDF</button>' +
+      '<a class="btn btn-ghost btn-sm" href="/employer" data-link>رجوع</a></div></div>' +
+    '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || 'شركتك') + '</h2>' +
+      '<p class="muted small">تاريخ التقرير: ' + fmtDate(new Date().toISOString()) + '</p>' +
+      '<div class="grid grid-3 mt-2">' +
+        '<div class="stat"><div class="label">إعلانات منشورة</div><div class="value">' + t.published + '</div></div>' +
+        '<div class="stat"><div class="label">متقدمين</div><div class="value">' + t.applicants + '</div></div>' +
+        '<div class="stat"><div class="label">تعيينات</div><div class="value">' + t.hired + '</div></div>' +
+        '<div class="stat"><div class="label">متقدمين الشهر ده</div><div class="value">' + insights.applicants.thisMonth + '</div></div>' +
+        '<div class="stat"><div class="label">الشهر اللي فات</div><div class="value">' + insights.applicants.lastMonth + '</div></div>' +
+        '<div class="stat"><div class="label">متوسط وقت الرد</div><div class="value">' +
+          (insights.avgResponseHours === null ? '—' : insights.avgResponseHours + ' س') + '</div></div>' +
+      '</div>' +
+      '<h3 class="mt-3">مسار التوظيف</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>المرحلة</th><th>العدد</th></tr></thead><tbody>' +
+        stats.funnel.map(function (f) { return '<tr><td>' + f.label + '</td><td>' + f.count + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<h3 class="mt-3">أداء كل إعلان</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>مختصرة</th><th>تعيينات</th></tr></thead><tbody>' +
+        stats.byJob.map(function (j) {
+          return '<tr><td>' + esc(j.title) + '</td><td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td></tr>';
+        }).join('') +
+      '</tbody></table></div>' +
+    '</div>';
+  document.getElementById('printReport').addEventListener('click', function () { window.print(); });
 }
 
 // ---------- وظائفي ----------

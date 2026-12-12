@@ -534,6 +534,62 @@ async function main() {
   const termsRes = await fetch(BASE + '/terms');
   ok(termsRes.status === 200, 'صفحة شروط الاستخدام متاحة', termsRes.status);
 
+  // ---------- دفعة ٥: المقابلات ولوحة صاحب العمل ----------
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة مقابلات', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+  const ivJobId = r.data.job.id;
+  r = await call(seeker, 'POST', '/jobs/' + ivJobId + '/apply', { coverLetter: 'للاختبار' });
+  const ivAppId = r.data.application.id;
+  const whenIso = new Date(Date.now() + 20 * 3600000).toISOString();
+  r = await call(employer, 'POST', '/applications/' + ivAppId + '/interview', { when: whenIso, mode: 'online', link: 'https://meet.example/x', durationMin: 45 });
+  ok(r.status === 201, 'تحديد مقابلة', r.status);
+  const ivId = r.data.interview.id;
+
+  r = await call(seeker, 'GET', '/interviews');
+  ok(r.status === 200 && r.data.interviews.some(function (i) { return i.id === ivId; }), 'الباحث بيشوف مقابلاته');
+  r = await call(seeker, 'GET', '/interviews/' + ivId);
+  ok(r.status === 200 && r.data.interview.job.id === ivJobId, 'تفاصيل المقابلة');
+
+  const newWhen = new Date(Date.now() + 40 * 3600000).toISOString();
+  r = await call(seeker, 'PATCH', '/interviews/' + ivId, { when: newWhen, mode: 'online', link: 'https://meet.example/y' });
+  ok(r.status === 200 && r.data.interview.when === newWhen, 'إعادة جدولة المقابلة', r.status);
+
+  r = await call(seeker, 'POST', '/interviews/' + ivId + '/feedback', { rating: 5, comment: 'مقابلة منظمة' });
+  ok(r.status === 200 && r.data.interview.seekerFeedback.rating === 5, 'تقييم المقابلة بعد انتهائها', r.status);
+
+  r = await call(employer, 'POST', '/interviews/' + ivId + '/notes', { body: 'انطباعي: قوي في الأساسيات' });
+  ok(r.status === 201, 'ملاحظة سرية على المقابلة', r.status);
+  r = await call(seeker, 'GET', '/interviews/' + ivId);
+  ok((r.data.interview.privateNotes || []).length === 0, 'الملاحظات السرية مش بتظهر للباحث');
+  r = await call(employer, 'GET', '/interviews/' + ivId);
+  ok((r.data.interview.privateNotes || []).length === 1, 'صاحب العمل بيشوف ملاحظاته السرية');
+
+  r = await call(employer, 'GET', '/employer/interview-slots');
+  ok(r.status === 200 && r.data.slots.length > 0, 'اقتراح مواعيد متاحة', r.status);
+
+  const ics = await fetch(BASE + '/api/me/interviews/ical', { headers: { Cookie: seeker.get() } });
+  const icsText = await ics.text();
+  ok(ics.status === 200 && icsText.indexOf('BEGIN:VCALENDAR') !== -1, 'تصدير المقابلات iCal', ics.status);
+
+  r = await call(seeker, 'POST', '/me/run-interview-reminders');
+  ok(r.status === 200 && typeof r.data.created === 'number', 'تذكير ٢٤ ساعة قبل المقابلة', JSON.stringify(r.data));
+
+  r = await call(employer, 'GET', '/employer/insights');
+  ok(r.status === 200 && typeof r.data.applicants.thisMonth === 'number' && 'avgResponseHours' in r.data, 'مؤشرات اللوحة (مقارنة الشهر + وقت الرد)', r.status);
+  ok(Array.isArray(r.data.staleJobs), 'إعلانات محتاجة متابعة');
+
+  r = await call(employer, 'POST', '/employer/goal', { monthlyHires: 4 });
+  ok(r.status === 200 && r.data.goal.monthlyHires === 4, 'هدف شهري للتعيينات', r.status);
+
+  r = await call(seeker, 'POST', '/me/cv/analyze');
+  ok(r.status === 200 && typeof r.data.score === 'number' && Array.isArray(r.data.tips), 'تحليل السيرة الذاتية', r.status);
+
+  r = await call(seeker, 'PATCH', '/me/profile', { hiddenSections: ['experience', 'links'] });
+  ok(r.status === 200 && r.data.user.hiddenSections.length === 2, 'إخفاء أقسام من الملف', r.status);
+  const pub = await call(anon, 'GET', '/p/' + r.data.user.id);
+  ok(pub.status === 200 && (pub.data.profile.experience || []).length === 0, 'الأقسام المخفية مش ظاهرة للزوار');
+  r = await call(seeker, 'PATCH', '/me/profile', { hiddenSections: [] });
+  ok(r.status === 200 && r.data.user.hiddenSections.length === 0, 'إرجاع إظهار الأقسام');
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

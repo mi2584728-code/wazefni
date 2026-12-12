@@ -166,6 +166,12 @@ async function main() {
   const archiveBtn = await page.$('#archThread');
   ok(!!archiveBtn, 'زرار أرشفة المحادثة موجود');
 
+  await go('/me/interviews');
+  t = await text();
+  ok(t.indexOf('مقابلاتي') !== -1, 'صفحة مقابلاتي للباحث');
+  ok(!!(await page.$('a[href="/api/me/interviews/ical"]')), 'زر تصدير iCal');
+  await shot('interviews');
+
   await go('/me/settings');
   t = await text();
   ok(t.indexOf('الإشعارات') !== -1 && (await page.$$('[data-pref]')).length >= 4, 'صفحة إعدادات الإشعارات');
@@ -199,6 +205,12 @@ async function main() {
   ok((await page.$$('.funnel-row')).length >= 6, 'مسار التوظيف مرسوم');
   ok((await page.$$('.spark-bar')).length === 8, 'مخطط الأسابيع');
   await shot('employer-dashboard');
+  ok(t.indexOf('متوسط وقت الرد') !== -1, 'مؤشرات اللوحة (وقت الرد ومقارنة الشهر)');
+
+  await go('/employer/report');
+  t = await text();
+  ok(t.indexOf('تقرير اللوحة') !== -1 && (await page.$$('.stat')).length >= 4, 'تقرير اللوحة قابل للطباعة');
+  await shot('employer-report');
 
   await go('/employer/jobs');
   ok((await page.$$('.card')).length >= 3, 'قائمة وظائف صاحب العمل');

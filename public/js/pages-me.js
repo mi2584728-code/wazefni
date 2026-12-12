@@ -493,6 +493,7 @@ export async function cvPage() {
         '<a class="btn btn-outline btn-sm" href="/api/me/cv/docx" id="docxBtn">تحميل Word</a>' +
         '<button class="btn btn-outline btn-sm" id="coverBtn">خطاب تعريفي</button>' +
         '<button class="btn btn-outline btn-sm" id="matchBtn">فحص التوافق</button>' +
+        '<button class="btn btn-outline btn-sm" id="analyzeBtn">تحليل السيرة</button>' +
         '<button class="btn btn-primary btn-sm" id="printCv">' + icon('doc', 15) + ' طباعة / PDF</button>' +
       '</div></div>' +
     '<div class="cv-layout">' +
@@ -633,6 +634,35 @@ export async function cvPage() {
         });
       }
     });
+  });
+
+  // تحليل السيرة بقواعد ذكية (بند ٧٠)
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  if (analyzeBtn) analyzeBtn.addEventListener('click', async function () {
+    analyzeBtn.disabled = true;
+    try {
+      const res = await api('/me/cv/analyze', { method: 'POST' });
+      openModal({
+        title: 'تحليل السيرة الذاتية',
+        wide: true,
+        body:
+          '<div class="card mb-2" style="background:var(--surface-2)">' +
+            '<div class="row-between"><strong>درجة السيرة</strong><strong>' + res.score + ' / 100 — ' + esc(res.grade) + '</strong></div>' +
+            '<div class="score-bar" style="width:100%;margin-top:8px"><i style="width:' + res.score + '%"></i></div>' +
+            '<div class="small muted mt-1">' + res.stats.experienceWords + ' كلمة في الخبرة · ' +
+              res.stats.actionVerbs + ' فعل قوي · ' + res.stats.numbers + ' رقم ملموس · ' + res.stats.skills + ' مهارة</div>' +
+          '</div>' +
+          '<h4>الأقسام</h4><div class="row mb-2">' + res.sections.map(function (s) {
+            return '<span class="chip ' + (s.ok ? 'chip-brand' : 'chip-danger') + '">' + (s.ok ? '✓ ' : '✗ ') + esc(s.label) + '</span>';
+          }).join('') + '</div>' +
+          '<h4>اقتراحات للتحسين</h4>' +
+          (res.tips.length ? '<ul class="small" style="padding-inline-start:18px">' + res.tips.map(function (t) {
+            return '<li>' + esc(t) + '</li>';
+          }).join('') + '</ul>' : '<p class="small muted">سيرتك جاهزة ومكتملة.</p>'),
+        footer: '<button class="btn btn-ghost" data-close>تمام</button>'
+      });
+    } catch (err) { toast(err.message, 'error'); }
+    analyzeBtn.disabled = false;
   });
 }
 
@@ -1100,6 +1130,16 @@ export async function settingsPage() {
         }).join('') : '<p class="muted small">مفيش مستخدمين محظورين.</p>') +
       '</div>' +
     '</div>' +
+    '<div class="card mt-2"><h2 class="mb-1">إخفاء أقسام من ملفك العام</h2>' +
+      '<p class="muted small">اختار الأقسام اللي مش عايز أصحاب العمل يشوفوها في ملفك العام. صاحب العمل صاحب الطلب لسه بيشوف طلبك كامل.</p>' +
+      '<div class="row" style="flex-wrap:wrap;gap:10px">' +
+        [['bio', 'النبذة'], ['skills', 'المهارات'], ['experience', 'الخبرة'], ['education', 'التعليم'], ['certifications', 'الشهادات'], ['links', 'الروابط'], ['video', 'الفيديو']].map(function (pair) {
+          const on = (state.user.hiddenSections || []).indexOf(pair[0]) !== -1;
+          return '<label class="check"><input type="checkbox" data-hide="' + pair[0] + '" ' + (on ? 'checked' : '') + ' /> ' + pair[1] + '</label>';
+        }).join('') +
+      '</div>' +
+      '<button class="btn btn-primary btn-sm mt-2" id="saveHide">حفظ الإخفاء</button>' +
+    '</div>' +
     '<div class="card mt-2"><h2 class="mb-1">الخصوصية</h2>' +
       '<p class="muted small">تقدر تصدّر بياناتك أو تحذف حسابك من صفحة <a href="/me/profile" data-link>ملفي الشخصي</a>.</p>' +
       '<div class="row"><a class="btn btn-outline btn-sm" href="/privacy" data-link>سياسة الخصوصية</a>' +
@@ -1114,6 +1154,18 @@ export async function settingsPage() {
     try {
       await api('/me/notification-settings', { method: 'PATCH', body: body });
       toast('اتحفظت الإعدادات', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  const saveHide = document.getElementById('saveHide');
+  if (saveHide) saveHide.addEventListener('click', async function () {
+    const hidden = Array.from(document.querySelectorAll('[data-hide]'))
+      .filter(function (c) { return c.checked; })
+      .map(function (c) { return c.getAttribute('data-hide'); });
+    try {
+      const res = await api('/me/profile', { method: 'PATCH', body: { hiddenSections: hidden } });
+      state.user = res.user;
+      toast('اتحفظت إعدادات الإخفاء', 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 
@@ -1143,4 +1195,166 @@ export async function activityPage() {
       return '<li><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
         '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
     }).join('') + '</ul></div>' : '<div class="empty">مفيش نشاط لسه</div>');
+}
+
+// ---------- مقابلاتي ----------
+
+export async function interviewsPage() {
+  if (!requireRole()) return;
+  const data = await api('/interviews');
+  const now = Date.now();
+  const upcoming = data.interviews.filter(function (i) { return i.status === 'scheduled' && new Date(i.when).getTime() >= now - 3600000; });
+  const past = data.interviews.filter(function (i) { return upcoming.indexOf(i) === -1; });
+
+  function card(i) {
+    const when = new Date(i.when);
+    return '<div class="card">' +
+      '<div class="row-between">' +
+        '<div class="row"><div class="chip chip-brand" style="min-width:64px;text-align:center">' +
+          when.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + '</div>' +
+          '<div><strong>' + esc(i.job ? i.job.title : '') + '</strong>' +
+          '<div class="muted small">' + esc(i.with ? i.with.name : '') + ' · ' +
+            when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (i.durationMin || 30) + ' دقيقة</div></div></div>' +
+        '<div class="row">' + (i.status === 'scheduled' ? '<span class="chip chip-brand">مجدولة</span>' :
+          i.status === 'cancelled' ? '<span class="chip chip-danger">ملغية</span>' : '<span class="chip">خلصت</span>') + '</div>' +
+      '</div>' +
+      '<div class="row mt-2">' +
+        (i.mode === 'online' && i.link ? '<a class="btn btn-primary btn-sm" href="' + esc(i.link) + '" target="_blank" rel="noopener">رابط المقابلة</a>' : '') +
+        (i.mode === 'onsite' && i.location ? '<span class="chip">' + esc(i.location) + '</span>' : '') +
+        '<button class="btn btn-outline btn-sm" data-detail="' + esc(i.id) + '">تفاصيل وتقييم</button>' +
+        (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">إعادة جدولة</button>' +
+          '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">مقابلاتي</h1>' +
+      '<p class="muted mb-0">' + upcoming.length + ' مقابلة جاية — كل مواعيدك في مكان واحد.</p></div>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/me/interviews/ical">تصدير iCal</a>' +
+      '<button class="btn btn-ghost btn-sm" id="remindBtn">شغّل التذكيرات</button></div></div>' +
+    (upcoming.length ? '<div class="stack">' + upcoming.map(card).join('') + '</div>'
+      : '<div class="empty"><div class="icon">📅</div><h3>مفيش مقابلات مجدولة</h3><p>لما صاحب العمل يحدد مقابلة هتظهر هنا مع التذكير.</p></div>') +
+    (past.length ? '<h2 class="mt-3">مقابلات سابقة</h2><div class="stack">' + past.map(card).join('') + '</div>' : '');
+
+  document.getElementById('remindBtn').addEventListener('click', async function () {
+    try {
+      const res = await api('/me/run-interview-reminders', { method: 'POST' });
+      toast(res.created ? 'اتعمل ' + res.created + ' تذكير' : 'مفيش تذكيرات جديدة دلوقتي', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  main().querySelectorAll('[data-detail]').forEach(function (b) {
+    b.addEventListener('click', function () { openInterviewDetail(b.getAttribute('data-detail')); });
+  });
+  main().querySelectorAll('[data-resched]').forEach(function (b) {
+    b.addEventListener('click', function () { openReschedule(b.getAttribute('data-resched')); });
+  });
+  main().querySelectorAll('[data-cancel]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const ok = await confirmDialog('إلغاء المقابلة', 'هتبلغ صاحب العمل إنك مش هتحضر. تكمل؟', 'إلغاء المقابلة');
+      if (!ok) return;
+      try {
+        await api('/interviews/' + b.getAttribute('data-cancel'), { method: 'PATCH', body: { status: 'cancelled' } });
+        toast('اتلغت المقابلة', 'success');
+        interviewsPage();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+}
+
+async function openInterviewDetail(id) {
+  const data = await api('/interviews/' + id);
+  const iv = data.interview;
+  const fb = iv.seekerFeedback;
+  openModal({
+    title: 'تفاصيل المقابلة',
+    wide: true,
+    body:
+      '<div class="card mb-2" style="background:var(--surface-2)">' +
+        '<strong>' + esc(iv.job ? iv.job.title : '') + '</strong>' +
+        '<div class="small muted">' + fmtDateTime(iv.when) + ' · ' + (iv.durationMin || 30) + ' دقيقة</div>' +
+        (iv.mode === 'online' && iv.link ? '<div class="small"><a href="' + esc(iv.link) + '" target="_blank" rel="noopener">' + esc(iv.link) + '</a></div>' : '') +
+        (iv.location ? '<div class="small">' + esc(iv.location) + '</div>' : '') +
+      '</div>' +
+      '<h4>تقييمك للمقابلة</h4>' +
+      (fb ? '<div class="small muted mb-2">قيّمت التجربة بـ ' + fb.rating + '/5' + (fb.comment ? ' — ' + esc(fb.comment) : '') + '</div>' : '') +
+      '<div class="row mb-2" id="fbStars">' + [1, 2, 3, 4, 5].map(function (n) {
+        return '<button class="icon-btn" data-star="' + n + '" style="font-size:1.2rem;color:' + (fb && fb.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
+      }).join('') + '</div>' +
+      '<div class="field"><label>ملاحظاتك (اختياري)</label><textarea class="textarea" id="fbComment" rows="2">' + esc(fb ? fb.comment : '') + '</textarea></div>' +
+      (iv.privateNotes && iv.privateNotes.length
+        ? '<h4>ملاحظاتي السرية</h4>' + iv.privateNotes.map(function (n) {
+            return '<div class="small mb-1"><strong>' + esc(n.authorName) + '</strong> · ' + fmtDateTime(n.at) + '<div class="muted">' + esc(n.body) + '</div></div>';
+          }).join('')
+        : '') +
+      '<div class="field"><label>ملاحظة سرية جديدة (مش بتظهر للطرف التاني)</label>' +
+        '<textarea class="textarea" id="noteBody" rows="2"></textarea></div>',
+    footer: '<button class="btn btn-primary" id="saveFb">حفظ التقييم</button>' +
+      '<button class="btn btn-outline" id="saveNote">حفظ الملاحظة</button>' +
+      '<button class="btn btn-ghost" data-close>إغلاق</button>',
+    onMount: function (root, close) {
+      let rating = fb ? fb.rating : 0;
+      root.querySelectorAll('[data-star]').forEach(function (s) {
+        s.addEventListener('click', function () {
+          rating = Number(s.getAttribute('data-star'));
+          root.querySelectorAll('[data-star]').forEach(function (x) {
+            x.style.color = Number(x.getAttribute('data-star')) <= rating ? '#f59e0b' : 'var(--muted)';
+          });
+        });
+      });
+      root.querySelector('#saveFb').addEventListener('click', async function () {
+        if (!rating) return toast('اختار تقييم من ١ لـ ٥', 'error');
+        try {
+          await api('/interviews/' + id + '/feedback', { method: 'POST', body: { rating: rating, comment: root.querySelector('#fbComment').value } });
+          close();
+          toast('اتحفظ التقييم', 'success');
+          interviewsPage();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+      root.querySelector('#saveNote').addEventListener('click', async function () {
+        const body = root.querySelector('#noteBody').value.trim();
+        if (!body) return toast('اكتب الملاحظة الأول', 'error');
+        try {
+          await api('/interviews/' + id + '/notes', { method: 'POST', body: { body: body } });
+          close();
+          toast('اتحفظت الملاحظة', 'success');
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    }
+  });
+}
+
+async function openReschedule(id) {
+  const data = await api('/interviews/' + id);
+  const iv = data.interview;
+  const d = new Date(iv.when);
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  openModal({
+    title: 'إعادة جدولة المقابلة',
+    body: '<div class="field"><label>الميعاد الجديد</label>' +
+      '<input class="input" type="datetime-local" id="newWhen" value="' + local + '" /></div>' +
+      '<div class="field"><label>نوع المقابلة</label><select class="select" id="newMode">' +
+        '<option value="online" ' + (iv.mode === 'online' ? 'selected' : '') + '>أونلاين</option>' +
+        '<option value="onsite" ' + (iv.mode === 'onsite' ? 'selected' : '') + '>في المكان</option>' +
+      '</select></div>' +
+      '<div class="field"><label>الرابط أو المكان</label><input class="input" id="newPlace" value="' + esc(iv.mode === 'online' ? (iv.link || '') : (iv.location || '')) + '" /></div>',
+    footer: '<button class="btn btn-primary" id="doResched">حفظ الميعاد</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+    onMount: function (root, close) {
+      root.querySelector('#doResched').addEventListener('click', async function () {
+        const when = root.querySelector('#newWhen').value;
+        if (!when) return toast('اختار الميعاد', 'error');
+        const mode = root.querySelector('#newMode').value;
+        const place = root.querySelector('#newPlace').value;
+        const body = { when: new Date(when).toISOString(), mode: mode };
+        if (mode === 'online') body.link = place; else body.location = place;
+        try {
+          await api('/interviews/' + id, { method: 'PATCH', body: body });
+          close();
+          toast('اتغير الميعاد', 'success');
+          interviewsPage();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    }
+  });
 }

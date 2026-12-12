@@ -164,6 +164,8 @@ const server = http.createServer(function (req, res) {
 });
 
 server.listen(PORT, function () {
+  const reminders = api.runBootJobs();
+  if (reminders) console.log('تذكيرات مقابلات: ' + reminders);
   const db = store.get();
   console.log('وظفني شغال على المنفذ ' + PORT);
   console.log('مستخدمين: ' + db.users.length + ' | وظائف: ' + db.jobs.length + ' | طلبات: ' + db.applications.length);
