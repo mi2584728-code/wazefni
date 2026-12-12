@@ -32,7 +32,10 @@ async function main() {
 
   async function go(url) {
     await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
-    await sleep(350);
+    await page.waitForFunction(function () {
+      return !document.querySelector('.spinner') && document.querySelector('#main') && document.querySelector('#main').children.length > 0;
+    }, { timeout: 25000 }).catch(function () {});
+    await sleep(900);
   }
   async function shot(name) { await page.screenshot({ path: path.join(SHOTS, PREFIX + '-' + name + '.png'), fullPage: false }); }
   const text = function () { return page.evaluate(function () { return document.body.innerText; }); };
@@ -300,6 +303,7 @@ async function main() {
   // إشعارات فورية SSE في المتصفح
   const ssePage = await browser.newPage();
   await ssePage.goto(BASE + '/login', { waitUntil: 'load' });
+  await ssePage.waitForSelector('[data-demo="seeker"]', { timeout: 25000 });
   await ssePage.click('[data-demo="seeker"]');
   await sleep(1500);
   const sseOk = await ssePage.evaluate(async function () {
