@@ -956,11 +956,22 @@ export async function loginPage() {
           '<button class="btn btn-primary btn-block" type="submit">تأكيد الدخول</button>' +
         '</form>' +
         '<div class="divider"></div>' +
-        '<p class="small muted mb-1">أو جرّب بحساب جاهز:</p>' +
-        '<div class="row">' +
-          '<button class="btn btn-outline btn-sm" data-demo="seeker">باحث عن عمل</button>' +
-          '<button class="btn btn-outline btn-sm" data-demo="employer">صاحب عمل</button>' +
+        '<p class="small muted mb-2">أو ادخل بضغطة واحدة بحساب عرض جاهز — كل زرار بيدخّلك فعلاً على الشاشة بتاعته:</p>' +
+        '<div class="role-demo">' +
+          '<button type="button" class="role-btn" data-demo="seeker">' +
+            '<span class="role-title">باحث عن عمل</span>' +
+            '<span class="role-note">الوظائف والبحث، ملفه وسيرته الذاتية، طلباته ومقابلاته، والرسائل</span>' +
+          '</button>' +
+          '<button type="button" class="role-btn" data-demo="employer">' +
+            '<span class="role-title">صاحب عمل</span>' +
+            '<span class="role-note">إعلاناته، المتقدمون وفرزهم، المقابلات، صفحة الشركة، وتقارير التوظيف</span>' +
+          '</button>' +
+          '<button type="button" class="role-btn" data-demo="admin">' +
+            '<span class="role-title">إدارة</span>' +
+            '<span class="role-note">كل المستخدمين والشركات والإعلانات، المراجعة والتذاكر وسجل التغييرات (بيانات التواصل مقنّعة)</span>' +
+          '</button>' +
         '</div>' +
+        '<p class="small muted mt-2">كل الأزرار دي حسابات عرض وهمية على بيانات تجريبية — مفيش بيانات حقيقية فيها.</p>' +
         '<p class="small muted mt-2 mb-0">مفيش حساب؟ <a href="/register" data-link>سجّل الآن</a></p>' +
       '</div>' +
     '</div>';
@@ -1005,11 +1016,20 @@ export async function loginPage() {
 
   document.querySelectorAll('[data-demo]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const res = await api('/auth/demo', { method: 'POST', body: { role: b.getAttribute('data-demo') } });
-      state.user = res.user;
-      window.__wz.refreshHeader();
-      toast('دخلت كـ ' + res.user.name, 'success');
-      navigate(res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications');
+      const role = b.getAttribute('data-demo');
+      const all = document.querySelectorAll('[data-demo]');
+      all.forEach(function (x) { x.disabled = true; });
+      try {
+        const res = await api('/auth/demo', { method: 'POST', body: { role: role } });
+        state.user = res.user;
+        window.__wz.refreshHeader();
+        toast('دخلت كـ ' + res.user.name, 'success');
+        navigate(next || (res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications'));
+      } catch (err) {
+        document.getElementById('loginError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
+      } finally {
+        all.forEach(function (x) { x.disabled = false; });
+      }
     });
   });
 }

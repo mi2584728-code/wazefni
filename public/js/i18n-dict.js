@@ -735,6 +735,11 @@ export const DICT = {
   "منصة توظيف عربية": "Arabic job platform",
   "التسجيل مقفول في النسخة التجريبية.": "Registration is closed in the demo build.",
   "دي نسخة عرض على استضافة عامة، فمش بنستقبل حسابات جديدة. جرّب الحسابات الجاهزة من صفحة": "This is a demo on public hosting, so we are not accepting new accounts. Try the ready-made accounts from the",
+  "أو ادخل بضغطة واحدة بحساب عرض جاهز — كل زرار بيدخّلك فعلاً على الشاشة بتاعته:": "Or sign in with one click using a ready demo account — every button really signs you in to its own screen:",
+  "الوظائف والبحث، ملفه وسيرته الذاتية، طلباته ومقابلاته، والرسائل": "Jobs and search, his profile and CV, applications, interviews and messages",
+  "إعلاناته، المتقدمون وفرزهم، المقابلات، صفحة الشركة، وتقارير التوظيف": "His job posts, applicants and screening, interviews, company page and hiring reports",
+  "كل المستخدمين والشركات والإعلانات، المراجعة والتذاكر وسجل التغييرات (بيانات التواصل مقنّعة)": "All users, companies and jobs, moderation, tickets and the audit log (contact data is masked)",
+  "كل الأزرار دي حسابات عرض وهمية على بيانات تجريبية — مفيش بيانات حقيقية فيها.": "All of these are demo accounts on demo data — no real data is involved.",
 };
 
-export const DICT_SIZE = 734;
+export const DICT_SIZE = 739;
