@@ -84,7 +84,7 @@ export async function dashboardPage() {
       '<div class="stat"><div class="label">' + esc(ui('emp.kpi.published')) + '</div><div class="value">' + t.published + '</div>' +
         '<div class="delta">' + uiPlural('emp.kpi.jobsTotal', t.jobs) + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.kpi.applicants')) + '</div><div class="value">' + t.applicants + '</div>' +
-        '<div class="delta">' + esc(ui('emp.kpi.thisWeek', { n: t.newThisWeek })) + '</div></div>' +
+        '<div class="delta">' + esc(ui('emp.kpi.thisWeek', { n: '\u2066+' + t.newThisWeek + '\u2069' })) + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.kpi.interviews')) + '</div><div class="value">' + t.interviews + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.kpi.hired')) + '</div><div class="value">' + t.hired + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.kpi.views')) + '</div><div class="value">' + t.views + '</div></div>' +
@@ -138,8 +138,9 @@ export async function dashboardPage() {
   // ---------- مؤشرات إضافية: مقارنة بالشهر السابق، وقت الرد، إعلانات متراكمة، هدف شهري ----------
   const insights = await api('/employer/insights').catch(function () { return null; });
   if (!insights) return;
+  // الرقم بإشارته معزول LRI/PDI عشان «+9» ما تتقلبش لـ«9+» في سياق عربي
   const deltaText = ui('emp.ins.vsLastMonth', {
-    delta: (insights.applicants.delta >= 0 ? '+' : '') + insights.applicants.delta
+    delta: '\u2066' + (insights.applicants.delta >= 0 ? '+' : '') + insights.applicants.delta + '\u2069'
   });
   const goalHtml = insights.goal
     ? '<div class="row-between mt-2"><span class="small">' + esc(ui('emp.ins.goal', { n: insights.goal.monthlyHires })) + '</span>' +

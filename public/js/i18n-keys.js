@@ -35,7 +35,7 @@ export const STRINGS = {
   'emp.kpi.published': { ar: 'وظائف منشورة', en: 'Published jobs' },
   'emp.kpi.jobsTotal': { ar: ['إعلان في الإجمالي', 'إعلانين في الإجمالي', 'إعلانات في الإجمالي'], en: ['ad in total', 'ads in total'] },
   'emp.kpi.applicants': { ar: 'إجمالي المتقدمين', en: 'Total applicants' },
-  'emp.kpi.thisWeek': { ar: '+{n} هذا الأسبوع', en: '+{n} this week' },
+  'emp.kpi.thisWeek': { ar: '{n} هذا الأسبوع', en: '{n} this week' },
   'emp.kpi.interviews': { ar: 'مقابلات', en: 'Interviews' },
   'emp.kpi.hired': { ar: 'تعيينات', en: 'Hires' },
   'emp.kpi.views': { ar: 'مشاهدات الإعلانات', en: 'Job views' },
