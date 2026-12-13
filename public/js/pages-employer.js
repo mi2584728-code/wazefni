@@ -562,7 +562,7 @@ export async function applicantsPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.app.title')) + '</h1>' +
-      '<p class="muted mb-0" id="appCount">' + uiPlural('emp.app.applicantChip', appsData.total) + '</p></div>' +
+      '<p class="muted mb-0" id="appCount">' + esc(ui('emp.app.countLine', { n: uiPlural('emp.app.applicantChip', appsData.total), hint: ui('emp.app.hintScore') })) + '</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="viewToggle">' + esc(ui('emp.app.boardView')) + '</button>' +
       '<a class="btn btn-outline btn-sm" id="exportApplicants" href="/api/employer/applicants/export' + (jobId ? '?jobId=' + encodeURIComponent(jobId) : '') + '">' + icon('download', 16) + ' ' + esc(ui('emp.app.export')) + '</a></div></div>' +
     '<div class="card mb-2"><div class="row">' +
@@ -616,8 +616,12 @@ export async function applicantsPage(ctx) {
 
   function render() {
     const list = applyFilters();
-    // العدد بس: نفس اللي كان بيظهر قبل النقل للمفاتيح (السطر اللي في الهيدر بيتمسح في render)
-    document.getElementById('appCount').textContent = uiPlural('emp.app.applicantChip', list.length);
+    // العدّاد + تلميح الترتيب الحالي (ديناميكي عشان ما يكذبش لو المستخدم غيّر الترتيب)
+    const hintKey = filters.sort === 'new' ? 'emp.app.hintNew' : filters.sort === 'rating' ? 'emp.app.hintRating' : 'emp.app.hintScore';
+    document.getElementById('appCount').textContent = ui('emp.app.countLine', {
+      n: uiPlural('emp.app.applicantChip', list.length),
+      hint: ui(hintKey)
+    });
     const box = document.getElementById('appTable');
     if (!list.length) {
       box.innerHTML = '<div class="empty"><h3>' + esc(ui('emp.app.empty')) + '</h3></div>';

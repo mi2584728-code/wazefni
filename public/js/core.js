@@ -104,35 +104,10 @@ export function initials(name) {
   return parts.slice(0, 2).map(function (p) { return p.charAt(0); }).join('');
 }
 
-// مطابقة العدد للمعدود في العربي: 1 مفرد، 2 مثنى، 3–10 جمع، 11+ مفرد.
-function arPick(n, one, two, few) {
-  const v = Math.abs(Math.trunc(Number(n) || 0));
-  const m = v % 100;
-  if (m === 2) return two;
-  if (m >= 3 && m <= 10) return few;
-  return one;
-}
-
-// الكلمة بس (للعدّادات اللي الرقم فيها في عنصر لوحده)
-export function arNoun(n, one, two, few) {
-  return arPick(n, one, two, few);
-}
-
-// نظام أرقام واحد في كل التطبيق: لاتيني بفاصلة آلاف (الرواتب والعدادات والفلاتر كلها).
-export function fmtNum(n) {
-  const v = Number(n);
-  if (!isFinite(v)) return '0';
-  return v.toLocaleString('en-US');
-}
-
-// الرقم + الكلمة
-export function arPhrase(n, one, two, few) {
-  const v = Math.abs(Math.trunc(Number(n) || 0));
-  const form = arPick(v, one, two, few);
-  // واحد واتنين من غير رقم: «دقيقة»، «يومين»
-  if (v === 1 || v === 2) return form;
-  return fmtNum(v) + ' ' + form;
-}
+// دوال التنسيق اتنقلت لـ format.js — بنعيد تصديرها هنا عشان كل الاستيرادات القديمة تفضل شغالة
+import { arPhrase, fmtNum } from './format.js';
+import { t as _t } from './i18n-keys.js';
+export { fmtNum, arPick, arNoun, arPhrase } from './format.js';
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
@@ -205,9 +180,13 @@ export const LABELS = {
     success: 'نجاح العملاء', business: 'تحليل أعمال', account: 'إدارة حسابات'
   },
   education: { none: 'بدون شرط', diploma: 'دبلوم', bachelor: 'بكالوريوس', master: 'ماجستير', phd: 'دكتوراه' },
-  stage: {
-    applied: 'تم التقديم', screening: 'مراجعة أولية', shortlisted: 'قائمة مختصرة',
-    interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التعيين', rejected: 'مرفوض', withdrawn: 'مسحوب'
+  // أسماء المراحل من مفاتيح i18n (getter: بتتقرا باللغة الحالية كل مرة)
+  get stage() {
+    return {
+      applied: _t('stage.applied'), screening: _t('stage.screening'), shortlisted: _t('stage.shortlisted'),
+      interview: _t('stage.interview'), offer: _t('stage.offer'), hired: _t('stage.hired'),
+      rejected: _t('stage.rejected'), withdrawn: _t('stage.withdrawn')
+    };
   },
   // طريقة المقابلة (online/onsite) — عشان مايطلعش كود إنجليزي جوه جملة عربية
   ivMode: { online: 'أونلاين', onsite: 'من المكتب' },

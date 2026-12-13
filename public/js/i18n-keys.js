@@ -4,7 +4,7 @@
 // الترجمة الإنجليزية متوقفة مؤقتًا (زرار EN مقفول) — العربي هو اللي بيظهر،
 // والإنجليزي جاهز في نفس المكان لما الزرار يرجع.
 // ============================================================
-import { fmtNum, arPhrase } from './core.js';
+import { fmtNum, arPhrase } from './format.js';
 
 export const STRINGS = {
   // ---------- الشركات ----------
@@ -121,8 +121,22 @@ export const STRINGS = {
   'emp.jobs.confirmDeleteOk': { ar: 'حذف', en: 'Delete' },
   'emp.jobs.deletedToast': { ar: 'تم الحذف', en: 'Deleted' },
 
+  // ---------- مراحل الطلب ----------
+  'stage.applied': { ar: 'تم التقديم', en: 'Applied' },
+  'stage.screening': { ar: 'مراجعة أولية', en: 'Screening' },
+  'stage.shortlisted': { ar: 'قائمة مختصرة', en: 'Shortlisted' },
+  'stage.interview': { ar: 'مقابلة', en: 'Interview' },
+  'stage.offer': { ar: 'عرض عمل', en: 'Offer' },
+  'stage.hired': { ar: 'تم التعيين', en: 'Hired' },
+  'stage.rejected': { ar: 'مرفوض', en: 'Rejected' },
+  'stage.withdrawn': { ar: 'مسحوب', en: 'Withdrawn' },
+
   // ---------- المتقدمون ----------
   'emp.app.title': { ar: 'المتقدمون', en: 'Applicants' },
+  'emp.app.countLine': { ar: '{n} — {hint}', en: '{n} — {hint}' },
+  'emp.app.hintScore': { ar: 'مرتبين بدرجة التوافق', en: 'sorted by match score' },
+  'emp.app.hintRating': { ar: 'مرتبين بالتقييم', en: 'sorted by rating' },
+  'emp.app.hintNew': { ar: 'مرتبين بالأحدث', en: 'sorted by newest' },
   'emp.app.applicantChip': { ar: ['متقدم', 'متقدمين', 'متقدمين'], en: ['applicant', 'applicants'] },
   'emp.app.boardView': { ar: 'لوحة بالسحب', en: 'Board view' },
   'emp.app.tableView': { ar: 'عرض جدول', en: 'Table view' },

@@ -1,0 +1,34 @@
+// ============================================================
+// format.js — تنسيق الأرقام وصيغ العدد في العربي
+// موديول مستقل عشان i18n-keys تستخدمه من غير دورة استيراد مع core.js
+// ============================================================
+
+// مطابقة العدد للمعدود في العربي: 1 مفرد، 2 مثنى، 3–10 جمع، 11+ مفرد.
+export function arPick(n, one, two, few) {
+  const v = Math.abs(Math.trunc(Number(n) || 0));
+  const m = v % 100;
+  if (m === 2) return two;
+  if (m >= 3 && m <= 10) return few;
+  return one;
+}
+
+// الكلمة بس (للعدّادات اللي الرقم فيها في عنصر لوحده)
+export function arNoun(n, one, two, few) {
+  return arPick(n, one, two, few);
+}
+
+// نظام أرقام واحد في كل التطبيق: لاتيني بفاصلة آلاف (الرواتب والعدادات والفلاتر كلها).
+export function fmtNum(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return '0';
+  return v.toLocaleString('en-US');
+}
+
+// الرقم + الكلمة
+export function arPhrase(n, one, two, few) {
+  const v = Math.abs(Math.trunc(Number(n) || 0));
+  const form = arPick(v, one, two, few);
+  // واحد واتنين من غير رقم: «دقيقة»، «يومين»
+  if (v === 1 || v === 2) return form;
+  return fmtNum(v) + ' ' + form;
+}
