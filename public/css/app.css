@@ -560,3 +560,9 @@ body[data-motion="reduced"] *::after {
 @media (min-width: 721px) {
   .main { padding-bottom: 92px; }
 }
+
+/* على الموبايل: التوست يطلع فوق شريط التنقل السفلي مش فوقه */
+@media (max-width: 720px) {
+  .toasts { bottom: calc(74px + env(safe-area-inset-bottom)); inset-inline-start: 12px; inset-inline-end: 12px; }
+  .toast { max-width: none; }
+}
