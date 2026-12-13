@@ -260,6 +260,33 @@ export function el(html) {
   return t.content.firstElementChild;
 }
 
+// أسماء التقنيات بأسمائها الصح (مش lowercase وسط جملة عربية)
+const SKILL_LABELS = {
+  html: 'HTML', css: 'CSS', javascript: 'JavaScript', js: 'JavaScript', typescript: 'TypeScript',
+  react: 'React', 'react native': 'React Native', vue: 'Vue', angular: 'Angular', next: 'Next.js',
+  'next.js': 'Next.js', node: 'Node.js', 'node.js': 'Node.js', express: 'Express', php: 'PHP',
+  laravel: 'Laravel', python: 'Python', django: 'Django', flutter: 'Flutter', dart: 'Dart',
+  swift: 'Swift', kotlin: 'Kotlin', java: 'Java', 'c#': 'C#', 'c++': 'C++', sql: 'SQL',
+  mysql: 'MySQL', postgres: 'PostgreSQL', postgresql: 'PostgreSQL', mongodb: 'MongoDB',
+  redis: 'Redis', git: 'Git', github: 'GitHub', docker: 'Docker', kubernetes: 'Kubernetes',
+  aws: 'AWS', azure: 'Azure', figma: 'Figma', sketch: 'Sketch', photoshop: 'Photoshop',
+  illustrator: 'Illustrator', seo: 'SEO', sem: 'SEM', copywriting: 'Copywriting',
+  storytelling: 'Storytelling', arabic: 'Arabic', english: 'English', excel: 'Excel',
+  'power bi': 'Power BI', tableau: 'Tableau', jira: 'Jira', agile: 'Agile', scrum: 'Scrum',
+  'rest api': 'REST API', graphql: 'GraphQL', 'ui/ux': 'UI/UX', ui: 'UI', ux: 'UX',
+  'digital marketing': 'Digital Marketing', 'social media': 'Social Media',
+  'project management': 'Project Management', 'data analysis': 'Data Analysis',
+  'machine learning': 'Machine Learning', pytorch: 'PyTorch', tensorflow: 'TensorFlow'
+};
+
+export function skillLabel(skill) {
+  const raw = String(skill == null ? '' : skill).trim();
+  if (!raw) return '';
+  const hit = SKILL_LABELS[raw.toLowerCase()];
+  if (hit) return hit;
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 export function avatar(user, size) {
   const cls = size === 'lg' ? 'avatar avatar-lg' : (size === 'sm' ? 'avatar avatar-sm' : 'avatar');
   const color = (user && user.avatarColor) || '#0e7c66';

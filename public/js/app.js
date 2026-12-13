@@ -46,7 +46,7 @@ function renderAccount() {
   slot.innerHTML =
     '<div class="menu">' +
       '<button class="row" style="gap:8px;background:none;border:0;cursor:pointer;padding:0" id="accountBtn">' +
-        avatar(u) + '<span class="name small" style="font-weight:700">' + esc(u.name.split(' ')[0]) + '</span>' +
+        avatar(u) + '<span class="account-name">' + esc(u.name.split(' ')[0]) + '</span>' +
       '</button>' +
       '<div class="menu-panel" id="accountMenu" hidden>' +
         '<div style="padding:8px 10px"><strong>' + esc(u.name) + '</strong><div class="muted small">' + esc(u.email) + '</div></div>' +

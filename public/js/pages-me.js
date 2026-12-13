@@ -1749,12 +1749,42 @@ export async function activityPage() {
 
 // ---------- صفحة الإشعارات ----------
 
+// تجميع الإشعارات باليوم: النهاردة / امبارح / آخر 7 أيام / أقدم
+function dayGroups(items) {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86400000;
+  const weekAgo = startOfToday - 6 * 86400000;
+  const groups = [
+    { title: 'النهاردة', items: [] },
+    { title: 'امبارح', items: [] },
+    { title: 'آخر 7 أيام', items: [] },
+    { title: 'أقدم', items: [] }
+  ];
+  items.forEach(function (n) {
+    const ts = new Date(n.createdAt).getTime();
+    let g = groups[3];
+    if (ts >= startOfToday) g = groups[0];
+    else if (ts >= startOfYesterday) g = groups[1];
+    else if (ts >= weekAgo) g = groups[2];
+    g.items.push(n);
+  });
+  return groups.filter(function (g) { return g.items.length; });
+}
+
 export async function notificationsPage() {
   if (!requireRole()) return;
   const params = new URLSearchParams(location.search);
   const type = params.get('type') || '';
   const unread = params.get('unread') === '1';
-  const data = await api('/notifications' + (type || unread ? '?type=' + encodeURIComponent(type) + (unread ? '&unread=1' : '') : ''));
+  const q = params.get('q') || '';
+  const days = params.get('days') || '';
+  const qs = [];
+  if (type) qs.push('type=' + encodeURIComponent(type));
+  if (unread) qs.push('unread=1');
+  if (q) qs.push('q=' + encodeURIComponent(q));
+  if (days) qs.push('days=' + encodeURIComponent(days));
+  const data = await api('/notifications' + (qs.length ? '?' + qs.join('&') : ''));
   const counts = data.counts || {};
   const TYPE_LABELS = { application: 'طلبات', interview: 'مقابلات', offer: 'عروض', message: 'رسائل', job: 'وظائف', saved_search: 'بحث محفوظ', deadline: 'مواعيد', suggestion: 'اقتراحات', system: 'النظام' };
   // تحويل مرجع الإشعار (معرّف) لمسار حقيقي بدل ما الزرار يودّي على صفحة مش موجودة
@@ -1776,6 +1806,8 @@ export async function notificationsPage() {
     const p = [];
     if (o.type) p.push('type=' + encodeURIComponent(o.type));
     if (o.unread) p.push('unread=1');
+    if (o.q || q) p.push('q=' + encodeURIComponent(o.q !== undefined ? o.q : q));
+    if (o.days || days) p.push('days=' + encodeURIComponent(o.days !== undefined ? o.days : days));
     return '/me/notifications' + (p.length ? '?' + p.join('&') : '');
   }
 
@@ -1793,22 +1825,61 @@ export async function notificationsPage() {
       Object.keys(TYPE_LABELS).filter(function (k) { return counts[k]; }).map(function (k) {
         return '<a class="chip chip-click ' + (type === k ? 'chip-brand' : '') + '" data-link href="' + link({ type: k }) + '">' + TYPE_LABELS[k] + ' (' + counts[k] + ')</a>';
       }).join('') +
+      '<a class="chip chip-click ' + (days === '7' ? 'chip-brand' : '') + '" data-link href="' + (days === '7' ? link({ days: '' }) : link({ days: '7' })) + '">آخر 7 أيام</a>' +
+    '</div>' +
+    '<div class="row mb-2" style="gap:6px;flex-wrap:wrap">' +
+      '<input class="input" id="notifSearch" placeholder="دوّر في نص الإشعارات" value="' + esc(q) + '" style="max-width:280px" />' +
+      '<button class="btn btn-outline btn-sm" id="notifSearchBtn">بحث</button>' +
+      (q ? '<a class="btn btn-ghost btn-sm" data-link href="' + link({ q: '' }) + '">امسح البحث</a>' : '') +
+      '<button class="btn btn-ghost btn-sm" id="notifCsv">تصدير CSV</button>' +
     '</div>' +
     (data.notifications.length
-      ? '<div class="stack">' + data.notifications.map(function (n) {
+      ? dayGroups(data.notifications).map(function (g) {
+          return '<div class="small muted mt-2 mb-1" style="font-weight:700">' + g.title + '</div>' +
+            '<div class="stack">' + g.items.map(function (n) {
           return '<div class="card" style="padding:12px' + (n.read ? '' : ';border-inline-start:3px solid var(--brand)') + '">' +
             '<div class="row-between" style="gap:10px;align-items:flex-start">' +
               '<div><div' + (n.read ? ' class="muted"' : '') + '>' + esc(n.text) + '</div>' +
               '<div class="small muted mt-1">' + esc(TYPE_LABELS[n.type] || n.type) + ' · ' + fmtRelative(n.createdAt) + '</div></div>' +
               '<div class="row" style="gap:6px">' +
-                (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link href="' + esc(notifHref(n)) + '">افتح</a>' : '') +
+                (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link data-opennotif="' + esc(n.id) + '" href="' + esc(notifHref(n)) + '">افتح</a>' : '') +
                 (n.read ? '' : '<button class="btn btn-outline btn-sm" data-read="' + esc(n.id) + '">اتقرأ</button>') +
                 '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">حذف</button>' +
               '</div>' +
             '</div></div>';
-        }).join('') + '</div>'
-      : '<div class="empty">مفيش إشعارات' + (type || unread ? ' بالفلتر ده' : ' لسه') + '</div>');
+            }).join('') + '</div>';
+        }).join('')
+      : '<div class="empty">مفيش إشعارات' + (type || unread || q || days ? ' بالفلتر ده' : ' لسه') + '</div>');
 
+  const searchBtn = document.getElementById('notifSearchBtn');
+  const searchInput = document.getElementById('notifSearch');
+  if (searchBtn && searchInput) {
+    const runSearch = function () { navigate(link({ q: searchInput.value.trim() })); };
+    searchBtn.addEventListener('click', runSearch);
+    searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
+  }
+  const csvBtn = document.getElementById('notifCsv');
+  if (csvBtn) {
+    csvBtn.addEventListener('click', function () {
+      const rows = [['النوع', 'النص', 'التاريخ', 'الحالة']].concat(data.notifications.map(function (n) {
+        return [TYPE_LABELS[n.type] || n.type, String(n.text || '').replace(/"/g, '""'), fmtDateTime(n.createdAt), n.read ? 'مقروء' : 'غير مقروء'];
+      }));
+      const csv = rows.map(function (r) { return r.map(function (c) { return '"' + c + '"'; }).join(','); }).join('\r\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'اشعارات-وظفني.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      toast('اتصدّر ' + arPhrase(data.notifications.length, 'إشعار', 'إشعارين', 'إشعارات'), 'success');
+    });
+  }
+  main().querySelectorAll('[data-opennotif]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      api('/notifications/' + a.getAttribute('data-opennotif') + '/read', { method: 'POST' }).catch(function () {});
+    });
+  });
   const markAll = document.getElementById('markAll');
   if (markAll) markAll.addEventListener('click', async function () {
     await api('/notifications/read-all', { method: 'POST' });

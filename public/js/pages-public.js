@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
-  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun
+  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel
 } from './core.js';
 
 const main = function () { return document.getElementById('main'); };
@@ -25,7 +25,7 @@ function jobCard(j, opts) {
       '</div>' +
       (j.featured ? '<span class="chip chip-accent">مميزة</span>' : '') +
     '</div>' +
-    '<div class="job-tags">' + (j.skills || []).slice(0, 5).map(function (s) {
+    '<div class="job-tags">' + (j.skills || []).slice(0, 5).map(function (s) { return skillLabel(s); }).map(function (s) {
       return '<span class="chip">' + esc(s) + '</span>';
     }).join('') + '</div>' +
     '<div class="job-foot">' +
@@ -484,7 +484,7 @@ export async function jobsPage() {
       main().insertAdjacentHTML('afterbegin',
         '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between mb-1">' +
           '<strong>مقترحة ليك</strong><span class="muted small">مبنية على مهاراتك وسلوكك</span></div>' +
-          '<div class="stack">' + res.jobs.slice(0, 4).map(function (j) {
+          '<div class="stack">' + res.jobs.slice(0, 3).map(function (j) {
             return '<a class="job-card" href="/jobs/' + esc(j.id) + '" data-link>' +
               '<div class="row-between"><div><strong class="small">' + esc(j.title) + '</strong>' +
               '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></div>' +
@@ -556,7 +556,7 @@ export async function jobPage(ctx) {
       '<div class="card"><h2>تفاصيل الوظيفة</h2><div class="prose">' + esc(job.description) + '</div></div>' +
       '<div class="stack">' +
         '<div class="card"><h3>المهارات المطلوبة</h3><div class="job-tags">' +
-          (job.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') +
+          (job.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') +
         '</div></div>' +
         '<div class="card"><h3>عن الشركة</h3><p class="muted">' + esc(c.about || '') + '</p>' +
           '<div class="row"><span class="chip">' + esc(c.industry || '') + '</span><span class="chip">' + esc(c.size || '') + '</span>' +
@@ -1249,7 +1249,7 @@ export async function publicProfilePage(ctx) {
       '</div>' +
       '<div class="stack">' +
         '<div class="card"><h3>المهارات</h3><div class="job-tags">' +
-          (p.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') +
+          (p.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') +
         '</div></div>' +
         '<div class="card"><h3>التعليم</h3>' +
           ((p.education || []).length ? '<ul class="small">' + p.education.map(function (e) {
@@ -1290,7 +1290,7 @@ export async function comparePage() {
     if (row.key === 'seniority') return esc(LABELS.seniority[job.seniority] || job.seniority);
     if (row.key === 'salary') return esc(fmtSalary(job.salaryMin, job.salaryMax));
     if (row.key === 'education') return esc(LABELS.education[job.education] || job.education);
-    if (row.key === 'skills') return (job.skills || []).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join(' ');
+    if (row.key === 'skills') return (job.skills || []).map(function (x) { return '<span class="chip">' + esc(skillLabel(x)) + '</span>'; }).join(' ');
     return esc(String(job[row.key] === undefined ? '' : job[row.key]));
   }
   main().innerHTML =
@@ -1480,7 +1480,7 @@ export async function embedPage(ctx) {
       '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + ' · ' +
         esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</div>' +
       '<p class="mt-2 small">' + esc(j.summary || (j.description || '').slice(0, 300)) + '</p>' +
-      '<div class="row mb-2">' + (j.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') + '</div>' +
+      '<div class="row mb-2">' + (j.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') + '</div>' +
       '<form id="embedForm">' +
         '<div class="grid grid-2">' +
           '<div class="field"><label>الاسم *</label><input class="input" name="name" required /></div>' +
