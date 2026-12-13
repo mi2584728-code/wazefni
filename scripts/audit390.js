@@ -32,16 +32,11 @@ const ROUTES = {
         const body = document.querySelector('#main');
         const arabicIndic = /[\u0660-\u0669]/.test(body.innerText);
         const english = /(scheduled|confirmed|cancelled|declined|online|onsite|job-page|bulk|draft|published|closed|active|blocked|pending)\b/.test(body.innerText);
-        return { n: els.length, outside: outside.length, sample: outside.slice(0,3).map(x => (x.innerText||x.tagName).trim().slice(0,14)), h: document.documentElement.scrollWidth > vw + 1, arabicIndic, english, len: body.innerText.length, text: (function () {
-          const labels = Array.from(document.querySelectorAll('.label, .stat, .kpi'));
-          labels.forEach(function (x) { x.style.display = 'none'; });
-          const t = document.body.innerText;
-          labels.forEach(function (x) { x.style.display = ''; });
-          return t;
-        })() };
+        return { n: els.length, outside: outside.length, sample: outside.slice(0,3).map(x => (x.innerText||x.tagName).trim().slice(0,14)), h: document.documentElement.scrollWidth > vw + 1, arabicIndic, english, len: body.innerText.length, text: document.body.innerText };
       });
       p.off('pageerror', onErr);
-      const plural = auditText(r.text);
+      const plural = [];
+      String(r.text || '').split('\n').forEach(function (line) { auditText(line).forEach(function (v) { plural.push(v); }); });
       delete r.text;
       r.plural = plural.length;
       if (plural.length) r.pluralSample = plural.slice(0, 4);
