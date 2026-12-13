@@ -299,7 +299,20 @@ const AUDIT_LABELS = {
   company_create: 'شركة جديدة', company_update: 'تعديل شركة', company_verify: 'توثيق شركة',
   review: 'تقييم شركة', message: 'رسالة', report: 'بلاغ', admin_block: 'إيقاف مستخدم',
   admin_unblock: 'إلغاء إيقاف', job_moderate: 'مراجعة إعلان', ticket_reply: 'رد على تذكرة',
-  role_update: 'تغيير صلاحية', seed: 'تهيئة بيانات'
+  role_update: 'تغيير صلاحية', seed: 'تهيئة بيانات',
+  admin_user_update: 'تعديل مستخدم', admin_role_set: 'تعيين صلاحية', block_user: 'إيقاف مستخدم',
+  account_delete: 'حذف حساب', avatar_upload: 'تغيير الصورة', cv_delete: 'حذف سيرة ذاتية',
+  application_update: 'تحديث طلب', bulk_apply: 'تقديم جماعي', bulk_update: 'تحديث جماعي',
+  company_review: 'مراجعة شركة', company_delete: 'حذف شركة', company_admin_update: 'تعديل شركة',
+  job_close_instead_of_delete: 'قفل إعلان', job_copy_company: 'نسخ إعلان لشركة', job_duplicate: 'تكرار إعلان',
+  job_question: 'سؤال على إعلان', job_answer: 'رد على سؤال', job_report: 'بلاغ على إعلان', job_review: 'تقييم إعلان',
+  job_status: 'تغيير حالة إعلان', job_view: 'مشاهدة إعلان',
+  interview_create: 'مقابلة جديدة', interview_update: 'تعديل مقابلة', interview_change_request: 'طلب تغيير مقابلة',
+  offer_send: 'إرسال عرض', offer_response: 'رد على عرض', offer_cancel: 'إلغاء عرض', offer_sign: 'توقيع عرض',
+  message_send: 'إرسال رسالة', message_delete: 'حذف رسالة', rate_experience: 'تقييم تجربة',
+  saved_search_create: 'بحث محفوظ جديد', skill_test: 'اختبار مهارة', team_add: 'إضافة عضو فريق',
+  ticket_create: 'تذكرة جديدة', backup_create: 'نسخة احتياطية', broadcast: 'إشعار عام',
+  feature_toggle: 'تشغيل/إيقاف ميزة', moderate_approve: 'قبول إعلان', moderate_close: 'قفل إعلان'
 };
 function auditLabel(action) {
   return AUDIT_LABELS[action] || 'إجراء إداري';
