@@ -875,23 +875,37 @@ export async function companiesPage() {
 }
 
 export async function companyPage(ctx) {
+  const sortParam = new URLSearchParams(location.search).get('rev') || 'newest';
   const data = await api('/companies/' + ctx.params.id);
   const c = data.company;
   const en = new URLSearchParams(location.search).get('lang') === 'en';
   const name = en && c.nameEn ? c.nameEn : c.name;
   const about = en && c.aboutEn ? c.aboutEn : c.about;
   const industry = en && c.industryEn ? c.industryEn : c.industry;
-  const reviews = await api('/companies/' + c.id + '/reviews').catch(function () { return { reviews: [], average: null, count: 0 }; });
+  const reviews = await api('/companies/' + c.id + '/reviews?sort=' + encodeURIComponent(sortParam))
+    .catch(function () { return { reviews: [], average: null, count: 0, distribution: {} }; });
+  const dist = reviews.distribution || {};
+  const maxBar = Math.max.apply(null, [1].concat([5, 4, 3, 2, 1].map(function (n) { return dist[n] || 0; })));
 
   main().innerHTML =
-    '<div class="card" style="' + (c.color ? '--brand:' + esc(c.color) + ';--brand-600:' + esc(c.color) : '') + '"><div class="row">' +
+    '<a href="/companies" data-link class="small">' + icon('arrow', 15) + ' كل الشركات</a>' +
+    '<div class="card mt-2" style="' + (c.color ? '--brand:' + esc(c.color) + ';--brand-600:' + esc(c.color) : '') + '"><div class="row">' +
       (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover" />' : jobLogo(c, true)) +
       '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div>' +
-      (reviews.average ? '<div class="small mt-1">تقييم ' + reviews.average + '/5 من ' + reviews.count + ' مراجعة</div>' : '') + '</div>' +
-      '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
-        (data.following ? 'بتتابع الشركة' : 'متابعة الشركة') + '</button>' +
+      (reviews.average ? '<div class="small mt-1">تقييم ' + reviews.average + '/5 من ' + reviews.count + ' مراجعة</div>' : '<div class="small muted mt-1">لسه مفيش تقييمات</div>') + '</div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap">' +
+        '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
+          (data.following ? 'بتتابع الشركة' : 'متابعة الشركة') + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="shareCompany">نسخ لينك الشركة</button>' +
+      '</div>' +
     '</div>' +
+      '<div class="grid grid-4 mt-2" style="gap:10px">' +
+        '<div class="stat"><div class="label">وظايف متاحة</div><div class="value" style="font-size:1.15rem">' + data.jobs.length + '</div></div>' +
+        '<div class="stat"><div class="label">متوسط التقييم</div><div class="value" style="font-size:1.15rem">' + (reviews.average ? reviews.average + ' / 5' : '—') + '</div></div>' +
+        '<div class="stat"><div class="label">عدد المراجعات</div><div class="value" style="font-size:1.15rem">' + reviews.count + '</div></div>' +
+        '<div class="stat"><div class="label">متابعين</div><div class="value" style="font-size:1.15rem">' + (c.followers || 0) + '</div></div>' +
+      '</div>' +
       '<p class="mt-2">' + esc(about) + '</p>' +
       '<div class="row"><span class="chip chip-brand">' + data.jobs.length + ' وظيفة متاحة</span>' +
       (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
@@ -904,18 +918,59 @@ export async function companyPage(ctx) {
           return '<img src="' + esc(src) + '" alt="" style="width:150px;height:110px;object-fit:cover;border-radius:10px" />';
         }).join('') + '</div>' : '') +
     '</div>' +
-    '<div class="card mt-2"><div class="row-between"><h3 class="mb-0">تقييمات الموظفين السابقين</h3>' +
-      (state.user ? '<button class="btn btn-outline btn-sm" id="addReview">أضف تقييمك</button>' : '') + '</div>' +
-      (reviews.reviews.length ? reviews.reviews.map(function (r) {
-        return '<div style="padding:10px 0;border-top:1px solid var(--line)">' +
-          '<strong class="small">' + esc(r.author) + '</strong>' + (r.role ? ' · <span class="muted small">' + esc(r.role) + '</span>' : '') +
-          ' <span class="small">' + '★'.repeat(r.rating) + '</span>' +
-          '<div class="small muted">' + esc(r.text) + '</div></div>';
-      }).join('') : '<p class="muted small">مفيش تقييمات لسه — كن أول واحد يقيّم الشركة.</p>') +
+
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mt-0">تقييمات الموظفين السابقين</h3>' +
+        (reviews.count
+          ? '<div class="stack mt-1" style="gap:4px">' + [5, 4, 3, 2, 1].map(function (n) {
+              const v = dist[n] || 0;
+              const pct = Math.round((v / maxBar) * 100);
+              return '<div class="row" style="gap:8px;align-items:center"><span class="small" style="min-width:44px">' + n + ' ★</span>' +
+                '<div style="flex:1;height:8px;border-radius:99px;background:var(--surface-2)"><div style="width:' + pct + '%;height:8px;border-radius:99px;background:var(--brand)"></div></div>' +
+                '<span class="small muted" style="min-width:28px">' + v + '</span></div>';
+            }).join('') + '</div>'
+          : '') +
+        '<div class="row mt-2" style="gap:6px;flex-wrap:wrap">' +
+          [['newest', 'الأحدث'], ['highest', 'الأعلى تقييم'], ['lowest', 'الأقل تقييم']].map(function (o) {
+            return '<a class="chip chip-click ' + (sortParam === o[0] ? 'chip-brand' : '') + '" href="?rev=' + o[0] + '">' + o[1] + '</a>';
+          }).join('') +
+        '</div>' +
+        '<div class="divider"></div>' +
+        (reviews.reviews.length ? reviews.reviews.map(function (r) {
+          return '<div style="padding:10px 0;border-top:1px solid var(--line)">' +
+            '<strong class="small">' + esc(r.author) + '</strong>' + (r.role ? ' · <span class="muted small">' + esc(r.role) + '</span>' : '') +
+            (r.mine ? ' <span class="chip chip-brand">تقييمك</span>' : '') +
+            ' <span class="small">' + '★'.repeat(r.rating) + '</span>' +
+            '<div class="small muted">' + esc(r.text) + '</div></div>';
+        }).join('') : '<div class="empty">مفيش تقييمات لسه' +
+          (state.user ? '<div class="mt-1"><button class="btn btn-primary btn-sm" id="firstReview">كن أول واحد يقيّم</button></div>' : '<div class="small muted mt-1">سجّل دخولك عشان تقيّم.</div>') +
+          '</div>') +
+        '<div class="row mt-2">' + (state.user ? '<button class="btn btn-outline btn-sm" id="addReview">أضف تقييمك</button>' : '') + '</div>' +
+      '</div>' +
+
+      '<div class="stack">' +
+        '<div class="card"><h3 class="mt-0">بيانات سريعة</h3>' +
+          '<div class="row-between small"><span class="muted">المجال</span><strong>' + esc(industry || '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">حجم الشركة</span><strong>' + esc(c.size || '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">المدينة</span><strong>' + esc(c.city || '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">الموقع</span><strong>' + (c.website ? '<a href="' + esc(c.website) + '" target="_blank" rel="noopener">زيارة</a>' : '—') + '</strong></div>' +
+          (data.jobs.length ? '<a class="btn btn-outline btn-sm mt-2" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">شوف كل وظايف الشركة (' + data.jobs.length + ')</a>' : '') +
+        '</div>' +
+        ((data.similar || []).length
+          ? '<div class="card"><h3 class="mt-0">شركات قريبة</h3>' + data.similar.map(function (x) {
+              return '<a class="row-between" style="padding:8px 0;border-top:1px solid var(--line)" data-link href="/companies/' + esc(x.id) + '">' +
+                '<div><strong class="small">' + esc(x.name) + '</strong>' +
+                '<div class="muted small">' + x.why.map(esc).join(' · ') + (x.openJobs ? ' · ' + x.openJobs + ' وظيفة' : '') + '</div></div>' +
+                (x.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</a>';
+            }).join('') + '</div>'
+          : '') +
+      '</div>' +
     '</div>' +
-    '<h2 class="mt-3">الوظائف المتاحة</h2>' +
-    (data.jobs.length ? '<div class="stack">' + data.jobs.map(jobCard).join('') + '</div>'
-      : '<div class="empty">مفيش وظائف منشورة حالياً</div>');
+
+    '<div class="row-between mt-3"><h2 class="mb-0">الوظائف المتاحة</h2>' +
+      (data.jobs.length ? '<a class="btn btn-ghost btn-sm" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">شوف الكل</a>' : '') + '</div>' +
+    (data.jobs.length ? '<div class="stack mt-1">' + data.jobs.map(jobCard).join('') + '</div>'
+      : '<div class="empty mt-1">مفيش وظائف منشورة حالياً</div>');
 
   document.getElementById('followBtn').addEventListener('click', async function () {
     if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
@@ -926,8 +981,15 @@ export async function companyPage(ctx) {
     } catch (err) { toast(err.message, 'error'); }
   });
 
-  const addBtn = document.getElementById('addReview');
+  document.getElementById('shareCompany').addEventListener('click', async function () {
+    const url = location.origin + '/companies/' + c.id;
+    try { await navigator.clipboard.writeText(url); toast('اتنسخ لينك الشركة', 'success'); }
+    catch (e) { openModal({ title: 'لينك الشركة', body: '<input class="input" dir="ltr" value="' + esc(url) + '" readonly />' }); }
+  });
+
+  const addBtn = document.getElementById('addReview') || document.getElementById('firstReview');
   if (addBtn) addBtn.addEventListener('click', function () {
+    if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
     openModal({
       title: 'تقييم الشركة',
       body: '<div class="field"><label>تقييمك</label><select class="select" id="revRating">' +
