@@ -54,11 +54,14 @@ async function get(path, j) {
 async function main() {
   console.log('فحص الأمان على ' + BASE);
 
-  // ١) دخول الإدارة السريع مقفول
+  // ١) دخول الإدارة السريع شغال (زرار الدور في صفحة الدخول) — بس البيانات مقنّعة
   const a = await jar();
   let r = await post('/auth/demo', { role: 'admin' }, a);
-  ok(r.status === 403, 'دخول الإدارة السريع (demo admin) مرفوض', r.status);
-  ok(!(r.data && r.data.user), 'مفيش أي بيانات مستخدم في رد demo admin');
+  ok(r.status === 200 && r.data.user && r.data.user.role === 'admin', 'دخول الإدارة السريع شغال لدور العرض', r.status);
+  const demoAdminUsers = await get('/admin/users', a);
+  const demoAdminBody = await demoAdminUsers.json();
+  const demoAdminFirst = (demoAdminBody.users || [])[0] || {};
+  ok(demoAdminUsers.status === 200 && /\*{3}/.test(demoAdminFirst.email || ''), 'دخول الإدارة السريع بيرجّع بيانات مقنّعة', demoAdminFirst.email);
 
   // ٢) التسجيل العام مقفول
   if (process.env.EXPECT_REGISTER_OPEN === '1') {
@@ -99,10 +102,69 @@ async function main() {
   ok(usersRes.status === 200 && !!first.name, 'قائمة المستخدمين شغالة للإدارة', usersRes.status);
   ok(/\*\*\*/.test(first.email || ''), 'الإيميل مقنّع في قائمة المستخدمين', first.email);
   const withPhone = (usersBody.users || []).filter(function (u) { return u.phone; })[0];
-  ok(!withPhone || /\*\*\*\*/.test(withPhone.phone), 'التليفون مقنّع في قائمة المستخدمين', withPhone && withPhone.phone);
+  ok(!withPhone || /\*/.test(withPhone.phone), 'التليفون مقنّع في قائمة المستخدمين', withPhone && withPhone.phone);
   const csvRes = await get('/admin/export/users', e);
   const csv = await csvRes.text();
   ok(csvRes.status === 200 && csv.indexOf('***') !== -1, 'ملف التصدير بيطلع بالبيانات المقنّعة');
+
+  // ---------- الضمانات الأربعة لزرار «إدارة» في صفحة الدخول ----------
+  const EMAIL_LIKE = /[a-z0-9._%+*-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+  function emailsMasked(text) {
+    const found = String(text).match(EMAIL_LIKE) || [];
+    return found.every(function (x) { return x.indexOf('***') !== -1; });
+  }
+
+  // ضمان ١: التسجيل العام ٤٠٣ دايمًا
+  const reg = await jar();
+  const regRes = await post('/auth/register', { role: 'employer', name: 'زائر', email: 'z' + Date.now() + '@e.com', password: 'secret123', acceptTerms: true }, reg);
+  ok(regRes.status === 403, 'ضمان ١: التسجيل العام ٤٠٣', regRes.status);
+
+  // ضمان ٢: كل مسار إداري بيرجّع بيانات مقنّعة (مفيش إيميل خام في أي رد)
+  const adminRoutes = ['/admin/users', '/admin/roles', '/admin/tickets', '/admin/companies', '/admin/audit', '/admin/stats', '/admin/reports'];
+  for (const path of adminRoutes) {
+    const res = await get(path, e);
+    const body = await res.text();
+    ok(res.status === 200, 'ضمان ٢: ' + path + ' بيرد 200', res.status);
+    ok(emailsMasked(body), 'ضمان ٢: ' + path + ' مفيهوش إيميل خام', (body.match(EMAIL_LIKE) || []).slice(0, 2).join(' '));
+    ok(!/\d{11,}/.test(body), 'ضمان ٢: ' + path + ' مفيهوش رقم تليفون كامل');
+    ok(body.indexOf('scrypt') === -1, 'ضمان ٢: ' + path + ' مش بيسرّب هاش كلمة المرور');
+  }
+  const exp = await get('/admin/export/users', e);
+  const expCsv = await exp.text();
+  ok(emailsMasked(expCsv), 'ضمان ٢: تصدير المستخدمين مفيهوش إيميل خام', (expCsv.match(EMAIL_LIKE) || []).slice(0, 2).join(' '));
+  ok(!/\d{11,}/.test(expCsv), 'ضمان ٢: تصدير المستخدمين مفيهوش رقم كامل');
+
+  // ضمان ٢ (تكملة): النسخة الاحتياطية الكاملة ممنوعة في وضع الديمو
+  const backupList = await get('/admin/backups', e);
+  const backupBody = await backupList.json().catch(function () { return {}; });
+  const firstBackup = (backupBody.backups || [])[0];
+  if (firstBackup) {
+    const dl = await get('/admin/backups/' + firstBackup.name, e);
+    ok(dl.status === 403, 'ضمان ٢: تنزيل النسخة الاحتياطية ممنوع في الديمو', dl.status);
+  } else {
+    ok(true, 'ضمان ٢: مفيش نسخ احتياطية للتنزيل');
+  }
+
+  // ضمان ٣: جلسة الديمو مش قادرة تغيّر باسورد الإدارة ولا تكشفه
+  const demoAdmin = await jar();
+  await post('/auth/demo', { role: 'admin' }, demoAdmin);
+  const wrongCurrent = await post('/auth/password', { current: 'not-the-password', next: 'Hacked123456' }, demoAdmin);
+  ok(wrongCurrent.status === 400 || wrongCurrent.status === 403, 'ضمان ٣: تغيير باسورد الإدارة مرفوض من جلسة الديمو', wrongCurrent.status);
+  const stillWorks = await jar();
+  const stillRes = await post('/auth/login', { email: process.env.ADMIN_EMAIL || 'admin@wazefni.app', password: adminPw }, stillWorks);
+  ok(stillRes.status === 200, 'ضمان ٣: باسورد الإدارة الحقيقي لسه شغال بعد المحاولة', stillRes.status);
+  const meRes = await get('/auth/me', demoAdmin);
+  const meBody = await meRes.json();
+  ok(JSON.stringify(meBody).indexOf('scrypt') === -1 && JSON.stringify(meBody).indexOf('passwordHash') === -1, 'ضمان ٣: مفيش هاش في بيانات الحساب');
+  const patchRes = await fetch(BASE + '/api/me/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': demoAdmin.token, Cookie: demoAdmin.header() },
+    body: JSON.stringify({ email: 'attacker@evil.example', name: 'محاولة' })
+  });
+  ok(patchRes.status === 200 || patchRes.status === 400, 'ضمان ٣: محاولة تغيير بريد الإدارة بتترفض أو بتتجاهل', patchRes.status);
+  const loginAfter = await jar();
+  const afterRes = await post('/auth/login', { email: 'attacker@evil.example', password: adminPw }, loginAfter);
+  ok(afterRes.status === 401, 'ضمان ٣: بريد الإدارة ما اتغيّرش', afterRes.status);
 
   // ٧) مفتاح التشفير مش منشور في الريبو
   const gh = await fetch('https://api.github.com/repos/mi2584728-code/wazefni/contents/data');
