@@ -379,8 +379,9 @@ export async function auditPage() {
     });
     document.getElementById('auditBody').innerHTML = out ||
       '<tr><td colspan="5" class="muted">مفيش سجل يطابق الفلتر</td></tr>';
-    document.getElementById('auditCount').textContent = 'الظاهر ' + list.length + ' من ' +
-      arPhrase(all.length, 'سطر', 'سطرين', 'سطور') + ' في السجل';
+    const total = all.length;
+    const noun = total === 1 ? 'سطر واحد' : total === 2 ? 'سطرين' : total + ' ' + (total <= 10 ? 'سطور' : 'سطر');
+    document.getElementById('auditCount').textContent = 'الظاهر ' + list.length + ' من ' + noun + ' في السجل';
   }
 
   function entityLabel(entity) {
