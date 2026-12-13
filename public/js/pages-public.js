@@ -895,7 +895,7 @@ export async function companiesPage() {
         '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
         '<div class="row" style="flex-wrap:wrap"><span class="chip chip-brand">' + arPhrase(c.jobs || 0, 'وظيفة', 'وظيفتين', 'وظائف') + '</span>' +
         (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
-        (c.lastJobAt ? '<span class="chip">آخر وظيفة ' + esc(fmtRelative(c.lastJobAt)) + '</span>' : '') +
+        (c.lastJobAt ? '<span class="chip">آخر وظيفة نُشرت ' + esc(fmtRelative(c.lastJobAt)) + '</span>' : '') +
         '</div></a>';
     }).join('') : '<div class="empty">مفيش شركة تطابق البحث<div class="mt-1"><button class="btn btn-outline btn-sm" id="clearCompanySearch">امسح البحث</button></div></div>';
 

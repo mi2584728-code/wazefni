@@ -5,7 +5,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ROUTES = {
   seeker: ['/','/jobs','/companies','/about','/terms','/privacy','/salaries','/me/profile','/me/cv','/me/applications','/me/saved','/me/activity','/messages','/me/settings','/me/interviews','/me/offers','/me/referrals'],
   employer: ['/employer','/employer/jobs','/employer/jobs/new','/employer/applicants','/employer/compare','/employer/company','/employer/interviews','/employer/offers','/employer/settings','/employer/analytics','/employer/report','/employer/team'],
-  admin: ['/admin','/admin/users','/admin/jobs','/admin/manage','/admin/analytics']
+  admin: ['/admin','/admin/users','/admin/jobs','/admin/audit','/admin/manage','/admin/analytics']
 };
 (async () => {
   const b = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });

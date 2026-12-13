@@ -20,10 +20,17 @@ function guard() {
 }
 
 function adminNav(active) {
+  setTimeout(function () {
+    const on = document.querySelector('.pill-tabs a[data-active="1"]');
+    if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) {
+      on.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+  }, 30);
   return '<div class="pill-tabs mb-2">' +
-    [['/admin', 'نظرة عامة'], ['/admin/users', 'المستخدمون'], ['/admin/jobs', 'الإعلانات'], ['/admin/audit', 'سجل التغييرات']]
+    [['/admin', 'نظرة عامة'], ['/admin/users', 'المستخدمون'], ['/admin/jobs', 'الإعلانات'], ['/admin/audit', 'السجل']]
       .map(function (i) {
-        return '<a class="btn btn-sm ' + (active === i[0] ? 'btn-primary' : 'btn-ghost') + '" href="' + i[0] + '" data-link>' + i[1] + '</a>';
+        return '<a class="btn btn-sm ' + (active === i[0] ? 'btn-primary' : 'btn-ghost') + '"' +
+          (active === i[0] ? ' data-active="1"' : '') + ' href="' + i[0] + '" data-link>' + i[1] + '</a>';
       }).join('') +
     '</div>';
 }
@@ -126,7 +133,7 @@ export async function usersPage() {
       '<button class="btn btn-ghost btn-sm" id="usersCsv">تصدير CSV</button>' +
     '</div><div class="sum-note mt-1" id="usersCount"></div></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th>المستخدم</th><th>النوع</th><th>المدينة</th><th>طلبات/إعلانات</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead>' +
+      '<thead><tr><th>المستخدم</th><th>النوع</th><th>المدينة</th><th>طلبات/إعلانات</th><th>الحالة</th><th>آخر دخول</th><th>إجراءات</th></tr></thead>' +
       '<tbody id="usersBody"></tbody></table></div></div>';
 
   function rows(list) {
@@ -156,10 +163,11 @@ export async function usersPage() {
     document.getElementById('usersBody').innerHTML = rows(decorate(list));
     const seekers = list.filter(function (u) { return u.role === 'seeker'; }).length;
     const employers = list.filter(function (u) { return u.role === 'employer'; }).length;
+    const admins = list.filter(function (u) { return u.role === 'admin'; }).length;
     const blocked = list.filter(function (u) { return u.status === 'blocked'; }).length;
     const shown = decorate(list).length;
-    document.getElementById('usersCount').textContent = 'الظاهر ' + shown + ' من ' + arPhrase(list.length, 'مستخدم', 'مستخدمين', 'مستخدمين') +
-      ' · باحث ' + seekers + ' · صاحب عمل ' + employers + ' · موقوف ' + blocked;
+    document.getElementById('usersCount').textContent = 'الظاهر ' + shown + ' من ' + list.length +
+      ' · باحث ' + seekers + ' · صاحب عمل ' + employers + ' · إدارة ' + admins + ' · موقوف ' + blocked;
     bind();
   }
 
@@ -231,7 +239,7 @@ export async function adminJobsPage() {
         '<option value="draft">مسودة</option><option value="closed">مقفول</option></select>' +
     '</div><div class="sum-note mt-1" id="jobsCount"></div></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th>الإعلان</th><th>الشركة</th><th>الحالة</th><th>متقدمين</th><th>مشاهدات</th><th>تاريخ</th><th></th></tr></thead><tbody id="jobsBody">' +
+      '<thead><tr><th>الإعلان</th><th>الشركة</th><th>الحالة</th><th>متقدمين</th><th>مشاهدات</th><th>تاريخ</th><th>إجراءات</th></tr></thead><tbody id="jobsBody">' +
       '' + '</tbody></table></div></div>';
 
   function jobRow(j) {
@@ -317,6 +325,18 @@ const AUDIT_LABELS = {
 function auditLabel(action) {
   return AUDIT_LABELS[action] || 'إجراء إداري';
 }
+const VALUE_LABELS = {
+  active: 'نشط', blocked: 'موقوف', published: 'منشور', draft: 'مسودة', closed: 'مقفول',
+  open: 'مفتوح', pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض',
+  applied: 'متقدم', reviewing: 'قيد المراجعة', interview: 'مقابلة', offer: 'عرض', hired: 'تم التوظيف',
+  withdrawn: 'مسحوب', true: 'تم', false: 'لم يتم'
+};
+function auditExtra(v) {
+  if (v == null || v === '') return '—';
+  const key = String(v).trim().toLowerCase();
+  if (VALUE_LABELS[key]) return VALUE_LABELS[key];
+  return String(v);
+}
 
 export async function auditPage() {
   if (!guard()) return;
@@ -375,13 +395,11 @@ export async function auditPage() {
         '<td class="small">' + esc(a.actorName) + '</td>' +
         '<td><span class="chip">' + esc(auditLabel(a.action)) + '</span></td>' +
         '<td class="small muted">' + esc(entityLabel(a.entity) || '—') + '</td>' +
-        '<td class="small">' + esc(a.extra || '—') + '</td></tr>';
+        '<td class="small">' + esc(auditExtra(a.extra)) + '</td></tr>';
     });
     document.getElementById('auditBody').innerHTML = out ||
       '<tr><td colspan="5" class="muted">مفيش سجل يطابق الفلتر</td></tr>';
-    const total = all.length;
-    const noun = total === 1 ? 'سطر واحد' : total === 2 ? 'سطرين' : total + ' ' + (total <= 10 ? 'سطور' : 'سطر');
-    document.getElementById('auditCount').textContent = 'الظاهر ' + list.length + ' من ' + noun + ' في السجل';
+    document.getElementById('auditCount').textContent = 'الظاهر ' + list.length + ' من ' + all.length + ' في السجل';
   }
 
   function entityLabel(entity) {
@@ -399,7 +417,7 @@ export async function auditPage() {
   document.getElementById('auditCsv').addEventListener('click', function () {
     const list = filtered();
     const rowsCsv = [['الوقت', 'المستخدم', 'الإجراء', 'الكيان', 'تفاصيل']].concat(list.map(function (a) {
-      return [fmtDateTime(a.ts), a.actorName, auditLabel(a.action), entityLabel(a.entity), a.extra || ''];
+      return [fmtDateTime(a.ts), a.actorName, auditLabel(a.action), entityLabel(a.entity), auditExtra(a.extra)];
     }));
     const body = rowsCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });

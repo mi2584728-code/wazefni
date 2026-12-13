@@ -647,10 +647,22 @@ body[data-motion="reduced"] *::after {
   .pill-tabs button { flex: 1 1 auto; }
 }
 
-/* تابات الإدارة على الموبايل: تلف بدل السكرول الأفقي اللي بيطلّع عناصر برّه الشاشة */
+/* تابات الإدارة على الموبايل: سطر واحد يتمرر أفقيًا بدل ما يلف ويقسّم التاب النشط لوحده */
 @media (max-width: 720px) {
-  #main .tabs, #main .pill-tabs { flex-wrap: wrap; overflow-x: visible; max-width: 100%; box-sizing: border-box; }
-  #main .pill-tabs a, #main .pill-tabs button { flex: 0 1 auto; }
+  #main .pill-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 14px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #main .pill-tabs::-webkit-scrollbar { display: none; }
+  #main .pill-tabs a, #main .pill-tabs button { flex: 0 0 auto; white-space: nowrap; }
+  #main .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #main .tabs::-webkit-scrollbar { display: none; }
 }
 
 /* سجل التغييرات: صف عنوان اليوم */
@@ -661,4 +673,10 @@ body[data-motion="reduced"] *::after {
   color: var(--muted);
   padding-top: 8px;
   padding-bottom: 8px;
+}
+
+/* تابات الإدارة على الموبايل: خط ومسافات أصغر عشان الأربعة يقعدوا في سطر واحد جوه 390 */
+@media (max-width: 420px) {
+  #main .pill-tabs { padding: 3px; gap: 2px; }
+  #main .pill-tabs a, #main .pill-tabs button { padding: 6px 8px; font-size: .78rem; }
 }
