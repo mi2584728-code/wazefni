@@ -153,7 +153,7 @@ const SPA_ROUTES = [
   /^\/me\/(profile|cv|applications|saved|activity|settings|interviews|offers|referrals)$/,
   /^\/messages$/, /^\/messages\/[\w-]+$/,
   /^\/employer$/, /^\/employer\/jobs$/, /^\/employer\/jobs\/new$/, /^\/employer\/jobs\/[\w-]+\/edit$/,
-  /^\/employer\/jobs\/[\w-]+\/applicants$/, /^\/employer\/(applicants|company|report|team)$/,
+  /^\/employer\/jobs\/[\w-]+\/applicants$/, /^\/employer\/(applicants|company|report|team|interviews|offers|settings|analytics)$/,
   /^\/admin$/, /^\/admin\/(users|jobs|audit|manage)$/
 ];
 

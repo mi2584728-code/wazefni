@@ -108,10 +108,14 @@ function mobileMenuItems(u) {
       { href: '/employer', label: 'لوحة التحكم' },
       { href: '/employer/jobs', label: 'وظائفي' },
       { href: '/employer/applicants', label: 'المتقدمون' },
+      { href: '/employer/interviews', label: 'المقابلات' },
       { href: '/messages', label: 'الرسائل' },
+      { href: '/employer/offers', label: 'عروض العمل' },
+      { href: '/employer/analytics', label: 'تحليلات التوظيف' },
       { href: '/employer/company', label: 'صفحة الشركة' },
       { href: '/employer/team', label: 'فريق التوظيف' },
       { href: '/employer/report', label: 'تقرير التوظيف' },
+      { href: '/employer/settings', label: 'الإعدادات' },
       { href: '/jobs', label: 'الوظائف' }
     ];
   }
@@ -261,6 +265,10 @@ route('/employer/jobs/:id/edit', emp.jobEditorPage);
 route('/employer/jobs/:id/applicants', emp.applicantsPage);
 route('/employer/applicants', emp.applicantsPage);
 route('/employer/company', emp.companyPage);
+route('/employer/interviews', emp.interviewsPage);
+route('/employer/offers', emp.offersPage);
+route('/employer/settings', emp.settingsPage);
+route('/employer/analytics', emp.analyticsPage);
 route('/employer/report', emp.reportPage);
 route('/employer/team', emp.teamPage);
 route('/admin', adm.adminPage);
