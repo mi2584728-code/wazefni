@@ -1202,49 +1202,139 @@ export async function offersPage() {
   if (!guard()) return;
   const data = await api('/offers');
   const list = data.offers || [];
-  const chips = { pending: 'chip-info', accepted: 'chip-brand', declined: 'chip-danger', expired: 'chip' };
-  const labels = { pending: 'مستني رد', accepted: 'مقبول', declined: 'مرفوض', expired: 'منتهي' };
+  const chips = { sent: 'chip-info', pending: 'chip-info', accepted: 'chip-brand', declined: 'chip-danger', cancelled: 'chip-danger', expired: 'chip' };
+  const labels = { sent: 'مستني رد', pending: 'مستني رد', accepted: 'مقبول', declined: 'مرفوض', cancelled: 'اتلغى', expired: 'منتهي' };
+  let filter = 'all';
+  let q = '';
+  let sort = 'new';
+
+  const pendingCount = list.filter(function (o) { return o.status === 'sent' || o.status === 'pending'; }).length;
+  const acceptedCount = list.filter(function (o) { return o.status === 'accepted'; }).length;
+  const declinedCount = list.filter(function (o) { return o.status === 'declined'; }).length;
+  const cancelledCount = list.filter(function (o) { return o.status === 'cancelled'; }).length;
+
+  function daysLeft(when) {
+    if (!when) return null;
+    const ms = new Date(when).getTime() - Date.now();
+    return ms <= 0 ? 0 : Math.ceil(ms / 86400000);
+  }
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">عروض العمل</h1>' +
       '<p class="muted mb-0">كل عرض بعتّه، وحالته لحظة بلحظة.</p></div>' +
       '<a class="btn btn-outline btn-sm" href="/employer/applicants" data-link>المتقدمون</a></div>' +
     '<div class="grid grid-3 mb-2" style="gap:10px">' +
-      '<div class="stat"><div class="label">مستنية رد</div><div class="value">' + list.filter(function (o) { return o.status === 'pending'; }).length + '</div></div>' +
-      '<div class="stat"><div class="label">مقبولة</div><div class="value">' + list.filter(function (o) { return o.status === 'accepted'; }).length + '</div></div>' +
-      '<div class="stat"><div class="label">مرفوضة</div><div class="value">' + list.filter(function (o) { return o.status === 'declined'; }).length + '</div></div>' +
+      '<div class="stat"><div class="label">مستنية رد</div><div class="value">' + pendingCount + '</div></div>' +
+      '<div class="stat"><div class="label">مقبولة</div><div class="value">' + acceptedCount + '</div></div>' +
+      '<div class="stat"><div class="label">مرفوضة</div><div class="value">' + declinedCount + '</div></div>' +
+      '<div class="stat"><div class="label">ملغية</div><div class="value">' + cancelledCount + '</div></div>' +
     '</div>' +
+    '<div class="card mb-2"><div class="row">' +
+      '<select class="select" id="offerFilter" style="max-width:190px">' +
+        '<option value="all">كل الحالات</option>' +
+        '<option value="sent">مستني رد</option>' +
+        '<option value="accepted">مقبول</option>' +
+        '<option value="declined">مرفوض</option>' +
+        '<option value="cancelled">ملغي</option>' +
+      '</select>' +
+      '<input class="input" id="offerSearch" placeholder="ابحث باسم المتقدم" style="max-width:230px" />' +
+      '<select class="select" id="offerSort" style="max-width:190px">' +
+        '<option value="new">الأحدث أولاً</option><option value="old">الأقدم أولاً</option>' +
+        '<option value="salary">الأعلى راتباً</option>' +
+      '</select>' +
+      '<button class="btn btn-ghost btn-sm" id="offerReset">مسح الفلاتر</button>' +
+    '</div></div>' +
     '<div class="card"><div class="table-wrap"><table class="table"><thead><tr>' +
-      '<th>المتقدم</th><th>الوظيفة</th><th>الراتب</th><th>الحالة</th><th>تاريخ العرض</th><th></th>' +
-    '</tr></thead><tbody>' +
-      (list.length ? list.map(function (o) {
-        return '<tr><td><strong>' + esc(o.seekerName || o.name || 'متقدم') + '</strong></td>' +
-          '<td class="small">' + esc((o.job && o.job.title) || '') + '</td>' +
-          '<td class="small">' + (o.salary ? esc(fmtSalary(o.salary, o.currency)) : '—') + '</td>' +
-          '<td><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
-          '<td class="small muted">' + esc(fmtDate(o.createdAt)) + '</td>' +
-          '<td><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">تفاصيل</button></td></tr>';
-      }).join('') : '<tr><td colspan="6" class="muted">مفيش عروض عمل لسه — تقدر تعمل عرض من صفحة المتقدمين.</td></tr>') +
-    '</tbody></table></div></div>';
+      '<th>المتقدم</th><th>الوظيفة</th><th>الراتب</th><th>الحالة</th><th>تاريخ العرض</th><th>الرد</th><th></th>' +
+    '</tr></thead><tbody id="offerRows"></tbody></table></div></div>';
 
-  document.querySelectorAll('[data-offer]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      try {
-        const res = await api('/offers/' + b.getAttribute('data-offer'));
-        const o = res.offer || {};
-        openModal({
-          title: 'تفاصيل العرض',
-          body: '<div class="grid grid-2" style="gap:10px">' +
-              '<div class="stat"><div class="label">الراتب</div><div class="value" style="font-size:1rem">' + (o.salary ? esc(fmtSalary(o.salary, o.currency)) : '—') + '</div></div>' +
-              '<div class="stat"><div class="label">الحالة</div><div class="value" style="font-size:1rem">' + (labels[o.status] || o.status || '—') + '</div></div>' +
-            '</div>' +
-            (o.message ? '<p class="small mt-2">' + esc(o.message) + '</p>' : '') +
-            (o.startDate ? '<p class="small muted">تاريخ البدء: ' + esc(fmtDate(o.startDate)) + '</p>' : ''),
-          footer: '<button class="btn btn-ghost" data-close>إغلاق</button>'
-        });
-      } catch (err) { toast(err.message, 'error'); }
+  function render() {
+    let rows = list.slice();
+    if (filter !== 'all') rows = rows.filter(function (o) {
+      return filter === 'sent' ? (o.status === 'sent' || o.status === 'pending') : o.status === filter;
     });
+    if (q) {
+      const term = q.toLowerCase();
+      rows = rows.filter(function (o) {
+        return String(o.seekerName || '').toLowerCase().indexOf(term) !== -1 ||
+          String((o.job && o.job.title) || '').toLowerCase().indexOf(term) !== -1;
+      });
+    }
+    if (sort === 'new') rows.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    if (sort === 'old') rows.sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+    if (sort === 'salary') rows.sort(function (a, b) { return (Number(b.salary) || 0) - (Number(a.salary) || 0); });
+
+    const body = document.getElementById('offerRows');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="7" class="muted">' +
+        (list.length ? 'مفيش عروض مطابقة للفلاتر دي.' : 'مفيش عروض عمل لسه — تقدر تعمل عرض من صفحة المتقدمين.') + '</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(function (o) {
+      const left = daysLeft(o.expiresAt);
+      const isOpen = o.status === 'sent' || o.status === 'pending';
+      const expiry = isOpen && left !== null
+        ? (left === 0 ? '<span class="chip chip-danger">انتهى</span>' : '<span class="small muted">باقي ' + left + ' يوم</span>')
+        : (o.respondedAt ? '<span class="small muted">' + esc(fmtRelative(o.respondedAt)) + '</span>' : '<span class="small muted">—</span>');
+      return '<tr><td><strong>' + esc(o.seekerName || 'متقدم') + '</strong></td>' +
+        '<td class="small">' + esc((o.job && o.job.title) || '') + '</td>' +
+        '<td class="small">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</td>' +
+        '<td><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
+        '<td class="small muted">' + esc(fmtDate(o.createdAt)) + '</td>' +
+        '<td>' + expiry + '</td>' +
+        '<td class="nowrap"><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">تفاصيل</button>' +
+          (isOpen ? ' <button class="btn btn-ghost btn-sm" data-cancel-offer="' + esc(o.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
+        '</td></tr>';
+    }).join('');
+    bind();
+  }
+
+  function bind() {
+    main().querySelectorAll('[data-offer]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        try {
+          const res = await api('/offers/' + b.getAttribute('data-offer'));
+          const o = res.offer || {};
+          openModal({
+            title: 'تفاصيل العرض',
+            body: '<div class="grid grid-2" style="gap:10px">' +
+                '<div class="stat"><div class="label">الراتب</div><div class="value" style="font-size:1rem">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</div></div>' +
+                '<div class="stat"><div class="label">الحالة</div><div class="value" style="font-size:1rem">' + (labels[o.status] || o.status || '—') + '</div></div>' +
+              '</div>' +
+              (o.message ? '<p class="small mt-2">' + esc(o.message) + '</p>' : '') +
+              (o.startDate ? '<p class="small muted">تاريخ البدء: ' + esc(fmtDate(o.startDate)) + '</p>' : '') +
+              (o.expiresAt ? '<p class="small muted">العرض صالح لحد: ' + esc(fmtDate(o.expiresAt)) + '</p>' : ''),
+            footer: '<button class="btn btn-ghost" data-close>إغلاق</button>'
+          });
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    });
+    main().querySelectorAll('[data-cancel-offer]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        const ok = await confirmDialog('إلغاء العرض', 'العرض هيتلغي والمتقدم هيوصله إشعار. تكمل؟', 'إلغاء العرض');
+        if (!ok) return;
+        try {
+          await api('/offers/' + b.getAttribute('data-cancel-offer') + '/cancel', { method: 'POST', body: {} });
+          toast('اتلغى العرض');
+          offersPage();
+        } catch (err) { toast(err.message || 'مش عارف ألغي العرض'); }
+      });
+    });
+  }
+
+  document.getElementById('offerFilter').addEventListener('change', function (e) { filter = e.target.value; render(); });
+  document.getElementById('offerSort').addEventListener('change', function (e) { sort = e.target.value; render(); });
+  document.getElementById('offerSearch').addEventListener('input', function (e) { q = e.target.value.trim(); render(); });
+  document.getElementById('offerReset').addEventListener('click', function () {
+    filter = 'all'; q = ''; sort = 'new';
+    document.getElementById('offerFilter').value = 'all';
+    document.getElementById('offerSort').value = 'new';
+    document.getElementById('offerSearch').value = '';
+    render();
+    toast('اتمسحت الفلاتر');
   });
+
+  render();
 }
 
 // ============================================================
