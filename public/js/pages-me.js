@@ -1741,8 +1741,19 @@ export async function interviewsPage() {
   });
   const past = data.interviews.filter(function (i) { return upcoming.indexOf(i) === -1; });
 
+  function countdown(iso) {
+    const diff = new Date(iso).getTime() - Date.now();
+    if (diff <= 0) return '';
+    const mins = Math.round(diff / 60000);
+    if (mins < 60) return 'بعد ' + mins + ' دقيقة';
+    const hours = Math.round(diff / 3600000);
+    if (hours < 24) return 'فاضل ' + hours + ' ساعة';
+    const days = Math.round(hours / 24);
+    return days === 1 ? 'بكرة' : 'فاضل ' + days + ' أيام';
+  }
   function card(i) {
     const when = new Date(i.when);
+    const left = countdown(i.when);
     return '<div class="card">' +
       '<div class="row-between">' +
         '<div class="row"><div class="chip chip-brand" style="min-width:64px;text-align:center">' +
@@ -1765,7 +1776,12 @@ export async function interviewsPage() {
         (i.status === 'declined' ? '<span class="chip chip-danger">اعتذرت</span>' : '') +
         (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">إعادة جدولة</button>' +
           '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
+        '<button class="btn btn-ghost btn-sm" data-copyiv="' + esc(i.id) + '">انسخ التفاصيل</button>' +
+        ((i.status === 'scheduled' || i.status === 'confirmed') && !i.changeRequested
+          ? '<button class="btn btn-outline btn-sm" data-change="' + esc(i.id) + '">طلب تغيير الميعاد</button>' : '') +
       '</div>' +
+      (left && (i.status === 'scheduled' || i.status === 'confirmed') ? '<div class="small muted mt-1">' + esc(left) + ' على المقابلة</div>' : '') +
+      (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">طلبت تغيير الميعاد — مستني رد صاحب العمل</div>' : '') +
     '</div>';
   }
 
@@ -1774,15 +1790,98 @@ export async function interviewsPage() {
       '<p class="muted mb-0">' + upcoming.length + ' مقابلة جاية — كل مواعيدك في مكان واحد.</p></div>' +
       '<div class="row"><a class="btn btn-outline btn-sm" href="/api/me/interviews/ical">تصدير iCal</a>' +
       '<button class="btn btn-ghost btn-sm" id="remindBtn">شغّل التذكيرات</button></div></div>' +
-    (upcoming.length ? '<div class="stack">' + upcoming.map(card).join('') + '</div>'
-      : '<div class="empty"><div class="icon">📅</div><h3>مفيش مقابلات مجدولة</h3><p>لما صاحب العمل يحدد مقابلة هتظهر هنا مع التذكير.</p></div>') +
-    (past.length ? '<h2 class="mt-3">مقابلات سابقة</h2><div class="stack">' + past.map(card).join('') + '</div>' : '');
+    (function () {
+      const soon = upcoming.filter(function (i) { return new Date(i.when).getTime() - now < 24 * 3600000; })[0];
+      if (!soon) return '';
+      const when = new Date(soon.when);
+      const sameDay = when.toDateString() === new Date().toDateString();
+      return '<div class="card mb-2" style="background:var(--brand-100)"><strong>' +
+        (sameDay ? 'عندك مقابلة النهاردة' : 'عندك مقابلة بكرة') + '</strong>' +
+        '<div class="small">' + esc(soon.job ? soon.job.title : '') + ' · ' +
+        when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(soon.with ? soon.with.name : '') + '</div></div>';
+    })() +
+    '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="ivFilters">' +
+      '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">الجاية (' + upcoming.length + ')</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="past">السابقة (' + past.filter(function (i) { return i.status !== 'cancelled'; }).length + ')</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="cancelled">ملغية واعتذارات (' + past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length + ')</button>' +
+    '</div>' +
+    '<div id="ivUpcoming">' + (upcoming.length ? '<div class="stack">' + upcoming.map(card).join('') + '</div>'
+      : '<div class="empty"><div class="icon">📅</div><h3>مفيش مقابلات مجدولة</h3><p>لما صاحب العمل يحدد مقابلة هتظهر هنا مع التذكير.</p></div>') + '</div>' +
+    (past.length ? '<div id="ivPast"><h2 class="mt-3">مقابلات سابقة</h2><div class="stack">' +
+      past.map(function (i) { return card(i).replace('<div class="card">', '<div class="card" data-ivcard="' + esc(i.status) + '">'); }).join('') +
+      '</div></div>' : '<div id="ivPast"></div>');
 
   document.getElementById('remindBtn').addEventListener('click', async function () {
     try {
       const res = await api('/me/run-interview-reminders', { method: 'POST' });
       toast(res.created ? 'اتعمل ' + res.created + ' تذكير' : 'مفيش تذكيرات جديدة دلوقتي', 'success');
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  // فلتر المقابلات
+  const ivAll = data.interviews || [];
+  document.querySelectorAll('[data-ivfilter]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const f = b.getAttribute('data-ivfilter');
+      document.querySelectorAll('[data-ivfilter]').forEach(function (x) { x.classList.remove('chip-brand'); });
+      b.classList.add('chip-brand');
+      const up = document.getElementById('ivUpcoming');
+      const past = document.getElementById('ivPast');
+      if (up) up.classList.toggle('hidden', f !== 'upcoming');
+      if (past) past.classList.toggle('hidden', f === 'upcoming');
+      if (past) {
+        past.querySelectorAll('[data-ivcard]').forEach(function (c) {
+          const st = c.getAttribute('data-ivcard');
+          const show = f === 'cancelled' ? (st === 'cancelled' || st === 'declined') : (st !== 'cancelled' && st !== 'declined');
+          c.classList.toggle('hidden', !show);
+        });
+      }
+    });
+  });
+
+  // نسخ تفاصيل المقابلة كنص جاهز
+  main().querySelectorAll('[data-copyiv]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const iv = ivAll.filter(function (x) { return x.id === b.getAttribute('data-copyiv'); })[0];
+      if (!iv) return;
+      const when = new Date(iv.when);
+      const text = 'مقابلة: ' + (iv.job ? iv.job.title : '') + '\n' +
+        'الميعاد: ' + when.toLocaleString('ar-EG') + '\n' +
+        'المدة: ' + (iv.durationMin || 30) + ' دقيقة\n' +
+        'النوع: ' + (iv.mode === 'online' ? 'أونلاين' : 'من المكتب') + '\n' +
+        (iv.mode === 'online' ? 'اللينك: ' + (iv.link || '') : 'المكان: ' + (iv.location || '')) + '\n' +
+        'مع: ' + (iv.with ? iv.with.name : '');
+      try { await navigator.clipboard.writeText(text); toast('اتنسخت تفاصيل المقابلة', 'success'); }
+      catch (e) { openModal({ title: 'تفاصيل المقابلة', body: '<textarea class="textarea" rows="6" readonly>' + esc(text) + '</textarea>' }); }
+    });
+  });
+
+  // طلب تغيير الميعاد
+  main().querySelectorAll('[data-change]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = b.getAttribute('data-change');
+      openModal({
+        title: 'طلب تغيير ميعاد المقابلة',
+        body: '<div class="field"><label>سبب التغيير *</label>' +
+            '<textarea class="textarea" id="chReason" rows="3" placeholder="مثال: عندي ارتباط شغل في نفس الوقت"></textarea></div>' +
+            '<div class="field"><label>ميعاد تفضّله (اختياري)</label>' +
+            '<input class="input" id="chPreferred" placeholder="مثال: أي يوم بعد الضهر، أو الخميس الصبح" /></div>' +
+            '<p class="small muted">الطلب بيوصل لصاحب العمل ومش بيتلغى الميعاد لحد ما يوافق.</p>',
+        footer: '<button class="btn btn-primary" id="sendChange">إرسال الطلب</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        onMount: function (root, close) {
+          root.querySelector('#sendChange').addEventListener('click', async function () {
+            const reason = root.querySelector('#chReason').value.trim();
+            if (reason.length < 5) return toast('اكتب سبب التغيير', 'error');
+            try {
+              await api('/interviews/' + id + '/request-change', { method: 'POST', body: { reason: reason, preferred: root.querySelector('#chPreferred').value.trim() } });
+              close();
+              toast('اتبعت الطلب لصاحب العمل', 'success');
+              interviewsPage();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
   });
 
   main().querySelectorAll('[data-confirm]').forEach(function (b) {

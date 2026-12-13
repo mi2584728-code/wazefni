@@ -1102,7 +1102,7 @@ export async function interviewsPage() {
     const statusChip = i.status === 'cancelled'
       ? '<span class="chip chip-danger">ملغية</span>'
       : (when.getTime() >= now ? '<span class="chip chip-brand">قادمة</span>' : '<span class="chip">خلصت</span>');
-    return '<div class="card" style="padding:14px">' +
+    return '<div class="card" style="padding:14px" data-ivjob="' + esc((i.job && i.job.id) || '') + '" data-ivname="' + esc((i.with && i.with.name) || '') + '">' +
       '<div class="row-between mb-1"><strong>' + esc((i.with && i.with.name) || 'متقدم') + '</strong>' + statusChip + '</div>' +
       '<div class="small muted mb-1">' + esc((i.job && i.job.title) || '') + '</div>' +
       '<div class="small">' + icon('clock', 14) + ' ' + esc(fmtDateTime(i.when)) + ' · ' + esc(LABELS.mode[i.mode] || i.mode || 'من المكتب') + '</div>' +
@@ -1111,18 +1111,33 @@ export async function interviewsPage() {
       '<div class="row mt-2" style="flex-wrap:wrap;gap:8px">' +
         '<button class="btn btn-outline btn-sm" data-reschedule="' + esc(i.id) + '">إعادة جدولة</button>' +
         '<button class="btn btn-outline btn-sm" data-feedback="' + esc(i.id) + '">تقييم</button>' +
+        '<button class="btn btn-ghost btn-sm" data-copyiv="' + esc(i.id) + '">انسخ التفاصيل</button>' +
         (i.status !== 'cancelled' && when.getTime() >= now ? '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
-      '</div></div>';
+      '</div>' +
+      (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">طلب تغيير الميعاد: ' + esc(i.changeRequested.reason) + '</div>' : '') +
+      '</div>';
   }
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">المقابلات</h1>' +
       '<p class="muted mb-0">كل مقابلات فريقك مع المتقدمين، وإعادة الجدولة والتقييم من نفس المكان.</p></div>' +
-      '<a class="btn btn-outline btn-sm" href="/employer/applicants" data-link>المتقدمون</a></div>' +
-    '<div class="grid grid-3 mb-2" style="gap:10px">' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/employer/interviews.csv">تصدير CSV</a>' +
+      '<a class="btn btn-ghost btn-sm" href="/employer/applicants" data-link>المتقدمون</a></div></div>' +
+    '<div class="grid grid-4 mb-2" style="gap:10px">' +
       '<div class="stat"><div class="label">قادمة</div><div class="value">' + upcoming.length + '</div></div>' +
-      '<div class="stat"><div class="label">خلصت</div><div class="value">' + past.filter(function (i) { return i.status !== 'cancelled'; }).length + '</div></div>' +
+      '<div class="stat"><div class="label">النهاردة</div><div class="value">' + all.filter(function (i) { return new Date(i.when).toDateString() === new Date().toDateString() && i.status !== 'cancelled'; }).length + '</div></div>' +
+      '<div class="stat"><div class="label">الأسبوع ده</div><div class="value">' + all.filter(function (i) { const t = new Date(i.when).getTime(); return t >= now && t < now + 7 * 86400000 && i.status !== 'cancelled'; }).length + '</div></div>' +
       '<div class="stat"><div class="label">ملغية</div><div class="value">' + all.filter(function (i) { return i.status === 'cancelled'; }).length + '</div></div>' +
+    '</div>' +
+    '<div class="row mb-2" style="gap:8px;flex-wrap:wrap">' +
+      '<input class="input" id="ivSearch" placeholder="ابحث باسم المتقدم..." style="max-width:260px" autocomplete="off" />' +
+      '<select class="select" id="ivJob" style="max-width:260px"><option value="">كل الوظائف</option>' +
+        Array.from(new Set(all.map(function (i) { return i.job ? i.job.id + '|' + i.job.title : ''; }).filter(Boolean))).map(function (v) {
+          const parts = v.split('|');
+          return '<option value="' + esc(parts[0]) + '">' + esc(parts[1]) + '</option>';
+        }).join('') +
+      '</select>' +
+      '<span class="small muted" id="ivCount"></span>' +
     '</div>' +
     '<div class="card"><h3 class="mb-1">قادمة</h3>' +
       (upcoming.length ? '<div class="grid grid-2" style="gap:10px">' + upcoming.map(card).join('') + '</div>'
@@ -1132,6 +1147,37 @@ export async function interviewsPage() {
       (past.length ? '<div class="grid grid-2" style="gap:10px">' + past.map(card).join('') + '</div>'
         : '<p class="muted small mb-0">مفيش مقابلات سابقة.</p>') +
     '</div>';
+
+  // فلتر بالاسم والوظيفة
+  function filterIv() {
+    const q = (document.getElementById('ivSearch').value || '').trim();
+    const job = document.getElementById('ivJob').value;
+    let shown = 0;
+    document.querySelectorAll('[data-ivjob]').forEach(function (c) {
+      const okName = !q || (c.getAttribute('data-ivname') || '').indexOf(q) !== -1;
+      const okJob = !job || c.getAttribute('data-ivjob') === job;
+      c.classList.toggle('hidden', !(okName && okJob));
+      if (okName && okJob) shown++;
+    });
+    document.getElementById('ivCount').textContent = shown + ' مقابلة ظاهرة';
+  }
+  document.getElementById('ivSearch').addEventListener('input', filterIv);
+  document.getElementById('ivJob').addEventListener('change', filterIv);
+
+  // نسخ تفاصيل المقابلة
+  document.querySelectorAll('[data-copyiv]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const iv = all.filter(function (x) { return x.id === b.getAttribute('data-copyiv'); })[0];
+      if (!iv) return;
+      const text = 'مقابلة مع ' + ((iv.with && iv.with.name) || '') + '\n' +
+        'الوظيفة: ' + ((iv.job && iv.job.title) || '') + '\n' +
+        'الميعاد: ' + fmtDateTime(iv.when) + '\n' +
+        'المدة: ' + (iv.durationMin || 30) + ' دقيقة\n' +
+        (iv.mode === 'online' ? 'اللينك: ' + (iv.link || '') : 'المكان: ' + (iv.location || ''));
+      try { await navigator.clipboard.writeText(text); toast('اتنسخت تفاصيل المقابلة', 'success'); }
+      catch (e) { toast('مش عارف أنسخ — علّم النص بإيدك', 'error'); }
+    });
+  });
 
   function reload() { interviewsPage(); }
 
