@@ -153,7 +153,15 @@ function renderMobileMenu() {
     items.map(function (i) {
       return '<a href="' + i.href + '" data-link>' + i.label + '</a>';
     }).join('') +
+    // الإشعارات والوضع الليلي واللغة انتقلوا هنا على الموبايل بدل ما يزنقوا الهيدر
+    '<div class="mm-actions">' +
+      '<button type="button" class="mm-action" id="mmNotif"><span>الإشعارات</span>' +
+        '<span class="badge-dot" id="mmNotifDot" hidden></span></button>' +
+      '<button type="button" class="mm-action" id="mmTheme"><span>الوضع الليلي</span></button>' +
+      '<button type="button" class="mm-action" id="mmLang"><span>' + (isEnglish() ? 'العربية' : 'English') + '</span></button>' +
+    '</div>' +
     (u ? '<button type="button" class="mm-logout" id="mobileLogout">تسجيل الخروج</button>' : '');
+  wireMobileMenuActions();
   const out = document.getElementById('mobileLogout');
   if (out) out.addEventListener('click', async function () {
     menu.hidden = true;
@@ -166,6 +174,30 @@ function renderMobileMenu() {
     renderMobileMenu();
     toast('تم تسجيل الخروج');
     navigate('/');
+  });
+}
+
+function wireMobileMenuActions() {
+  const mmNotif = document.getElementById('mmNotif');
+  if (mmNotif) mmNotif.addEventListener('click', function (ev) {
+    // من غير stopPropagation الحدث بيكمل للـdocument فيقفل اللوحة فوراً
+    if (ev) ev.stopPropagation();
+    const m = document.getElementById('mobileMenu');
+    if (m) { m.hidden = true; m.style.display = 'none'; }
+    const btn = document.getElementById('notifBtn');
+    if (btn) btn.click();
+  });
+  const mmTheme = document.getElementById('mmTheme');
+  if (mmTheme) mmTheme.addEventListener('click', function () {
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.click();
+  });
+  const mmLang = document.getElementById('mmLang');
+  if (mmLang) mmLang.addEventListener('click', function () {
+    const btn = document.getElementById('langBtn');
+    if (btn) btn.click();
+    const lbl = mmLang.querySelector('span');
+    if (lbl) lbl.textContent = isEnglish() ? 'العربية' : 'English';
   });
 }
 
@@ -202,6 +234,8 @@ async function refreshNotifications() {
     const data = await api('/notifications');
     state.unread = data.unread;
     document.getElementById('notifDot').hidden = data.unread === 0;
+    const mmDot = document.getElementById('mmNotifDot');
+    if (mmDot) mmDot.hidden = data.unread === 0;
     const panel = document.getElementById('notifPanel');
     panel.innerHTML =
       '<div class="notif-head"><strong>الإشعارات</strong>' +
@@ -319,6 +353,7 @@ async function boot() {
     p.hidden = !p.hidden;
     if (!p.hidden) refreshNotifications();
   });
+
   document.addEventListener('click', function (e) {
     const p = document.getElementById('notifPanel');
     if (p && !e.target.closest('.notif-wrap')) p.hidden = true;

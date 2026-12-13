@@ -614,3 +614,21 @@ body[data-motion="reduced"] *::after {
   .sum-line { font-size: 1.08rem; }
   .sum-note { font-size: 1rem; }
 }
+
+/* ---------- هيدر الموبايل: اللوجو والحساب بس، والباقي جوه المنيو ---------- */
+.mm-actions { display: none; flex-direction: column; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+.mm-action {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 10px 6px;
+  border: 0; background: none; color: var(--ink);
+  font: inherit; font-weight: 600; text-align: right; cursor: pointer;
+}
+.mm-action:hover { background: var(--surface-2); border-radius: 8px; }
+.mm-action { position: relative; }
+.mm-action .badge-dot { position: static; margin-inline-start: 8px; }
+@media (max-width: 720px) {
+  #langBtn, #themeToggle, #notifBtn { display: none; }
+  .mm-actions { display: flex; }
+  .notif-panel { position: fixed; inset-inline: 10px; top: calc(var(--header-h) + 8px); width: auto; max-height: 70vh; }
+  .topbar-actions { gap: 6px; }
+}
