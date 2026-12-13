@@ -180,12 +180,10 @@ function renderMobileMenu() {
 function wireMobileMenuActions() {
   const mmNotif = document.getElementById('mmNotif');
   if (mmNotif) mmNotif.addEventListener('click', function (ev) {
-    // من غير stopPropagation الحدث بيكمل للـdocument فيقفل اللوحة فوراً
     if (ev) ev.stopPropagation();
     const m = document.getElementById('mobileMenu');
     if (m) { m.hidden = true; m.style.display = 'none'; }
-    const btn = document.getElementById('notifBtn');
-    if (btn) btn.click();
+    navigate('/me/notifications');
   });
   const mmTheme = document.getElementById('mmTheme');
   if (mmTheme) mmTheme.addEventListener('click', function () {
@@ -246,7 +244,8 @@ async function refreshNotifications() {
             return '<a class="notif-item ' + (n.read ? '' : 'unread') + '" href="#" data-notif="' + n.id + '">' +
               esc(n.text) + '<span class="when">' + fmtRelative(n.createdAt) + '</span></a>';
           }).join('')
-        : '<div style="padding:24px;text-align:center" class="muted">مفيش إشعارات جديدة</div>');
+        : '<div style="padding:24px;text-align:center" class="muted">مفيش إشعارات جديدة</div>') +
+      '<a class="notif-foot" href="/me/notifications" data-link id="notifAll">كل الإشعارات ←</a>';
     const readAll = document.getElementById('readAll');
     if (readAll) {
       readAll.addEventListener('click', async function () {
@@ -254,6 +253,8 @@ async function refreshNotifications() {
         refreshNotifications();
       });
     }
+    const notifAll = document.getElementById('notifAll');
+    if (notifAll) notifAll.addEventListener('click', function () { panel.hidden = true; });
     panel.querySelectorAll('[data-notif]').forEach(function (a) {
       a.addEventListener('click', async function (e) {
         e.preventDefault();
@@ -290,6 +291,7 @@ route('/me/activity', me.activityPage);
 route('/messages', me.messagesPage);
 route('/me/settings', me.settingsPage);
 route('/me/interviews', me.interviewsPage);
+route('/me/notifications', me.notificationsPage);
 route('/me/offers', me.offersPage);
 route('/me/referrals', me.referralsPage);
 route('/messages/:id', me.messagesPage);

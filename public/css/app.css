@@ -110,6 +110,8 @@ html, body { max-width: 100%; overflow-x: clip; }
 .menu-sep { height: 1px; background: var(--line); margin: 6px 4px; }
 .notif-wrap { position: relative; }
 .notif-panel { position: absolute; inset-inline-end: 0; top: 46px; width: min(360px, 90vw); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-lg); z-index: 50; max-height: 70vh; overflow: auto; }
+.notif-foot { display: block; text-align: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; }
+.notif-foot:hover { background: var(--bg-soft); }
 .notif-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .notif-item { display: block; padding: 11px 14px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: .88rem; }
 .notif-item:hover { background: var(--surface-2); text-decoration: none; }

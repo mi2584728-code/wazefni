@@ -1724,10 +1724,101 @@ export async function activityPage() {
     '<div class="row-between mb-2"><div><h1 class="mb-0">نشاطي</h1>' +
       '<p class="muted mb-0">كل اللي حصل على حسابك في مكان واحد.</p></div>' +
       '<a class="btn btn-outline btn-sm" href="/me/applications" data-link>طلباتي</a></div>' +
-    (data.activity.length ? '<div class="card"><ul class="timeline">' + data.activity.map(function (a) {
-      return '<li><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
+    '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="actFilters">' +
+      [['', 'الكل'], ['application', 'طلبات'], ['notification', 'إشعارات'], ['account', 'حساب']].map(function (f, i) {
+        return '<button type="button" class="chip chip-click ' + (i === 0 ? 'chip-brand' : '') + '" data-actfilter="' + f[0] + '">' + f[1] +
+          ' (' + (f[0] ? data.activity.filter(function (a) { return a.type === f[0]; }).length : data.activity.length) + ')</button>';
+      }).join('') +
+    '</div>' +
+    (data.activity.length ? '<div class="card" id="actList"><ul class="timeline">' + data.activity.map(function (a) {
+      return '<li data-acttype="' + esc(a.type) + '"><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
         '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
     }).join('') + '</ul></div>' : '<div class="empty">مفيش نشاط لسه</div>');
+
+  document.querySelectorAll('[data-actfilter]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const f = b.getAttribute('data-actfilter');
+      document.querySelectorAll('[data-actfilter]').forEach(function (x) { x.classList.remove('chip-brand'); });
+      b.classList.add('chip-brand');
+      document.querySelectorAll('[data-acttype]').forEach(function (li) {
+        li.classList.toggle('hidden', !!(f && li.getAttribute('data-acttype') !== f));
+      });
+    });
+  });
+}
+
+// ---------- صفحة الإشعارات ----------
+
+export async function notificationsPage() {
+  if (!requireRole()) return;
+  const params = new URLSearchParams(location.search);
+  const type = params.get('type') || '';
+  const unread = params.get('unread') === '1';
+  const data = await api('/notifications' + (type || unread ? '?type=' + encodeURIComponent(type) + (unread ? '&unread=1' : '') : ''));
+  const counts = data.counts || {};
+  const TYPE_LABELS = { application: 'طلبات', interview: 'مقابلات', offer: 'عروض', message: 'رسائل', job: 'وظائف', saved_search: 'بحث محفوظ', deadline: 'مواعيد', suggestion: 'اقتراحات', system: 'النظام' };
+  function link(o) {
+    const p = [];
+    if (o.type) p.push('type=' + encodeURIComponent(o.type));
+    if (o.unread) p.push('unread=1');
+    return '/me/notifications' + (p.length ? '?' + p.join('&') : '');
+  }
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div><h1 class="mb-0">الإشعارات' +
+      ((data.unread || 0) ? ' <span class="chip chip-brand">' + data.unread + ' غير مقروء</span>' : '') + '</h1>' +
+      '<p class="muted mb-0">' + (data.total || 0) + ' إشعار' + (type ? ' من نوع ' + esc(TYPE_LABELS[type] || type) : '') + (unread ? ' — غير المقروء بس' : '') + '</p></div>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px">' +
+        (data.unread ? '<button class="btn btn-outline btn-sm" id="markAll">تعليم الكل كمقروء</button>' : '') +
+        '<button class="btn btn-ghost btn-sm" id="clearRead">حذف المقروء</button>' +
+      '</div></div>' +
+    '<div class="row mb-2" style="gap:6px;flex-wrap:wrap">' +
+      '<a class="chip chip-click ' + (!type && !unread ? 'chip-brand' : '') + '" data-link href="' + link({}) + '">الكل (' + (counts.all || 0) + ')</a>' +
+      '<a class="chip chip-click ' + (unread ? 'chip-brand' : '') + '" data-link href="' + link({ unread: true, type: type }) + '">غير مقروء (' + (counts.unread || 0) + ')</a>' +
+      Object.keys(TYPE_LABELS).filter(function (k) { return counts[k]; }).map(function (k) {
+        return '<a class="chip chip-click ' + (type === k ? 'chip-brand' : '') + '" data-link href="' + link({ type: k }) + '">' + TYPE_LABELS[k] + ' (' + counts[k] + ')</a>';
+      }).join('') +
+    '</div>' +
+    (data.notifications.length
+      ? '<div class="stack">' + data.notifications.map(function (n) {
+          return '<div class="card" style="padding:12px' + (n.read ? '' : ';border-inline-start:3px solid var(--brand)') + '">' +
+            '<div class="row-between" style="gap:10px;align-items:flex-start">' +
+              '<div><div' + (n.read ? ' class="muted"' : '') + '>' + esc(n.text) + '</div>' +
+              '<div class="small muted mt-1">' + esc(TYPE_LABELS[n.type] || n.type) + ' · ' + fmtRelative(n.createdAt) + '</div></div>' +
+              '<div class="row" style="gap:6px">' +
+                (n.link ? '<a class="btn btn-ghost btn-sm" data-link href="' + esc(n.link) + '">افتح</a>' : '') +
+                (n.read ? '' : '<button class="btn btn-outline btn-sm" data-read="' + esc(n.id) + '">اتقرأ</button>') +
+                '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">حذف</button>' +
+              '</div>' +
+            '</div></div>';
+        }).join('') + '</div>'
+      : '<div class="empty">مفيش إشعارات' + (type || unread ? ' بالفلتر ده' : ' لسه') + '</div>');
+
+  const markAll = document.getElementById('markAll');
+  if (markAll) markAll.addEventListener('click', async function () {
+    await api('/notifications/read-all', { method: 'POST' });
+    toast('اتعلمت كل الإشعارات كمقروءة', 'success');
+    notificationsPage();
+  });
+  document.getElementById('clearRead').addEventListener('click', async function () {
+    try {
+      const res = await api('/notifications/clear-read', { method: 'POST' });
+      toast('اتحذف ' + res.deleted + ' إشعار مقروء', 'success');
+      notificationsPage();
+    } catch (e) { toast(e.message, 'error'); }
+  });
+  main().querySelectorAll('[data-read]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/notifications/' + b.getAttribute('data-read') + '/read', { method: 'POST' });
+      notificationsPage();
+    });
+  });
+  main().querySelectorAll('[data-delnotif]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/notifications/' + b.getAttribute('data-delnotif'), { method: 'DELETE' });
+      notificationsPage();
+    });
+  });
 }
 
 // ---------- مقابلاتي ----------
