@@ -703,3 +703,6 @@ body[data-motion="reduced"] *::after {
   .topbar .btn-sm, .topbar a.btn-sm, .hamburger, .topbar .icon-btn { min-height: 44px; }
   .hamburger, .topbar .icon-btn { min-width: 44px; }
 }
+
+/* حقول ناقصة في فورم التقديم */
+.is-error, textarea.is-error { border-color: var(--danger) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }

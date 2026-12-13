@@ -530,7 +530,12 @@ export async function jobPage(ctx) {
         '<div class="stack" style="min-width:200px">' +
           (job.myApplication
             ? '<div class="card" style="padding:12px;background:var(--brand-100)"><strong>قدمت على الوظيفة دي</strong><div class="mt-1">' + badge(job.myApplication.status) + '</div><a class="btn btn-outline btn-sm mt-1" href="/me/applications" data-link>تابع طلبك</a></div>'
-            : '<button class="btn btn-primary btn-lg" id="applyBtn">قدّم بضغطة</button>') +
+            : (state.user && state.user.role === 'seeker')
+              ? '<button class="btn btn-primary btn-lg" id="applyBtn">قدّم بضغطة</button>'
+              : state.user
+                ? '<div class="card" style="padding:12px;background:var(--surface-2)"><span class="small muted">التقديم متاح لحسابات الباحثين عن عمل. إنت داخل بحساب ' +
+                  (state.user.role === 'employer' ? 'صاحب عمل' : 'إدارة') + '.</span></div>'
+                : '<a class="btn btn-primary btn-lg" href="/login?next=/jobs/' + esc(job.id) + '" data-link>سجّل دخولك وقدّم</a>') +
           '<button class="btn btn-outline" id="saveBtn">' + icon('bookmark', 16) + ' ' + (job.saved ? 'محفوظة' : 'حفظ الوظيفة') + '</button>' +
           '<button class="btn btn-outline btn-sm" id="alertBtn">' +
             (job.alertCoveredBy ? 'تنبيه شغال: ' + esc(job.alertCoveredBy.name) : 'نبّهني على وظائف زي دي') + '</button>' +
@@ -716,8 +721,10 @@ function openApplyModal(job) {
   if (!state.user) return navigate('/login?next=/jobs/' + job.id);
   if (state.user.role !== 'seeker') return toast('التقديم متاح لحسابات الباحثين عن عمل فقط', 'error');
   const questions = (job.questions || []).map(function (q) {
-    return '<div class="field"><label>' + esc(q.text) + (q.required ? ' *' : '') + '</label>' +
-      '<textarea class="textarea" name="q_' + esc(q.id) + '" data-q="' + esc(q.text) + '" rows="2"></textarea></div>';
+    return '<div class="field"><label>' + esc(q.text) + (q.required ? ' <span style="color:var(--danger)">*</span>' : '') + '</label>' +
+      '<textarea class="textarea" name="q_' + esc(q.id) + '" data-q="' + esc(q.text) + '"' +
+      (q.required ? ' data-required="1" aria-required="true"' : '') + ' rows="2"></textarea>' +
+      (q.required ? '<div class="hint">السؤال ده مطلوب.</div>' : '') + '</div>';
   }).join('');
   const hasCv = state.user.cvFile;
 
@@ -769,6 +776,25 @@ function openApplyModal(job) {
       refreshPreview();
       root.querySelector('#submitApply').addEventListener('click', async function () {
         const btn = root.querySelector('#submitApply');
+        const errBox = root.querySelector('#applyError');
+        // تحقق قبل الإرسال: الأسئلة والاختبار المطلوبين
+        root.querySelectorAll('.is-error').forEach(function (el) { el.classList.remove('is-error'); el.removeAttribute('aria-invalid'); });
+        const missing = [];
+        root.querySelectorAll('[data-required="1"]').forEach(function (t) {
+          if (!t.value.trim()) { missing.push(t); t.classList.add('is-error'); t.setAttribute('aria-invalid', 'true'); }
+        });
+        const tech = root.querySelector('#techAnswer');
+        if (tech && !tech.value.trim()) { missing.push(tech); tech.classList.add('is-error'); tech.setAttribute('aria-invalid', 'true'); }
+        if (missing.length) {
+          const names = missing.slice(0, 2).map(function (t) { return t.getAttribute('data-q') || 'الاختبار التقني'; });
+          errBox.innerHTML = '<div class="error-text">' +
+            (missing.length === 1 ? 'لسه محتاج تجاوب: ' + esc(names[0]) : 'لسه محتاج تجاوب على ' + missing.length + ' أسئلة مطلوبة: ' + esc(names.join(' · ')) + (missing.length > 2 ? ' …' : '')) +
+            '</div>';
+          missing[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+          missing[0].focus({ preventScroll: true });
+          return;
+        }
+        errBox.innerHTML = '';
         btn.disabled = true;
         btn.textContent = 'جاري الإرسال...';
         const answers = Array.from(root.querySelectorAll('[data-q]')).map(function (t) {
