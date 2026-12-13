@@ -587,5 +587,8 @@ body[data-motion="reduced"] *::after {
   }
   .table-cards td[data-label=""]::before { content: none; }
   .table-cards td.actions { justify-content: flex-start; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  .table-cards td.full, .table-cards td[colspan] { display: block; text-align: center; color: var(--muted); }
+  .table-cards td.full::before, .table-cards td[colspan]::before { content: none; }
+
   .table-cards .nowrap { white-space: normal; }
 }

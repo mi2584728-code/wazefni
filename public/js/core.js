@@ -343,6 +343,39 @@ export function resolveRoute() {
   });
 }
 
+// ---------- تحويل الجداول لكروت على الموبايل (تلقائي) ----------
+// أي جدول .table بيتحول كروت تحت ٧٢٠px، وكل خلية بتاخد اسم عمودها.
+export function decorateTables(root) {
+  const scope = root || document;
+  scope.querySelectorAll('table.table').forEach(function (table) {
+    if (table.classList.contains('table-cards')) return;
+    const heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) {
+      return (th.innerText || '').replace(/\s+/g, ' ').trim();
+    });
+    if (!heads.length) return;
+    table.classList.add('table-cards');
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, idx) {
+        if (td.tagName !== 'TD') return;
+        if (td.hasAttribute('colspan')) { td.setAttribute('data-label', ''); td.classList.add('full'); return; }
+        const label = heads[idx] || '';
+        td.setAttribute('data-label', label);
+        if (!label) td.classList.add('actions');
+      });
+    });
+  });
+}
+
+export function watchTables() {
+  let timer = null;
+  decorateTables(document);
+  const obs = new MutationObserver(function () {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; decorateTables(document); }, 120);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+}
+
 export function bootRouter() {
   document.addEventListener('click', function (e) {
     const a = e.target.closest('a[data-link]');

@@ -4,7 +4,7 @@
 
 import {
   state, api, icon, avatar, esc, toast, navigate, route, bootRouter,
-  resolveRoute, currentPath, el, fmtRelative, notifyMobile
+  resolveRoute, currentPath, el, fmtRelative, notifyMobile, watchTables
 } from './core.js';
 import { initLang, toggleLang, applyI18n, isEnglish } from './i18n.js';
 import * as pub from './pages-public.js';
@@ -336,6 +336,7 @@ async function boot() {
   if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
   bootRouter();
   resolveRoute();
+  watchTables();
   if (isEnglish()) setTimeout(function () { applyI18n(); }, 80);
 
   // تحديث الإشعارات كل دقيقة
