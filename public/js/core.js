@@ -271,12 +271,14 @@ const SKILL_LABELS = {
   redis: 'Redis', git: 'Git', github: 'GitHub', docker: 'Docker', kubernetes: 'Kubernetes',
   aws: 'AWS', azure: 'Azure', figma: 'Figma', sketch: 'Sketch', photoshop: 'Photoshop',
   illustrator: 'Illustrator', seo: 'SEO', sem: 'SEM', copywriting: 'Copywriting',
-  storytelling: 'Storytelling', arabic: 'Arabic', english: 'English', excel: 'Excel',
+  storytelling: 'السرد القصصي', arabic: 'اللغة العربية', english: 'اللغة الإنجليزية', excel: 'Excel',
   'power bi': 'Power BI', tableau: 'Tableau', jira: 'Jira', agile: 'Agile', scrum: 'Scrum',
   'rest api': 'REST API', graphql: 'GraphQL', 'ui/ux': 'UI/UX', ui: 'UI', ux: 'UX',
-  'digital marketing': 'Digital Marketing', 'social media': 'Social Media',
-  'project management': 'Project Management', 'data analysis': 'Data Analysis',
-  'machine learning': 'Machine Learning', pytorch: 'PyTorch', tensorflow: 'TensorFlow'
+  'digital marketing': 'التسويق الرقمي', 'social media': 'السوشيال ميديا',
+  'project management': 'إدارة المشاريع', 'data analysis': 'تحليل البيانات',
+  'machine learning': 'تعلم الآلة', pytorch: 'PyTorch', tensorflow: 'TensorFlow',
+  'content writing': 'كتابة المحتوى', 'video editing': 'مونتاج الفيديو', 'motion design': 'موشن جرافيك',
+  'ui/ux': 'UI/UX', communication: 'التواصل', teamwork: 'العمل الجماعي', leadership: 'القيادة'
 };
 
 export function skillLabel(skill) {

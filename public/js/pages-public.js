@@ -194,19 +194,19 @@ export async function jobsPage() {
             '<datalist id="qSuggest"></datalist>' +
           '</div>' +
           '<div class="filter-group"><h4>المدينة</h4><div class="filter-list" data-filter="city">' +
-            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> كل المدن</label>' +
+            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> كل المدن<span class="count">' + (meta.total || 0) + '</span></label>' +
             meta.cities.map(function (c) {
               return '<label><input type="radio" name="city" value="' + esc(c.value) + '" ' + (filters.city === c.value ? 'checked' : '') + ' /> ' + esc(c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>طريقة العمل</h4><div class="filter-list" data-filter="mode">' +
-            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> الكل</label>' +
+            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> الكل<span class="count">' + (meta.total || 0) + '</span></label>' +
             meta.modes.map(function (c) {
               return '<label><input type="radio" name="mode" value="' + esc(c.value) + '" ' + (filters.mode === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.mode[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>نوع الدوام</h4><div class="filter-list" data-filter="type">' +
-            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> الكل</label>' +
+            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> الكل<span class="count">' + (meta.total || 0) + '</span></label>' +
             meta.types.map(function (c) {
               return '<label><input type="radio" name="type" value="' + esc(c.value) + '" ' + (filters.type === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.type[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
@@ -486,9 +486,15 @@ export async function jobsPage() {
           '<strong>مقترحة ليك</strong><span class="muted small">مبنية على مهاراتك وسلوكك</span></div>' +
           '<div class="stack">' + res.jobs.slice(0, 3).map(function (j) {
             return '<a class="job-card" href="/jobs/' + esc(j.id) + '" data-link>' +
-              '<div class="row-between"><div><strong class="small">' + esc(j.title) + '</strong>' +
-              '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></div>' +
-              '<span class="chip chip-brand">' + esc(j.reason) + '</span></div></a>';
+              '<div class="top"><div style="flex:1;min-width:0">' +
+                '<div class="job-title">' + esc(j.title) + '</div>' +
+                '<div class="job-meta"><span>' + esc(j.company ? j.company.name : '') + '</span><span>·</span><span>' + esc(j.city) + '</span>' +
+                '<span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode || '') + '</span></div>' +
+              '</div><span class="chip chip-brand">' + esc(j.reason) + '</span></div>' +
+              '<div class="job-foot">' +
+                '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
+                '<span class="muted small">' + esc(j.createdAt ? fmtRelative(j.createdAt) : '') + '</span>' +
+              '</div></a>';
           }).join('') + '</div></div>');
     }).catch(function () {});
   }
