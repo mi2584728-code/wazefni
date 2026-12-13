@@ -1355,6 +1355,12 @@ export async function applicantPage(ctx) {
   const id = ctx.params.id;
   const data = await api('/applications/' + encodeURIComponent(id));
   const app = data.application;
+  let myOffer = null;
+  try {
+    const offersData = await api('/offers');
+    myOffer = (offersData.offers || []).filter(function (o) { return o.applicationId === app.id; })
+      .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })[0] || null;
+  } catch (e) { myOffer = null; }
   const a = app.applicant || {};
   const m = app.match || { total: 0, parts: {}, matchedSkills: [], missingSkills: [] };
   const partLabel = {
@@ -1403,9 +1409,25 @@ export async function applicantPage(ctx) {
           [0,1,2,3,4,5].map(function (r) { return '<option value="' + r + '" ' + ((app.rating || 0) === r ? 'selected' : '') + '>' + (r ? r + ' نجوم' : 'بدون تقييم') + '</option>'; }).join('') +
         '</select></div>' +
         '<button class="btn btn-outline btn-sm mt-2" id="inviteBtn">دعوة لمقابلة</button>' +
+        '<button class="btn btn-primary btn-sm mt-2" id="offerBtn">ابعت عرض عمل</button>' +
       '</div>' +
     '</div>' +
 
+    (myOffer ? '<div class="card mb-2" style="border-color:var(--brand)"><div class="row-between">' +
+      '<h3 class="mt-0 mb-0">عرض العمل المرسل</h3>' +
+      '<span class="chip ' + (myOffer.status === 'accepted' ? 'chip-brand' : (myOffer.status === 'declined' || myOffer.status === 'cancelled') ? 'chip-danger' : 'chip-info') + '">' +
+        (myOffer.status === 'sent' ? 'مستني رد المتقدم' : myOffer.status === 'accepted' ? 'اتقبل' : myOffer.status === 'declined' ? 'اترفض' : myOffer.status === 'cancelled' ? 'اتلغى' : myOffer.status) + '</span></div>' +
+      '<div class="grid grid-3 mt-2" style="gap:10px">' +
+        '<div class="stat"><div class="label">الراتب</div><div class="value" style="font-size:1.05rem">' + fmtSalary(myOffer.salary) + '</div></div>' +
+        '<div class="stat"><div class="label">بداية العمل</div><div class="value" style="font-size:1.05rem">' + (myOffer.startDate ? fmtDate(myOffer.startDate) : '—') + '</div></div>' +
+        '<div class="stat"><div class="label">صالح لحد</div><div class="value" style="font-size:1.05rem">' + (myOffer.expiresAt ? fmtDate(myOffer.expiresAt) : '—') + '</div></div>' +
+      '</div>' +
+      '<p class="small muted mt-1 mb-0">فترة تجربة ' + (myOffer.probationMonths || 3) + ' شهور' +
+        (myOffer.benefits ? ' · ' + esc(myOffer.benefits) : '') +
+        (myOffer.status === 'sent' ? ' · باقي ' + daysLeft(myOffer.expiresAt) + ' يوم على انتهاء العرض' : '') + '</p>' +
+      (myOffer.status === 'sent' ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="cancelOfferBtn" style="color:var(--danger)">إلغاء العرض</button>' +
+        '<span class="small muted">المتقدم لسه ما ردش.</span></div>' : '') +
+    '</div>' : '') +
     '<div class="card mb-2"><h3 class="mt-0">ملاحظات فريق التوظيف</h3>' +
       '<textarea class="input" id="notesBox" rows="3" placeholder="اكتب ملاحظة داخلية عن المتقدم...">' + esc(app.notes || '') + '</textarea>' +
       '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="notesSave">حفظ الملاحظة</button>' +
@@ -1437,6 +1459,74 @@ export async function applicantPage(ctx) {
 
     (app.techTestAnswer ? '<div class="card mb-2"><h3 class="mt-0">إجابة الاختبار الفني</h3>' +
       '<p class="mb-0" style="white-space:pre-wrap">' + esc(app.techTestAnswer) + '</p></div>' : '');
+
+  function daysLeft(when) {
+    if (!when) return '—';
+    const ms = new Date(when).getTime() - Date.now();
+    return ms <= 0 ? '0' : String(Math.ceil(ms / 86400000));
+  }
+
+  const offerBtn = document.getElementById('offerBtn');
+  if (offerBtn) offerBtn.addEventListener('click', function () {
+    const defaultStart = new Date(Date.now() + 14 * 86400000);
+    openModal({
+      title: 'ابعت عرض عمل لـ' + (a.name || 'المتقدم'),
+      body:
+        '<label class="small muted">الراتب الشهري (ج.م)</label>' +
+        '<input class="input mb-2" id="ofSalary" type="number" min="0" placeholder="مثال: 25000" />' +
+        '<label class="small muted">تاريخ بداية العمل</label>' +
+        '<input class="input mb-2" id="ofStart" type="date" value="' + defaultStart.toISOString().slice(0, 10) + '" />' +
+        '<label class="small muted">فترة التجربة (شهور)</label>' +
+        '<input class="input mb-2" id="ofProbation" type="number" min="0" max="12" value="3" />' +
+        '<label class="small muted">مزايا (اختياري)</label>' +
+        '<input class="input mb-2" id="ofBenefits" placeholder="تأمين طبي، بدل مواصلات..." />' +
+        '<label class="small muted">آخر ميعاد للرد</label>' +
+        '<input class="input mb-2" id="ofExpires" type="date" value="' + new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10) + '" />' +
+        '<label class="small muted">ملاحظة للمتقدم (اختياري)</label>' +
+        '<textarea class="textarea" id="ofNotes" rows="2"></textarea>',
+      footer: '<button class="btn btn-primary" id="ofSend">ابعت العرض</button>' +
+        '<button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, closeFn) {
+        root.querySelector('#ofSend').addEventListener('click', async function () {
+          const btn = root.querySelector('#ofSend');
+          const salary = Number(root.querySelector('#ofSalary').value);
+          if (!salary || salary <= 0) { toast('اكتب الراتب الشهري الأول'); root.querySelector('#ofSalary').focus(); return; }
+          btn.disabled = true;
+          try {
+            await api('/applications/' + encodeURIComponent(id) + '/offer', {
+              method: 'POST',
+              body: {
+                salary: salary,
+                startDate: root.querySelector('#ofStart').value || null,
+                probationMonths: Number(root.querySelector('#ofProbation').value) || 0,
+                benefits: root.querySelector('#ofBenefits').value,
+                expiresAt: root.querySelector('#ofExpires').value || null,
+                notes: root.querySelector('#ofNotes').value
+              }
+            });
+            closeFn();
+            toast('اتبعت العرض للمتقدم');
+            applicantPage(ctx);
+          } catch (err) {
+            btn.disabled = false;
+            toast(err.message || 'مش عارف أبعت العرض');
+          }
+        });
+      }
+    });
+  });
+
+  const cancelOffer = document.getElementById('cancelOfferBtn');
+  if (cancelOffer) cancelOffer.addEventListener('click', async function () {
+    const ok = await confirmDialog('إلغاء العرض', 'العرض هيتلغي والمتقدم هيوصله إشعار. تكمل؟', 'إلغاء العرض');
+    if (!ok) return;
+    try {
+      await api('/offers/' + encodeURIComponent(myOffer.id) + '/cancel', { method: 'POST', body: {} });
+      toast('اتلغى العرض');
+      applicantPage(ctx);
+    } catch (err) { toast(err.message || 'مش عارف ألغي العرض'); }
+  });
+
 
   async function patch(body, msg) {
     await api('/applications/' + encodeURIComponent(id), { method: 'PATCH', body: body });
