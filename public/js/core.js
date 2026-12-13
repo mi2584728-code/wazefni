@@ -118,13 +118,20 @@ export function arNoun(n, one, two, few) {
   return arPick(n, one, two, few);
 }
 
+// نظام أرقام واحد في كل التطبيق: لاتيني بفاصلة آلاف (الرواتب والعدادات والفلاتر كلها).
+export function fmtNum(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return '0';
+  return v.toLocaleString('en-US');
+}
+
 // الرقم + الكلمة
 export function arPhrase(n, one, two, few) {
   const v = Math.abs(Math.trunc(Number(n) || 0));
   const form = arPick(v, one, two, few);
   // واحد واتنين من غير رقم: «دقيقة»، «يومين»
   if (v === 1 || v === 2) return form;
-  return v + ' ' + form;
+  return fmtNum(v) + ' ' + form;
 }
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];

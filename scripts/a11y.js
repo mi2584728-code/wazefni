@@ -1,6 +1,15 @@
 // a11y.js — فحص إمكانية الوصول الأساسي: أهداف اللمس 44px، aria-current، aria-live، alt للصور.
 // التشغيل: BASE=http://localhost:3123 node scripts/a11y.js
 const puppeteer = require('puppeteer');
+const fs = require('fs');
+// سطر النتيجة النهائي بيتكتب في ملف البوابة — الفحص بيلخّص نفسه، مش البوابة.
+function verdict(line) {
+  const out = (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
+  console.log(out);
+  const f = process.env.VERDICT_FILE;
+  if (f) { try { fs.appendFileSync(f, out + '\n'); } catch (_) {} }
+}
+
 const BASE = process.env.BASE || 'http://localhost:3123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ROUTES = [
@@ -47,6 +56,11 @@ const ROUTES = [
     await p.close();
   }
   console.log(JSON.stringify(out, null, 1));
+  const viol = Object.keys(out).filter(function (k) {
+    const v = out[k] || {};
+    return v.smallTargets || v.unlabeledButtons || v.imgNoAlt || v.ariaLive === 0 || v.htmlLang !== 'ar' || v.mainId !== 'main';
+  });
+  verdict('مخالفات=' + viol.length + ' ' + (viol.length === 0 ? 'PASS' : 'FAIL ' + viol.join(', ')));
   const bproc = b.process();
   try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
   try { if (bproc && !bproc.killed) bproc.kill('SIGKILL'); } catch (_) {}

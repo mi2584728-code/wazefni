@@ -1,5 +1,14 @@
 const puppeteer = require('puppeteer');
 const { auditText } = require('./ar-plural.js');
+const fs = require('fs');
+// سطر النتيجة النهائي بيتكتب في ملف البوابة — الفحص بيلخّص نفسه، مش البوابة.
+function verdict(line) {
+  const out = (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
+  console.log(out);
+  const f = process.env.VERDICT_FILE;
+  if (f) { try { fs.appendFileSync(f, out + '\n'); } catch (_) {} }
+}
+
 const BASE = process.env.BASE || 'http://localhost:3111';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ROUTES = {
@@ -46,6 +55,7 @@ const ROUTES = {
   const bad = rows.filter(function (row) { return row[2] && typeof row[2] === 'object' && (row[2].outside || row[2].h || row[2].arabicIndic || row[2].english || row[2].plural); });
   console.log(JSON.stringify(rows));
   console.log('ISSUES=' + bad.length + '/' + rows.length);
+  verdict('ISSUES=' + bad.length + '/' + rows.length + ' ' + (bad.length === 0 ? 'PASS' : 'FAIL'));
   bad.forEach(function (row) { console.log('BAD ' + row[0] + ' ' + row[1] + ' ' + JSON.stringify(row[2])); });
   const bproc = b.process();
   try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}

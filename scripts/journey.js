@@ -1,5 +1,14 @@
 // رحلة كاملة: باحث + صاحب عمل + الحدود — مع انتظار أطول للتحميل
 const puppeteer = require('puppeteer');
+const fs = require('fs');
+// سطر النتيجة النهائي بيتكتب في ملف البوابة — الفحص بيلخّص نفسه، مش البوابة.
+function verdict(line) {
+  const out = (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
+  console.log(out);
+  const f = process.env.VERDICT_FILE;
+  if (f) { try { fs.appendFileSync(f, out + '\n'); } catch (_) {} }
+}
+
 const BASE = process.env.BASE || 'http://localhost:3123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
@@ -117,6 +126,7 @@ function check(name, ok, detail) { log((ok ? 'PASS ' : 'FAIL ') + name + (detail
 
   log('ERRORS:', JSON.stringify(errs.slice(0, 5)));
   log(fails.length ? 'FAILURES: ' + fails.join(' | ') : 'ALL JOURNEY CHECKS PASSED');
+  verdict(fails.length ? 'FAIL: ' + fails.join(' | ') : 'ALL JOURNEY CHECKS PASSED PASS');
   const bproc = b.process();
   try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
   try { if (bproc && !bproc.killed) bproc.kill('SIGKILL'); } catch (_) {}
