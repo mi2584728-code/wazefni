@@ -604,3 +604,13 @@ body[data-motion="reduced"] *::after {
   padding: 1px 6px;
   border-radius: 6px;
 }
+
+/* شرائح ونصوص صفحة المحفوظات: أكبر شوية عشان تتقري بسرعة على الموبايل */
+.chip-lg { font-size: .95rem; padding: 6px 13px; }
+.sum-line { font-size: 1.05rem; line-height: 1.5; }
+.sum-note { font-size: .95rem; color: var(--muted); line-height: 1.5; }
+@media (max-width: 720px) {
+  .chip-lg { font-size: 1rem; padding: 7px 14px; }
+  .sum-line { font-size: 1.08rem; }
+  .sum-note { font-size: 1rem; }
+}

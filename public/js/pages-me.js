@@ -890,8 +890,8 @@ export async function savedPage() {
 
         (list.length
           ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between" style="flex-wrap:wrap;gap:8px">' +
-              '<div><strong class="small">' + list.length + ' بحث محفوظ · ' + active + ' منهم بتنبيه مفعّل</strong>' +
-              '<div class="muted small">' + (fresh ? fresh + ' نتيجة جديدة من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
+              '<div><strong class="sum-line">' + list.length + ' بحث محفوظ · ' + active + ' منهم بتنبيه مفعّل</strong>' +
+              '<div class="sum-note">' + (fresh ? fresh + ' نتيجة جديدة من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
               '<div class="row" style="flex-wrap:wrap;gap:6px">' +
                 '<button class="btn btn-primary btn-sm" id="runAll">شغّل الكل</button>' +
                 '<button class="btn btn-outline btn-sm" id="pauseAll">' + (active ? 'وقّف كل التنبيهات' : 'شغّل كل التنبيهات') + '</button>' +
@@ -908,13 +908,13 @@ export async function savedPage() {
                 '<div style="min-width:0;flex:1">' +
                   '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
                     '<strong>' + esc(s.name) + '</strong>' +
-                    ((s.newSince || 0) > 0 ? '<span class="chip chip-accent">' + s.newSince + ' جديد</span>' : '') +
-                    (on ? '' : '<span class="chip">التنبيهات مقفولة</span>') +
+                    ((s.newSince || 0) > 0 ? '<span class="chip chip-accent chip-lg">' + s.newSince + ' جديد</span>' : '') +
+                    (on ? '' : '<span class="chip chip-lg">التنبيهات مقفولة</span>') +
                   '</div>' +
                   '<div class="chips mt-1">' + (chips.length
-                    ? chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('')
-                    : '<span class="chip">كل الوظائف</span>') + '</div>' +
-                  '<div class="muted small">' + s.matches + ' نتيجة دلوقتي · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') +
+                    ? chips.map(function (c) { return '<span class="chip chip-lg">' + esc(c) + '</span>'; }).join('')
+                    : '<span class="chip chip-lg">كل الوظائف</span>') + '</div>' +
+                  '<div class="sum-note">' + s.matches + ' نتيجة دلوقتي · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') +
                     (s.lastRunAt ? ' · آخر تشغيل ' + fmtRelative(s.lastRunAt) : ' · لسه ما اتشغّلش') + '</div>' +
                 '</div>' +
                 '<div class="row" style="flex-wrap:wrap;gap:6px">' +
