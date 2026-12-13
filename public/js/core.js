@@ -245,6 +245,8 @@ export function badge(status) {
 export function toast(message, type) {
   const box = document.getElementById('toasts');
   if (!box) return;
+  // تنبيه واحد في المرة: بنشيل اللي قبله بدل ما يتكدسوا فوق بعض
+  Array.prototype.slice.call(box.children).forEach(function (old) { old.remove(); });
   const node = el('<div class="toast ' + (type || '') + '">' + esc(message) + '</div>');
   box.appendChild(node);
   setTimeout(function () {

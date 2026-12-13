@@ -889,7 +889,8 @@ export async function companyPage(ctx) {
 
   main().innerHTML =
     '<a href="/companies" data-link class="small">' + icon('arrow', 15) + ' كل الشركات</a>' +
-    '<div class="card mt-2" style="' + (c.color ? '--brand:' + esc(c.color) + ';--brand-600:' + esc(c.color) : '') + '"><div class="row">' +
+    // لون الشركة بيتحط على اللوجو بس — مش على الكارت، عشان الأزرار تفضل بلون الموقع الأخضر
+    '<div class="card mt-2"><div class="row">' +
       (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover" />' : jobLogo(c, true)) +
       '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div>' +
