@@ -170,16 +170,33 @@ export function fmtSalary(min, max) {
 }
 
 export const LABELS = {
-  type: { full: 'دوام كامل', part: 'دوام جزئي', contract: 'عقد', internship: 'تدريب' },
-  mode: { onsite: 'من المكتب', remote: 'عن بعد', hybrid: 'هجين' },
-  seniority: { intern: 'متدرب', junior: 'مبتدئ', mid: 'متوسط', senior: 'خبير', lead: 'قائد فريق' },
-  dept: {
-    engineering: 'هندسة برمجيات', data: 'بيانات وتحليلات', design: 'تصميم', marketing: 'تسويق',
-    product: 'منتج', support: 'دعم عملاء', finance: 'مالية ومحاسبة', hr: 'موارد بشرية',
-    content: 'محتوى', ops: 'عمليات', it: 'تقنية معلومات', mobile: 'تطبيقات موبايل',
-    success: 'نجاح العملاء', business: 'تحليل أعمال', account: 'إدارة حسابات'
+  get type() {
+    return { full: _t('job.type.full'), part: _t('job.type.part'), contract: _t('job.type.contract'), internship: _t('job.type.internship') };
   },
-  education: { none: 'بدون شرط', diploma: 'دبلوم', bachelor: 'بكالوريوس', master: 'ماجستير', phd: 'دكتوراه' },
+  get mode() {
+    return { onsite: _t('job.mode.onsite'), remote: _t('job.mode.remote'), hybrid: _t('job.mode.hybrid') };
+  },
+  get seniority() {
+    return {
+      intern: _t('job.seniority.intern'), junior: _t('job.seniority.junior'), mid: _t('job.seniority.mid'),
+      senior: _t('job.seniority.senior'), lead: _t('job.seniority.lead')
+    };
+  },
+  get dept() {
+    return {
+      engineering: _t('job.dept.engineering'), data: _t('job.dept.data'), design: _t('job.dept.design'),
+      marketing: _t('job.dept.marketing'), product: _t('job.dept.product'), support: _t('job.dept.support'),
+      finance: _t('job.dept.finance'), hr: _t('job.dept.hr'), content: _t('job.dept.content'),
+      ops: _t('job.dept.ops'), it: _t('job.dept.it'), mobile: _t('job.dept.mobile'),
+      success: _t('job.dept.success'), business: _t('job.dept.business'), account: _t('job.dept.account')
+    };
+  },
+  get education() {
+    return {
+      none: _t('job.edu.none'), diploma: _t('job.edu.diploma'), bachelor: _t('job.edu.bachelor'),
+      master: _t('job.edu.master'), phd: _t('job.edu.phd')
+    };
+  },
   // أسماء المراحل من مفاتيح i18n (getter: بتتقرا باللغة الحالية كل مرة)
   get stage() {
     return {
