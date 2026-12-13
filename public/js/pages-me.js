@@ -726,7 +726,7 @@ export async function applicationsPage() {
             '<div class="small muted">' + (a.cvFile ? 'السيرة المرفقة: <span class="filename" dir="ltr">' + esc(a.cvFile) + '</span>' : 'بدون سيرة مرفقة') + '</div>' +
             (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
             '<div class="row mt-1">' +
-              '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">تفاصيل الطلب</button>' +
+              '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">نظرة سريعة</button>' +
               '<a class="btn btn-ghost btn-sm" data-link href="/me/applications/' + esc(a.id) + '">صفحة الطلب</a>' +
               '<button class="btn btn-ghost btn-sm" data-cmp="' + a.id + '">قارن</button>' +
               '<button class="btn btn-outline btn-sm" data-msg="' + a.id + '">مراسلة</button>' +

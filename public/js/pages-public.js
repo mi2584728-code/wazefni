@@ -505,7 +505,23 @@ export async function jobsPage() {
 // ---------- تفاصيل الوظيفة ----------
 
 export async function jobPage(ctx) {
-  const { job } = await api('/jobs/' + ctx.params.id);
+  let job;
+  try {
+    job = (await api('/jobs/' + ctx.params.id)).job;
+  } catch (err) {
+    const closed = /غير منشورة/.test(err.message || '');
+    main().innerHTML = '<div class="empty" style="max-width:520px;margin:40px auto">' +
+      '<div class="icon">' + (closed ? '🔒' : '🔍') + '</div>' +
+      '<h2>' + (closed ? 'الإعلان ده مقفول' : 'الوظيفة مش موجودة') + '</h2>' +
+      '<p>' + (closed
+        ? 'صاحب العمل قفل الإعلان، فمش بيقبل تقديمات جديدة. لو كنت قدّمت قبل كده، طلبك موجود في «طلباتي».'
+        : 'يمكن الرابط قديم أو الإعلان اتشال.') + '</p>' +
+      '<div class="row" style="justify-content:center">' +
+        '<a class="btn btn-primary" href="/jobs" data-link>شوف وظائف تانية</a>' +
+        (closed ? '<a class="btn btn-outline" href="/me/applications" data-link>طلباتي</a>' : '') +
+      '</div></div>';
+    return;
+  }
   const c = job.company || {};
 
   main().innerHTML =
@@ -748,7 +764,12 @@ function openApplyModal(job) {
         : '') +
       questions +
       '<div class="field"><label>مرفقات إضافية (اختياري، حتى 3 ملفات)</label>' +
-        '<input class="input" type="file" id="applyFiles" multiple /></div>' +
+        '<input type="file" id="applyFiles" multiple hidden />' +
+        '<div class="row" style="gap:8px;align-items:center">' +
+          '<button type="button" class="btn btn-outline btn-sm" id="pickFiles">ارفع ملف</button>' +
+          '<span class="small muted" id="filesName">مفيش ملفات مختارة</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="clearFiles" hidden>امسح</button>' +
+        '</div></div>' +
       '<div id="applyPreview" class="card mb-2" style="background:var(--surface-2)">' +
         '<strong class="small">معاينة قبل الإرسال</strong>' +
         '<div class="small muted" id="previewText">اسمك + سيرتك + إجاباتك هتتبعت لصاحب العمل.</div></div>' +
@@ -772,7 +793,26 @@ function openApplyModal(job) {
       }
       root.querySelector('#coverLetter').addEventListener('input', refreshPreview);
       root.querySelectorAll('[data-q]').forEach(function (t) { t.addEventListener('input', refreshPreview); });
-      root.querySelector('#applyFiles').addEventListener('change', refreshPreview);
+      root.querySelector('#pickFiles').addEventListener('click', function () { root.querySelector('#applyFiles').click(); });
+      root.querySelector('#clearFiles').addEventListener('click', function () {
+        root.querySelector('#applyFiles').value = '';
+        syncFiles();
+        refreshPreview();
+      });
+      function syncFiles() {
+        const inp = root.querySelector('#applyFiles');
+        const nameEl = root.querySelector('#filesName');
+        const clr = root.querySelector('#clearFiles');
+        const files = inp.files;
+        if (files && files.length) {
+          nameEl.textContent = Array.from(files).map(function (f) { return f.name; }).join('، ');
+          clr.hidden = false;
+        } else {
+          nameEl.textContent = 'مفيش ملفات مختارة';
+          clr.hidden = true;
+        }
+      }
+      root.querySelector('#applyFiles').addEventListener('change', function () { syncFiles(); refreshPreview(); });
       refreshPreview();
       root.querySelector('#submitApply').addEventListener('click', async function () {
         const btn = root.querySelector('#submitApply');

@@ -274,10 +274,12 @@ export async function jobsPage() {
 
     box.querySelectorAll('[data-status]').forEach(function (b) {
       b.addEventListener('click', async function () {
+        const to = b.getAttribute('data-to');
+        if (to === 'closed' && !(await confirmDialog('إغلاق الإعلان', 'الإعلان هيتشال من القايمة العامة ومش هيقبل تقديمات جديدة. تقدر ترجّعه للنشر في أي وقت.', 'إغلاق'))) return;
         await api('/jobs/' + b.getAttribute('data-status') + '/status', {
-          method: 'POST', body: { status: b.getAttribute('data-to') }
+          method: 'POST', body: { status: to }
         });
-        toast('تم تحديث حالة الإعلان', 'success');
+        toast(to === 'closed' ? 'اتقفل الإعلان' : 'اتنشر الإعلان', 'success');
         jobsPage();
       });
     });
