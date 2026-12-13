@@ -504,6 +504,10 @@ export async function jobsPage() {
 }
 
 
+// عزل اتجاهي لأي رقمين في نص عربي (نفس قاعدة fmtSalary)
+const LRI = '\u2066';
+const PDI = '\u2069';
+
 // ---------- تفاصيل الوظيفة ----------
 
 export async function jobPage(ctx) {
@@ -576,7 +580,9 @@ export async function jobPage(ctx) {
       (job.salaryMin || job.salaryMax
         ? '<div class="card mt-2" style="background:var(--surface-2)"><div class="row-between">' +
           '<div><strong>تقدير الراتب بعد الخصم</strong><div class="muted small">حساب تقريبي (تأمينات وضريبة ~22٪) مش عرض رسمي</div></div>' +
-          '<div class="text-end"><div class="salary" id="netSalary">—</div><div class="muted small" id="marketRange">—</div></div></div></div>'
+          '<div class="text-end"><div class="salary" id="netSalary">—</div>' +
+            '<div class="muted small" id="netSalaryBase">—</div>' +
+            '<div class="muted small" id="marketRange">—</div></div></div></div>'
         : '') +
       '<div class="row mt-2"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener" id="mapLink">موقع الشركة على الخريطة</a></div>' +
     '</div>' +
@@ -621,13 +627,22 @@ export async function jobPage(ctx) {
 
   const netEl = document.getElementById('netSalary');
   if (netEl) {
-    const avg = Math.round(((job.salaryMin || 0) + (job.salaryMax || 0)) / 2);
-    netEl.textContent = Math.round(avg * 0.78).toLocaleString('en-US') + ' ج.م صافي تقديري';
+    const min = job.salaryMin || 0;
+    const max = job.salaryMax || 0;
+    const avg = Math.round((min + max) / 2);
+    const netOf = function (v) { return Math.round(v * 0.78); };
+    netEl.textContent = LRI + netOf(avg).toLocaleString('en-US') + ' ج.م' + PDI;
+    // الرقم ده صافي متوسط النطاق — لازم يتقال عشان مايتقريش كأنه صافي الحد الأدنى
+    const baseEl = document.getElementById('netSalaryBase');
+    if (baseEl) {
+      baseEl.textContent = 'محسوب على متوسط النطاق ' + LRI + avg.toLocaleString('en-US') + ' ج.م' + PDI +
+        (min && max ? ' · لو على الحد الأدنى ' + LRI + netOf(min).toLocaleString('en-US') + PDI + ' ج.م' : '');
+    }
     api('/insights').then(function (ins) {
       const row = (ins.depts || []).filter(function (d) { return d.dept === job.dept; })[0];
       const marketEl = document.getElementById('marketRange');
       if (row && marketEl) {
-        marketEl.textContent = 'مدى السوق: ' + row.min.toLocaleString('en-US') + ' - ' + row.max.toLocaleString('en-US') + ' ج.م';
+        marketEl.textContent = 'مدى السوق: ' + LRI + row.min.toLocaleString('en-US') + ' - ' + row.max.toLocaleString('en-US') + ' ج.م' + PDI;
       }
     }).catch(function () {});
   }
