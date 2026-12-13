@@ -548,7 +548,8 @@ export async function applicantsPage(ctx) {
           Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
         '</select>' +
         '<input class="input" id="bulkReason" placeholder="سبب (للرفض مثلاً)" style="max-width:220px" />' +
-        '<button class="btn btn-primary btn-sm" id="bulkApply">تطبيق</button></div>' +
+        '<button class="btn btn-primary btn-sm" id="bulkApply">تطبيق</button>' +
+        '<button class="btn btn-outline btn-sm" id="bulkCompare">قارن المحددين</button></div>' +
     '</div>' +
     '<div id="appTable"></div>' +
     '<div id="appBoard" class="hidden mt-2"></div>';
@@ -620,7 +621,18 @@ export async function applicantsPage(ctx) {
   function updateBulk() {
     document.getElementById('bulkBar').classList.toggle('hidden', selected.size === 0);
     document.getElementById('selCount').textContent = selected.size;
+    const cmp = document.getElementById('bulkCompare');
+    if (cmp) {
+      const ok = selected.size >= 2;
+      cmp.disabled = !ok;
+      cmp.title = ok ? 'افتح المقارنة في صفحة' : 'اختار متقدمين اتنين على الأقل';
+    }
   }
+
+  document.getElementById('bulkCompare').addEventListener('click', function () {
+    if (selected.size < 2) { toast('اختار متقدمين اتنين على الأقل'); return; }
+    navigate('/employer/compare?ids=' + Array.from(selected).slice(0, 4).join(','));
+  });
 
   document.getElementById('jobFilter').addEventListener('change', function (e) {
     const q = e.target.value ? '?jobId=' + encodeURIComponent(e.target.value) : '';
@@ -1485,4 +1497,125 @@ export async function applicantPage(ctx) {
     });
   });
   document.getElementById('printApp').addEventListener('click', function () { window.print(); });
+}
+
+// ============================================================
+// مقارنة المتقدمين — جدول جانب بعض لـ٢–٤ متقدمين، مع تظليل
+// الأعلى في كل معيار وتفصيل المهارات المتوافقة والناقصة.
+// ============================================================
+export async function comparePage(ctx) {
+  if (!guard()) return;
+  const params = new URLSearchParams(location.search);
+  const ids = (params.get('ids') || '').split(',').filter(Boolean).slice(0, 4);
+
+  if (ids.length < 2) {
+    main().innerHTML =
+      '<div class="row-between mb-2"><div><h1 class="mb-0">مقارنة المتقدمين</h1>' +
+        '<p class="muted mb-0">اختار من ٢ لـ٤ متقدمين من صفحة المتقدمين وشوفهم جانب بعض.</p></div></div>' +
+      '<div class="empty"><div class="icon">⚖️</div><h2>محتاج متقدمين اتنين على الأقل</h2>' +
+        '<p>روح صفحة المتقدمين، علّم على المتقدمين اللي عايز تقارنهم، وبعدين اضغط «قارن المحددين».</p>' +
+        '<a class="btn btn-primary" data-link href="/employer/applicants">المتقدمون</a></div>';
+    return;
+  }
+
+  let data;
+  try {
+    data = await api('/employer/compare?ids=' + encodeURIComponent(ids.join(',')));
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>مش عارف أعمل المقارنة</h2><p>' + esc(err.message || '') + '</p>' +
+      '<a class="btn btn-primary" data-link href="/employer/applicants">رجوع للمتقدمين</a></div>';
+    return;
+  }
+  const cands = data.candidates || [];
+  if (cands.length < 2) {
+    main().innerHTML = '<div class="empty"><h2>المتقدمين دول مش متاحين للمقارنة</h2>' +
+      '<p>يمكن واحد منهم اتشال أو مش تابع لإعلاناتك.</p>' +
+      '<a class="btn btn-primary" data-link href="/employer/applicants">رجوع للمتقدمين</a></div>';
+    return;
+  }
+
+  const criteria = data.criteria || ['total', 'skills', 'years', 'education', 'location', 'profile'];
+  const label = {
+    total: 'درجة التوافق', skills: 'المهارات', years: 'سنين الخبرة',
+    education: 'التعليم', location: 'المدينة', profile: 'اكتمال الملف'
+  };
+  function valueOf(c, key) {
+    if (key === 'total') return c.match ? c.match.total : 0;
+    return c.match && c.match.parts ? Math.round(c.match.parts[key] || 0) : 0;
+  }
+  function bestOf(key) {
+    let best = -1;
+    cands.forEach(function (c) { const v = valueOf(c, key); if (v > best) best = v; });
+    return best;
+  }
+  const bestCand = cands.filter(function (c) { return c.id === data.best; })[0];
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div>' +
+      '<a class="small muted" data-link href="/employer/applicants">&larr; كل المتقدمين</a>' +
+      '<h1 class="mb-0">مقارنة ' + cands.length + ' متقدمين</h1>' +
+      '<p class="muted mb-0">الأعلى في كل معيار متعلّم بالأخضر. الأفضل إجمالاً: <strong>' +
+        esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong></p>' +
+    '</div><div class="row">' +
+      '<button class="btn btn-outline btn-sm" id="copyCompare">نسخ لينك المقارنة</button>' +
+      '<button class="btn btn-outline btn-sm" id="printCompare">طباعة</button></div></div>' +
+
+    '<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th style="min-width:130px">المعيار</th>' +
+      cands.map(function (c) {
+        const a = c.applicant || {};
+        return '<th style="min-width:170px">' +
+          '<div class="row" style="gap:8px;align-items:center">' + avatar(a.name || '؟', a.avatarColor) +
+          '<a data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(a.name || 'متقدم') + '</a></div>' +
+          '<div class="small muted">' + esc(a.title || '') + '</div>' +
+          (c.id === data.best ? '<span class="badge badge-ok">الأفضل</span>' : '') + '</th>';
+      }).join('') + '</tr></thead><tbody>' +
+
+      criteria.map(function (key) {
+        const best = bestOf(key);
+        return '<tr><td class="small muted">' + esc(label[key] || key) + '</td>' +
+          cands.map(function (c) {
+            const v = valueOf(c, key);
+            const isBest = v === best && best > 0;
+            return '<td>' + (isBest ? '<strong style="color:var(--brand)">' : '') + v + '%' + (isBest ? '</strong>' : '') + '</td>';
+          }).join('') + '</tr>';
+      }).join('') +
+
+      '<tr><td class="small muted">المرحلة</td>' + cands.map(function (c) {
+        return '<td>' + badge(c.status) + '</td>';
+      }).join('') + '</tr>' +
+
+      '<tr><td class="small muted">المهارات المتوافقة</td>' + cands.map(function (c) {
+        const ms = (c.match && c.match.matchedSkills) || [];
+        return '<td class="small">' + (ms.length ? ms.map(function (x) { return '<span class="chip chip-ok">' + esc(x) + '</span>'; }).join(' ') : '<span class="muted">—</span>') + '</td>';
+      }).join('') + '</tr>' +
+
+      '<tr><td class="small muted">المهارات الناقصة</td>' + cands.map(function (c) {
+        const ms = (c.match && c.match.missingSkills) || [];
+        return '<td class="small">' + (ms.length ? ms.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join(' ') : '<span class="muted">—</span>') + '</td>';
+      }).join('') + '</tr>' +
+
+      '<tr><td class="small muted">سنين الخبرة</td>' + cands.map(function (c) {
+        const a = c.applicant || {};
+        return '<td>' + (a.years || 0) + ' سنة</td>';
+      }).join('') + '</tr>' +
+
+      '<tr><td class="small muted">المدينة</td>' + cands.map(function (c) {
+        return '<td class="small">' + esc((c.applicant || {}).city || '—') + '</td>';
+      }).join('') + '</tr>' +
+
+      '<tr><td class="small muted">إجراء</td>' + cands.map(function (c) {
+        return '<td><a class="btn btn-outline btn-sm" data-link href="/employer/applicants/' + esc(c.id) + '">افتح الملف</a></td>';
+      }).join('') + '</tr>' +
+    '</tbody></table></div>';
+
+  document.getElementById('printCompare').addEventListener('click', function () { window.print(); });
+  document.getElementById('copyCompare').addEventListener('click', async function () {
+    const url = location.origin + '/employer/compare?ids=' + cands.map(function (c) { return c.id; }).join(',');
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('اتنسخ لينك المقارنة');
+    } catch (e) {
+      toast(url);
+    }
+  });
 }

@@ -265,6 +265,7 @@ route('/employer/jobs/:id/edit', emp.jobEditorPage);
 route('/employer/jobs/:id/applicants', emp.applicantsPage);
 route('/employer/applicants', emp.applicantsPage);
 route('/employer/applicants/:id', emp.applicantPage);
+route('/employer/compare', emp.comparePage);
 route('/employer/company', emp.companyPage);
 route('/employer/interviews', emp.interviewsPage);
 route('/employer/offers', emp.offersPage);
