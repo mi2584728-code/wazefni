@@ -102,7 +102,7 @@ async function main() {
       }
       const expected = link.href.split('?')[0];
       const arrived = state.url === expected || (expected !== '/' && state.url.indexOf(expected) === 0);
-      ok(arrived && state.main > 40, 'منيو ' + r.name + ': «' + link.label + '» بينقل لـ ' + expected, state.url + ' len=' + state.main);
+      ok(arrived && state.main > 40 && !state.notFound, 'منيو ' + r.name + ': «' + link.label + '» بينقل لـ ' + expected, state.url + (state.notFound ? ' (صفحة غير موجودة!)' : ''));
     }
   }
 

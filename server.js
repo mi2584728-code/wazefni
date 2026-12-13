@@ -148,13 +148,13 @@ const server = http.createServer(function (req, res) {
   // مسارات الواجهة (نفس قائمة الراوتر في public/js/app.js)
 const SPA_ROUTES = [
   /^\/$/, /^\/jobs$/, /^\/jobs\/[\w-]+$/, /^\/companies$/, /^\/companies\/[\w-]+$/,
-  /^\/p\/[\w-]+$/, /^\/compare$/, /^\/s\/[\w-]+$/, /^\/about$/, /^\/faq$/, /^\/terms$/,
+  /^\/p\/[\w-]+$/, /^\/compare$/, /^\/s\/[\w-]+$/, /^\/about$/, /^\/terms$/,
   /^\/privacy$/, /^\/salaries$/, /^\/embed\/[\w-]+$/, /^\/login$/, /^\/register$/,
   /^\/me\/(profile|cv|applications|saved|activity|settings|interviews|offers|referrals)$/,
   /^\/messages$/, /^\/messages\/[\w-]+$/,
   /^\/employer$/, /^\/employer\/jobs$/, /^\/employer\/jobs\/new$/, /^\/employer\/jobs\/[\w-]+\/edit$/,
-  /^\/employer\/jobs\/[\w-]+\/applicants$/, /^\/employer\/(applicants|company|report|team|interviews|messages|settings|offers|templates|reports|analytics)$/,
-  /^\/admin$/, /^\/admin\/(users|jobs|audit|manage|companies|moderation|tickets|reports|salaries|roles)$/
+  /^\/employer\/jobs\/[\w-]+\/applicants$/, /^\/employer\/(applicants|company|report|team)$/,
+  /^\/admin$/, /^\/admin\/(users|jobs|audit|manage)$/
 ];
 
 function isSpaRoute(pathname) {

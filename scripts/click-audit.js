@@ -75,8 +75,22 @@ const COLLECT = function () {
   }).filter(function (x) { return x.visible; });
 };
 
+function roleFor(url) {
+  if (url.indexOf('/admin') === 0) return 'admin';
+  if (url.indexOf('/employer') === 0) return 'employer';
+  if (url.indexOf('/me/') === 0 || url.indexOf('/messages') === 0) return 'seeker';
+  return null;
+}
+
 async function main() {
-  const only = process.env.PAGES ? process.env.PAGES.split(',') : null;
+  let pages = PAGES;
+  if (process.env.PAGES) {
+    pages = process.env.PAGES.split(',').map(function (u) {
+      const url = u.trim();
+      return { url: url, role: roleFor(url) };
+    });
+  }
+  const only = null;
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
@@ -119,7 +133,7 @@ async function main() {
   const report = [];
   let currentRole = 'none';
 
-  for (const spec of PAGES) {
+  for (const spec of pages) {
     if (only && only.indexOf(spec.url) === -1) continue;
     const role = spec.role || null;
     if ((role || 'none') !== currentRole) {
