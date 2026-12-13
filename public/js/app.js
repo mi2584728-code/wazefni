@@ -12,6 +12,16 @@ import * as emp from './pages-employer.js';
 import * as adm from './pages-admin.js';
 
 // ---------- الوضع الليلي ----------
+// إعدادات العرض: الكثافة، التباين، تقليل الحركة (بنود ٤٠٠، ٤٠٢، ٤١٨)
+function applyDisplay() {
+  const density = localStorage.getItem('wz-density') || 'comfortable';
+  const contrast = localStorage.getItem('wz-contrast') || 'normal';
+  const motion = localStorage.getItem('wz-motion') || 'auto';
+  document.body.setAttribute('data-density', density);
+  document.body.setAttribute('data-contrast', contrast);
+  document.body.setAttribute('data-motion', motion);
+}
+
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem('wz-theme', theme);
@@ -182,6 +192,7 @@ route('/admin/manage', adm.managePage);
 // ---------- بدء التشغيل ----------
 async function boot() {
   applyTheme(state.theme);
+  applyDisplay();
   document.getElementById('year').textContent = new Date().getFullYear();
   document.getElementById('themeToggle').addEventListener('click', function () {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -219,6 +230,7 @@ async function boot() {
   // تحديث الإشعارات كل دقيقة
   setInterval(refreshNotifications, 60000);
   initLiveNotifications();
+  registerServiceWorker();
 }
 
 let liveSource = null;
@@ -249,6 +261,21 @@ export function initLiveNotifications() {
   } catch (e) { /* المتصفح مش داعم */ }
 }
 
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  installPrompt = e;
+  const btn = document.getElementById('installApp');
+  if (btn) btn.classList.remove('hidden');
+});
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || window.__WZ_NO_SW) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () { /* مش مشكلة لو فشل */ });
+  });
+}
+
 export function refreshHeader() {
   renderAccount();
   renderTabbar();
@@ -257,5 +284,13 @@ export function refreshHeader() {
   initLiveNotifications();
 }
 
-window.__wz = { refreshHeader: refreshHeader, state: state };
+window.__wz = {
+  refreshHeader: refreshHeader, state: state, applyDisplay: applyDisplay,
+  install: function () {
+    if (!installPrompt) return false;
+    installPrompt.prompt();
+    installPrompt = null;
+    return true;
+  }
+};
 boot();

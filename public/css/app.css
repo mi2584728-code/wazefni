@@ -396,3 +396,59 @@ table.table { width: 100%; border-collapse: collapse; font-size: .87rem; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ============================================================
+   إعدادات العرض: كثافة، تباين عالي، تقليل الحركة
+   ============================================================ */
+
+/* كثافة مريحة (افتراضي) / كثيفة (بند ٤٠٢) */
+body[data-density="compact"] {
+  --pad: 12px;
+}
+body[data-density="compact"] .card { padding: 12px; }
+body[data-density="compact"] .table th,
+body[data-density="compact"] .table td { padding: 6px 8px; }
+body[data-density="compact"] .stack { gap: 8px; }
+body[data-density="compact"] .kpis { gap: 8px; }
+body[data-density="compact"] .stat { padding: 10px; }
+
+/* تباين عالي (بند ٤١٨) */
+body[data-contrast="high"] {
+  --ink: #000000;
+  --muted: #1f2937;
+  --line: #111827;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --brand: #04503f;
+  --brand-600: #033d30;
+  --brand-100: #d1fae5;
+  --shadow-sm: none;
+  --shadow-md: none;
+}
+body[data-contrast="high"] .card,
+body[data-contrast="high"] .btn,
+body[data-contrast="high"] .input,
+body[data-contrast="high"] .select,
+body[data-contrast="high"] .textarea {
+  border-width: 2px !important;
+  border-color: #111827 !important;
+}
+body[data-contrast="high"] a { text-decoration: underline; }
+
+/* تقليل الحركة يدوي (بند ٤٠٠) */
+body[data-motion="reduced"] *,
+body[data-motion="reduced"] *::before,
+body[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* لوحة المتقدمين بالسحب والإفلات (بند ٣٩٨) */
+.kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.kanban-col { min-width: 240px; flex: 1; background: var(--surface-2); border-radius: var(--r-md); padding: 10px; }
+.kanban-col.over { outline: 2px dashed var(--brand); }
+.kanban-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px; margin-bottom: 8px; cursor: grab; }
+.kanban-card:active { cursor: grabbing; }
+.kanban-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: .85rem; }

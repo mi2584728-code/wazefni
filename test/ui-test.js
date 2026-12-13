@@ -24,7 +24,7 @@ async function main() {
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=ar'] });
   const page = await browser.newPage();
   await page.setViewport({ width: 1366, height: 900 });
-  await page.evaluateOnNewDocument(function () { window.__WZ_NO_SSE = true; });
+  await page.evaluateOnNewDocument(function () { window.__WZ_NO_SSE = true; window.__WZ_NO_SW = true; });
   page.on('console', function (msg) { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('requestfailed', function (req) {
     if (req.url().indexOf('fonts.g') === -1) badRequests.push(req.url() + ' ' + (req.failure() && req.failure().errorText));
@@ -145,6 +145,23 @@ async function main() {
   t = await text();
   ok(t.indexOf('أحمد سيد') !== -1 && t.indexOf('الخبرة') !== -1, 'الملف العام للباحث');
 
+  await go('/me/settings');
+  ok(!!(await page.$('#densitySel')) && !!(await page.$('#contrastSel')) && !!(await page.$('#motionSel')), 'إعدادات شكل الموقع');
+  await page.select('#densitySel', 'compact');
+  await sleep(400);
+  const density = await page.evaluate(function () { return document.body.getAttribute('data-density'); });
+  ok(density === 'compact', 'اختيار الكثافة بيتطبق', density);
+  await page.select('#densitySel', 'comfortable');
+
+  await go('/jobs');
+  await page.evaluate(function () { document.documentElement.style.fontSize = '200%'; });
+  await sleep(500);
+  const zoomOk = await page.evaluate(function () {
+    return document.documentElement.scrollWidth <= window.innerWidth + 4;
+  });
+  ok(zoomOk, 'تكبير الخط ٢٠٠٪ من غير كسر التخطيط');
+  await page.evaluate(function () { document.documentElement.style.fontSize = ''; });
+
   await go('/me/offers');
   t = await text();
   ok(t.indexOf('عروض العمل') !== -1, 'صفحة عروض العمل');
@@ -240,6 +257,12 @@ async function main() {
   t = await text();
   ok(t.indexOf('تقرير اللوحة') !== -1 && (await page.$$('.stat')).length >= 4, 'تقرير اللوحة قابل للطباعة');
   await shot('employer-report');
+
+  await go('/employer/applicants');
+  ok(!!(await page.$('#viewToggle')), 'زر لوحة السحب بين المراحل');
+  await page.click('#viewToggle');
+  await sleep(700);
+  ok((await page.$$('.kanban-col')).length >= 5, 'لوحة المراحل ظاهرة بالسحب');
 
   await go('/employer/team');
   t = await text();

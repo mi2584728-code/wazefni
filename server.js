@@ -13,6 +13,7 @@ const store = require('./lib/store');
 const { seed } = require('./lib/seed');
 const api = require('./lib/api');
 const batch9 = require('./lib/routes-batch9');
+const batch10 = require('./lib/routes-batch10');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -175,6 +176,10 @@ const server = http.createServer(function (req, res) {
 });
 
 server.listen(PORT, function () {
+  try {
+    const backup = batch10.dailyBackup();
+    if (backup) console.log('نسخة احتياطية: ' + backup.name);
+  } catch (e) { /* تجاهل */ }
   const reminders = api.runBootJobs();
   if (reminders) console.log('تذكيرات مقابلات: ' + reminders);
   const db = store.get();

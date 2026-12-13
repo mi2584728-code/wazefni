@@ -870,6 +870,22 @@ async function main() {
   r = await call(anon, 'GET', '/public-stats');
   ok(r.status === 200 && typeof r.data.jobs === 'number', 'إحصائيات عامة للزوار', r.status);
 
+  // ---------- دفعة ١٠: النسخ الاحتياطي وإعدادات العرض ----------
+  await call(admin, 'POST', '/auth/login', { email: 'admin@wazefni.app', password: 'demo1234' });
+  r = await call(admin, 'GET', '/admin/backups');
+  ok(r.status === 200 && Array.isArray(r.data.backups), 'قائمة النسخ الاحتياطية', r.status);
+  const backupsBefore = r.data.backups.length;
+  r = await call(admin, 'POST', '/admin/backups');
+  ok(r.status === 201 && r.data.backups.length >= backupsBefore + 1, 'إنشاء نسخة احتياطية', r.status);
+  const backupName = r.data.backup.name;
+  const backupFile = await fetch(BASE + '/api/admin/backups/' + backupName, { headers: { Cookie: admin.get() } });
+  const backupText = await backupFile.text();
+  ok(backupFile.status === 200 && backupText.indexOf('"users"') !== -1, 'تنزيل النسخة الاحتياطية', backupFile.status);
+  const offline = await fetch(BASE + '/offline.html');
+  ok(offline.status === 200, 'صفحة أوفلاين متاحة', offline.status);
+  const sw = await fetch(BASE + '/sw.js');
+  ok(sw.status === 200, 'service worker متاح', sw.status);
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

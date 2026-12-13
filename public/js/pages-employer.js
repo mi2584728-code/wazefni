@@ -512,7 +512,8 @@ export async function applicantsPage(ctx) {
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">المتقدمون</h1>' +
       '<p class="muted mb-0" id="appCount">' + appsData.total + ' متقدم — مرتبين بدرجة التوافق.</p></div>' +
-      '<a class="btn btn-outline btn-sm" id="exportApplicants" href="/api/employer/applicants/export' + (jobId ? '?jobId=' + encodeURIComponent(jobId) : '') + '">' + icon('download', 16) + ' تصدير نتائج الفرز (CSV)</a></div>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="viewToggle">لوحة بالسحب</button>' +
+      '<a class="btn btn-outline btn-sm" id="exportApplicants" href="/api/employer/applicants/export' + (jobId ? '?jobId=' + encodeURIComponent(jobId) : '') + '">' + icon('download', 16) + ' تصدير الفرز (CSV)</a></div></div>' +
     '<div class="card mb-2"><div class="row">' +
       '<select class="select" id="jobFilter" style="max-width:260px"><option value="">كل الوظائف</option>' +
         jobsData.jobs.map(function (j) {
@@ -537,7 +538,8 @@ export async function applicantsPage(ctx) {
         '<input class="input" id="bulkReason" placeholder="سبب (للرفض مثلاً)" style="max-width:220px" />' +
         '<button class="btn btn-primary btn-sm" id="bulkApply">تطبيق</button></div>' +
     '</div>' +
-    '<div id="appTable"></div>';
+    '<div id="appTable"></div>' +
+    '<div id="appBoard" class="hidden mt-2"></div>';
 
   let selected = new Set();
 
@@ -647,7 +649,57 @@ export async function applicantsPage(ctx) {
     applicantsPage(ctx);
   });
 
+  // لوحة السحب والإفلات بين المراحل (بند ٣٩٨)
+  let boardMode = false;
+  function renderBoard() {
+    const box = document.getElementById('appBoard');
+    if (!boardMode) { box.classList.add('hidden'); document.getElementById('appTable').classList.remove('hidden'); return; }
+    box.classList.remove('hidden');
+    document.getElementById('appTable').classList.add('hidden');
+    const stages = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];
+    const list = appsData.applicants;
+    box.innerHTML = '<div class="kanban">' + stages.map(function (st) {
+      const items = list.filter(function (a) { return a.status === st; });
+      return '<div class="kanban-col" data-col="' + st + '">' +
+        '<div class="kanban-head"><strong>' + (LABELS.stage[st] || st) + '</strong><span class="chip">' + items.length + '</span></div>' +
+        items.map(function (a) {
+          return '<div class="kanban-card" draggable="true" data-card="' + esc(a.id) + '">' +
+            '<strong class="small">' + esc(a.applicant.name) + '</strong>' +
+            '<div class="muted small">' + esc(a.job ? a.job.title : '') + '</div>' +
+            '<div class="small">' + (a.match ? a.match.total + '% توافق' : '') + '</div></div>';
+        }).join('') + '</div>';
+    }).join('') + '</div>';
+
+    let dragId = null;
+    box.querySelectorAll('[data-card]').forEach(function (card) {
+      card.addEventListener('dragstart', function () { dragId = card.getAttribute('data-card'); });
+    });
+    box.querySelectorAll('[data-col]').forEach(function (col) {
+      col.addEventListener('dragover', function (e) { e.preventDefault(); col.classList.add('over'); });
+      col.addEventListener('dragleave', function () { col.classList.remove('over'); });
+      col.addEventListener('drop', async function (e) {
+        e.preventDefault();
+        col.classList.remove('over');
+        if (!dragId) return;
+        const status = col.getAttribute('data-col');
+        try {
+          await api('/applications/' + dragId, { method: 'PATCH', body: { status: status } });
+          toast('اتنقل المتقدم لـ ' + (LABELS.stage[status] || status), 'success');
+          applicantsPage(ctx);
+        } catch (err) { toast(err.message, 'error'); }
+        dragId = null;
+      });
+    });
+  }
+
+  document.getElementById('viewToggle').addEventListener('click', function () {
+    boardMode = !boardMode;
+    document.getElementById('viewToggle').textContent = boardMode ? 'عرض جدول' : 'لوحة بالسحب';
+    renderBoard();
+  });
+
   render();
+  renderBoard();
 }
 
 function openApplicant(app, onChanged) {

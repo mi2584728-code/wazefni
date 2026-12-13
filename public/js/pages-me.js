@@ -1271,6 +1271,18 @@ export async function settingsPage() {
         }).join('') : '<p class="muted small">مفيش مستخدمين محظورين.</p>') +
       '</div>' +
     '</div>' +
+    '<div class="card mt-2"><h2 class="mb-1">شكل الموقع</h2>' +
+      '<div class="grid grid-3" style="gap:12px">' +
+        '<div class="field"><label>الكثافة</label><select class="select" id="densitySel">' +
+          '<option value="comfortable">مريحة</option><option value="compact">كثيفة</option></select></div>' +
+        '<div class="field"><label>التباين</label><select class="select" id="contrastSel">' +
+          '<option value="normal">عادي</option><option value="high">تباين عالي</option></select></div>' +
+        '<div class="field"><label>الحركة</label><select class="select" id="motionSel">' +
+          '<option value="auto">عادية</option><option value="reduced">مقللة</option></select></div>' +
+      '</div>' +
+      '<p class="small muted">الإعدادات دي بتتطبق على الجهاز ده وبتحترم إعداد نظام التشغيل لو مختار "عادية".</p>' +
+      '<button class="btn btn-outline btn-sm hidden" id="installApp">ثبّت وظفني على جهازك</button>' +
+    '</div>' +
     '<div class="card mt-2"><h2 class="mb-1">إخفاء أقسام من ملفك العام</h2>' +
       '<p class="muted small">اختار الأقسام اللي مش عايز أصحاب العمل يشوفوها في ملفك العام. صاحب العمل صاحب الطلب لسه بيشوف طلبك كامل.</p>' +
       '<div class="row" style="flex-wrap:wrap;gap:10px">' +
@@ -1297,6 +1309,30 @@ export async function settingsPage() {
       toast('اتحفظت الإعدادات', 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
+
+  const installBtn = document.getElementById('installApp');
+  if (installBtn) installBtn.addEventListener('click', function () {
+    if (!window.__wz || !window.__wz.install || !window.__wz.install()) {
+      toast('التثبيت متاح من قائمة المتصفح: إضافة للشاشة الرئيسية', 'success');
+    }
+  });
+
+  const densitySel = document.getElementById('densitySel');
+  if (densitySel) {
+    densitySel.value = localStorage.getItem('wz-density') || 'comfortable';
+    document.getElementById('contrastSel').value = localStorage.getItem('wz-contrast') || 'normal';
+    document.getElementById('motionSel').value = localStorage.getItem('wz-motion') || 'auto';
+    function saveDisplay() {
+      localStorage.setItem('wz-density', densitySel.value);
+      localStorage.setItem('wz-contrast', document.getElementById('contrastSel').value);
+      localStorage.setItem('wz-motion', document.getElementById('motionSel').value);
+      if (window.__wz && window.__wz.applyDisplay) window.__wz.applyDisplay();
+      toast('اتحفظ شكل الموقع', 'success');
+    }
+    densitySel.addEventListener('change', saveDisplay);
+    document.getElementById('contrastSel').addEventListener('change', saveDisplay);
+    document.getElementById('motionSel').addEventListener('change', saveDisplay);
+  }
 
   const saveHide = document.getElementById('saveHide');
   if (saveHide) saveHide.addEventListener('click', async function () {

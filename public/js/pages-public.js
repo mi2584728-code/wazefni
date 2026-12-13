@@ -765,7 +765,7 @@ export async function companyPage(ctx) {
   const reviews = await api('/companies/' + c.id + '/reviews').catch(function () { return { reviews: [], average: null, count: 0 }; });
 
   main().innerHTML =
-    '<div class="card"><div class="row">' +
+    '<div class="card" style="' + (c.color ? '--brand:' + esc(c.color) + ';--brand-600:' + esc(c.color) : '') + '"><div class="row">' +
       (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover" />' : jobLogo(c, true)) +
       '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div>' +
