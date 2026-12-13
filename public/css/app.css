@@ -80,8 +80,9 @@ strong { font-weight: 700; }
 img { max-width: 100%; }
 hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 
-.skip-link { position: absolute; right: -999px; top: 8px; z-index: 100; background: var(--brand); color: #fff; padding: 8px 14px; border-radius: var(--r-sm); }
-.skip-link:focus { right: 8px; }
+.skip-link { position: absolute; right: 8px; top: -80px; z-index: 100; background: var(--brand); color: #fff; padding: 8px 14px; border-radius: var(--r-sm); transition: top .15s ease; }
+.skip-link:focus { top: 8px; }
+html, body { max-width: 100%; overflow-x: clip; }
 
 /* ---------- الشريط العلوي ---------- */
 .topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -517,3 +518,39 @@ body[data-motion="reduced"] *::after {
   cursor: pointer;
 }
 [dir="ltr"] .mobile-menu .mm-logout { text-align: left; }
+
+/* ---------- مقاسات الدوس على الموبايل (٤٤px كحد أدنى) ---------- */
+@media (max-width: 760px) {
+  #main button,
+  #main .btn,
+  #main a.btn,
+  #main .chip,
+  #main .pill-tabs a,
+  #main .pagination button,
+  #main .pagination a,
+  #main select,
+  #main input[type="checkbox"] {
+    min-height: 44px;
+  }
+  #main input[type="checkbox"] { min-width: 22px; min-height: 22px; }
+  #main button.icon-btn,
+  #main .icon-btn,
+  #main a.icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* اللينكات النصية: مساحة دوس أكبر من غير ما الشكل يتغير */
+  #main a:not(.btn):not(.job-card):not(.card) {
+    display: inline-block;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  #main .pagination { flex-wrap: wrap; gap: 6px; }
+  #main .filters,
+  #main .filter-row,
+  #main .chips,
+  #main .row { flex-wrap: wrap; }
+  #main .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #main .tabs, #main .pill-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  #main .modal, #main .sheet { max-width: 100%; }
+}
