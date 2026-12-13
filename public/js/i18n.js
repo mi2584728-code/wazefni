@@ -102,7 +102,19 @@ export function setLang(next) {
   if (current === 'en') applyI18n();
 }
 
+// الترجمة الإنجليزية متوقفة مؤقتًا: نصوص الواجهة الثابتة عربية بنسبة ٩٢–١٠٠٪،
+// والقاموس بالاستبدال بيسرّب خلطة عربي/إنجليزي. لحد ما النصوص تتنقل لمفاتيح i18n
+// بنثبّت اللغة عربي مهما كان محفوظ في المتصفح.
+const EN_UI_ENABLED = false;
+
 export function initLang() {
+  if (!EN_UI_ENABLED) {
+    current = 'ar';
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* تجاهل */ }
+    document.documentElement.lang = 'ar';
+    document.documentElement.dir = 'rtl';
+    return;
+  }
   let saved = null;
   try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) { saved = null; }
   setLang(saved === 'en' ? 'en' : 'ar');
@@ -118,6 +130,7 @@ export function initLang() {
 }
 
 export function toggleLang() {
+  if (!EN_UI_ENABLED) return 'ar';
   setLang(current === 'en' ? 'ar' : 'en');
   return current;
 }

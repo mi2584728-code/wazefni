@@ -322,7 +322,7 @@ async function boot() {
   applyTheme(state.theme);
   applyDisplay();
   document.getElementById('year').textContent = new Date().getFullYear();
-  const langBtn = document.getElementById('langBtn');
+  const langBtn = document.getElementById('langBtn'); // اتشال من الهيدر مؤقتًا (شوف i18n.js)
   if (langBtn) {
     langBtn.textContent = isEnglish() ? 'ع' : 'EN';
     langBtn.title = isEnglish() ? 'العربية' : 'English';

@@ -47,5 +47,7 @@ const ROUTES = {
   console.log(JSON.stringify(rows));
   console.log('ISSUES=' + bad.length + '/' + rows.length);
   bad.forEach(function (row) { console.log('BAD ' + row[0] + ' ' + row[1] + ' ' + JSON.stringify(row[2])); });
-  await b.close();
+  const bproc = b.process();
+  try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
+  try { if (bproc && !bproc.killed) bproc.kill('SIGKILL'); } catch (_) {}
 })();

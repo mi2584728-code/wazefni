@@ -47,5 +47,7 @@ function arRatio(text) {
   console.log(JSON.stringify(out, null, 1));
   const avg = Math.round(out.reduce((a, o) => a + o.arabicLeft, 0) / out.length);
   console.log('AVG ARABIC LEFT:', avg + '%');
-  await b.close();
+  const bproc = b.process();
+  try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
+  try { if (bproc && !bproc.killed) bproc.kill('SIGKILL'); } catch (_) {}
 })();

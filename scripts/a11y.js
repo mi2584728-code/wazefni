@@ -47,5 +47,7 @@ const ROUTES = [
     await p.close();
   }
   console.log(JSON.stringify(out, null, 1));
-  await b.close();
+  const bproc = b.process();
+  try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
+  try { if (bproc && !bproc.killed) bproc.kill('SIGKILL'); } catch (_) {}
 })();
