@@ -960,7 +960,6 @@ export async function loginPage() {
         '<div class="row">' +
           '<button class="btn btn-outline btn-sm" data-demo="seeker">باحث عن عمل</button>' +
           '<button class="btn btn-outline btn-sm" data-demo="employer">صاحب عمل</button>' +
-          '<button class="btn btn-outline btn-sm" data-demo="admin">إدارة</button>' +
         '</div>' +
         '<p class="small muted mt-2 mb-0">مفيش حساب؟ <a href="/register" data-link>سجّل الآن</a></p>' +
       '</div>' +
@@ -1020,6 +1019,11 @@ export async function registerPage() {
     '<div style="max-width:560px;margin:30px auto">' +
       '<div class="card">' +
         '<h1 class="mb-1">حساب جديد</h1>' +
+        '<div class="card" style="background:var(--bg-soft);border:1px solid var(--line);padding:12px;margin-bottom:14px">' +
+          '<strong class="small">التسجيل مقفول في النسخة التجريبية.</strong>' +
+          '<p class="small muted mb-0">دي نسخة عرض على استضافة عامة، فمش بنستقبل حسابات جديدة. جرّب الحسابات الجاهزة من صفحة ' +
+            '<a href="/login" data-link>تسجيل الدخول</a> — باحث أو صاحب عمل، بضغطة واحدة.</p>' +
+        '</div>' +
         '<p class="muted">اختار نوع الحساب وابدأ في دقيقة.</p>' +
         '<form id="regForm">' +
           '<div class="row mb-2" id="roleToggle">' +

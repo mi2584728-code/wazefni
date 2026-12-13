@@ -733,6 +733,8 @@ export const DICT = {
   "نبض الصحة": "Nabd Health",
   "استوديو ويب": "Web studio",
   "منصة توظيف عربية": "Arabic job platform",
+  "التسجيل مقفول في النسخة التجريبية.": "Registration is closed in the demo build.",
+  "دي نسخة عرض على استضافة عامة، فمش بنستقبل حسابات جديدة. جرّب الحسابات الجاهزة من صفحة": "This is a demo on public hosting, so we are not accepting new accounts. Try the ready-made accounts from the",
 };
 
-export const DICT_SIZE = 732;
+export const DICT_SIZE = 734;
