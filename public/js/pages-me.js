@@ -1836,9 +1836,9 @@ export async function interviewsPage() {
     const diff = new Date(iso).getTime() - Date.now();
     if (diff <= 0) return '';
     const mins = Math.round(diff / 60000);
-    if (mins < 60) return 'بعد ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
+    if (mins < 60) return 'بعد ' + (mins === 2 ? 'دقيقتين' : arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق'));
     const hours = Math.round(diff / 3600000);
-    if (hours < 24) return 'فاضل ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
+    if (hours < 24) return 'فاضل ' + (hours === 2 ? 'ساعتين' : arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات'));
     const days = Math.round(hours / 24);
     return days === 1 ? 'بكرة' : 'فاضل ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
   }

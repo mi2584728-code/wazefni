@@ -159,12 +159,12 @@ export function fmtRelative(iso) {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diff / 60000);
   if (mins < 1) return 'الآن';
-  if (mins < 60) return 'من ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
+  if (mins < 60) return 'من ' + (mins === 2 ? 'دقيقتين' : arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق'));
   const hours = Math.round(mins / 60);
-  if (hours < 24) return 'من ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
+  if (hours < 24) return 'من ' + (hours === 2 ? 'ساعتين' : arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات'));
   const days = Math.round(hours / 24);
   if (days === 1) return 'امبارح';
-  if (days < 30) return 'من ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
+  if (days < 30) return 'من ' + (days === 2 ? 'يومين' : arPhrase(days, 'يوم', 'يومين', 'أيام'));
   return fmtDate(iso);
 }
 
