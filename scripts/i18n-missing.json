@@ -1,7 +1,6 @@
 [
  "ع",
  "العربية",
- "الآن",
  "شركة",
  "<button class=\"icon-btn\" data-close aria-label=\"إغلاق\">",
  "<button class=\"btn btn-ghost\" data-close>إلغاء</button>",
@@ -634,7 +633,6 @@
  "<div class=\"empty\"><div class=\"icon\">🔍</div><h3>مفيش نتائج بالفلاتر دي</h3><p>جرّب تشيل بعض الفلاتر أو تغيّر كلمة البحث.</p></div>",
  ">السابق</button>",
  ">التالي</button>",
- "وظيفة",
  "<p class=\"small muted\">هيتم إرسال طلبك على الوظائف المختارة برسالة تعريفية واحدة. الوظائف اللي قدمت عليها قبل كده هتتخطى.</p>",
  "<div class=\"field\"><label>رسالة تعريفية (اختياري)</label><textarea class=\"textarea\" id=\"bulkCover\" rows=\"4\"></textarea></div>",
  "<button class=\"btn btn-primary\" id=\"bulkSend\">إرسال الطلبات</button><button class=\"btn btn-ghost\" data-close>إلغاء</button>",
