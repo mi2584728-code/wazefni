@@ -563,6 +563,13 @@ body[data-motion="reduced"] *::after {
 
 /* على الموبايل: التوست يطلع فوق شريط التنقل السفلي مش فوقه */
 @media (max-width: 720px) {
-  .toasts { bottom: calc(74px + env(safe-area-inset-bottom)); inset-inline-start: 12px; inset-inline-end: 12px; }
+  /* على الموبايل التوست يطلع فوق تحت الهيدر: مش بيغطي كروت ولا شريط التنقل */
+  .toasts {
+    top: calc(var(--header-h) + 8px);
+    bottom: auto;
+    inset-inline-start: 12px;
+    inset-inline-end: 12px;
+    z-index: 130;
+  }
   .toast { max-width: none; }
 }
