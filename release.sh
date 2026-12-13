@@ -1,25 +1,70 @@
 #!/usr/bin/env bash
 # ============================================================
 # release.sh — بوابة ما قبل الريليز لوظفني
-# بتشغّل ٣ فحوص بالتوازي (كل واحد على بورت وبيانات لوحدها)، وبعدين فحص الترجمة:
-#   ١) audit390.js        → ISSUES لازم ٠ (عناصر بره 390، أرقام عربية-هندية، أكواد إنجليزي، مطابقة العدد)
-#   ٢) a11y.js            → صفر مخالفات (أهداف لمس، aria-current، alt، lang)
-#   ٣) journey.js         → الرحلة كاملة بكليك (باحث + صاحب عمل + الحدود)
-#   ٤) حالة الترجمة       → زرار EN مش راجع، والواجهة عربية فقط
-# التوازي مقصود: الفحوص الثلاثة بتاخد ~٢٠٠ ثانية ورا بعضها، و~١٠٠ ثانية مع بعض.
-# كل مرحلة ليها WZ_DATA_DIR في /tmp عشان ما تتخانقش على نفس ملف البيانات.
-# النتيجة بتتكتب سطر بسطر في /tmp/rel-verdict.txt عشان تفضل موجودة لو الشل قُطع.
-# الاستخدام: bash release.sh
+#
+# خمسة فحوص، وكل فحص بيكتب سطره بنفسه في /tmp/rel-verdict.txt:
+#   ٠) fresh-visit.js  → زائر جديد تمامًا (ستوريدج فاضي + ريلود): الصفحة لازم ترسم، صفر أخطاء
+#   ١) audit390.js     → ISSUES=0 (عناصر بره 390، أرقام عربي-هندي، أكواد إنجليزي، مطابقة العدد)
+#   ٢) a11y.js         → صفر مخالفات (أهداف لمس، aria-current، alt، lang)
+#   ٣) journey.js      → الرحلة الكاملة بكليك (باحث + صاحب عمل + الحدود)
+#   ٤) الترجمة         → زرار EN مش راجع (بيتكتب من البوابة نفسها)
+#
+# الاستخدام:
+#   bash release.sh            → كل الفحوص (على ماكينة عادية: ~٣ دقايق)
+#   bash release.sh fast       → ٠+١+٢+٤ بالتوازي (~٧٠ ثانية)
+#   bash release.sh journey    → الرحلة لوحدها (~٩٠ ثانية) وبعدها الحكم النهائي
+#
+# السبب: الشل عند الوكيل بيقطع عند ١٢٠ ثانية. فالرحلة بتشتغل لوحدها في استدعاء تاني،
+# وكل استدعاء بياخد رقم تشغيل (RUN_ID) — والحكم النهائي ما بيتقالش «كله تمام» غير لما
+# الأربع سطور بتاعة نفس رقم التشغيل تكون موجودة وPASS. سطر الحكم بيطلع دايمًا (trap EXIT)
+# حتى لو الشل قطع أو فحص وقع.
 # ============================================================
 set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT" || exit 1
-VERDICT=/tmp/rel-verdict.txt
-: > "$VERDICT"
-FAILED=0
-say() { echo "$1"; echo "$1" >> "$VERDICT"; }
 
-phase() { # $1=اسم المرحلة  $2=البورت  $3=السكربت  $4=اللافتة في ملف النتيجة
+VERDICT=/tmp/rel-verdict.txt
+RUNID_FILE=/tmp/rel-run-id
+PART="${1:-all}"
+
+LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة")
+
+if [ "$PART" = "journey" ]; then
+  RUNID=$(cat "$RUNID_FILE" 2>/dev/null || true)
+  if [ -z "${RUNID:-}" ]; then RUNID=$(date +%s); echo "$RUNID" > "$RUNID_FILE"; fi
+else
+  RUNID=$(date +%s); echo "$RUNID" > "$RUNID_FILE"; : > "$VERDICT"
+fi
+
+line() { echo "$RUNID|$1: $2" >> "$VERDICT"; }
+
+final() {
+  echo
+  echo "== الحكم (تشغيل $RUNID) =="
+  local missing=0 bad=0 l r
+  for L in "${LABELS[@]}"; do
+    l=$(grep -F "$RUNID|$L: " "$VERDICT" 2>/dev/null | tail -1)
+    if [ -z "$l" ]; then
+      echo "  … $L: لسه ما اشتغلش"
+      missing=$((missing + 1))
+    else
+      r="${l#*|}"
+      echo "  $r"
+      case "$r" in *PASS*) ;; *) bad=$((bad + 1)) ;; esac
+    fi
+  done
+  if [ "$missing" -gt 0 ]; then
+    echo "== ناقص — مش مسموح بالريليز =="
+    if [ "$PART" = "fast" ]; then echo "   كمّل بـ: bash release.sh journey"; fi
+  elif [ "$bad" -gt 0 ]; then
+    echo "== الريليز موقوف =="
+  else
+    echo "== كله تمام — الريليز مسموح =="
+  fi
+}
+trap final EXIT
+
+phase() { # $1=اسم  $2=البورت  $3=السكربت  $4=اللافتة
   local name="$1" port="$2" script="$3" label="$4"
   local ddir="/tmp/rel-data-$name"
   rm -rf "$ddir"; mkdir -p "$ddir"
@@ -29,49 +74,55 @@ phase() { # $1=اسم المرحلة  $2=البورت  $3=السكربت  $4=ا�
     if curl -s --max-time 2 "http://localhost:$port/api/health" | grep -q '"ok":true'; then break; fi
     sleep 0.5
   done
-  ( cd "$ROOT" && BASE="http://localhost:$port" VERDICT_FILE="$VERDICT" PHASE_LABEL="$label" node "$script" > "/tmp/rel-$name.log" 2>&1 )
+  ( cd "$ROOT" && BASE="http://localhost:$port" VERDICT_FILE="$VERDICT" PHASE_LABEL="$label" RUN_ID="$RUNID" node "$script" > "/tmp/rel-$name.log" 2>&1 )
   local rc=$?
   kill "$spid" 2>/dev/null
   wait "$spid" 2>/dev/null
-  return $rc
+  if [ "$rc" != "0" ] && ! grep -qF "$RUNID|$label: " "$VERDICT" 2>/dev/null; then
+    line "$label" "وقعت قبل ما تكتب نتيجة FAIL"
+  fi
+  return 0
 }
 
-check_phase() { # $1=اللافتة
-  local line; line=$(grep -F "$1: " "$VERDICT" 2>/dev/null | tail -1)
-  if [ -z "$line" ]; then
-    say "$1: ما كتبش نتيجة ✗"; FAILED=1
-  elif printf '%s' "$line" | grep -q "PASS"; then
-    echo "$line"
+gate_translation() {
+  if grep -q 'id="langBtn"' public/index.html; then
+    line "٤/٤ الترجمة" "زرار EN رجع للهيدر من غير ما الترجمة تخلص FAIL"
   else
-    say "$line ✗"; FAILED=1
+    line "٤/٤ الترجمة" "زرار EN متوقف، والواجهة عربية فقط (الترجمة الحقيقية planned) PASS"
   fi
 }
 
-echo "== وظفني: بوابة الريليز =="
-echo "— ٠/٤ زائر جديد، وبعده ١/٣ فحص 390، ٢/٣ إمكانية الوصول، ٣/٣ الرحلة (بالتوازي) —"
-
-phase fresh 3123 scripts/fresh-visit.js "٠/٤ زائر جديد" & P0=$!
-phase audit 3124 scripts/audit390.js "١/٣ فحص 390" & P1=$!
-phase a11y 3125 scripts/a11y.js "٢/٣ إمكانية الوصول" & P2=$!
-phase journey 3126 scripts/journey.js "٣/٣ الرحلة" & P3=$!
-wait "$P0" || true; check_phase "٠/٤ زائر جديد"
-wait "$P1" || true; check_phase "١/٣ فحص 390"
-wait "$P2" || true; check_phase "٢/٣ إمكانية الوصول"
-wait "$P3" || true; check_phase "٣/٣ الرحلة"
-
-# ٤) حالة الترجمة: زرار EN متوقف مؤقتًا لحد ما النصوص الثابتة تتنقل لمفاتيح i18n
-#    (شوف README وqa/DEFECTS.md). البوابة بتتأكد إن الزرار مش راجع بالغلط.
-if grep -q 'id="langBtn"' public/index.html; then
-  say "٤/٤ الترجمة: زرار EN رجع للهيدر من غير ما الترجمة تخلص ✗"
-  FAILED=1
-else
-  say "٤/٤ الترجمة: زرار EN متوقف، والواجهة عربية فقط (الترجمة الحقيقية planned) ✓"
-fi
-
-echo
-if [ "$FAILED" != "0" ]; then
-  say "== الريليز موقوف =="
-  echo "(سجلات المراحل: /tmp/rel-audit.log /tmp/rel-a11y.log /tmp/rel-journey.log)"
-  exit 1
-fi
-say "== كله تمام — الريليز مسموح =="
+echo "== وظفني: بوابة الريليز ($PART) =="
+case "$PART" in
+  fast)
+    echo "— ٠/٤ زائر جديد، ١/٣ فحص 390، ٢/٣ إمكانية الوصول (بالتوازي) —"
+    phase fresh 3123 scripts/fresh-visit.js "٠/٤ زائر جديد" & P0=$!
+    phase audit 3124 scripts/audit390.js "١/٣ فحص 390" & P1=$!
+    phase a11y 3125 scripts/a11y.js "٢/٣ إمكانية الوصول" & P2=$!
+    wait "$P0" || true
+    wait "$P1" || true
+    wait "$P2" || true
+    gate_translation
+    ;;
+  journey)
+    echo "— ٣/٣ الرحلة الكاملة (لوحدها) —"
+    phase journey 3126 scripts/journey.js "٣/٣ الرحلة"
+    gate_translation
+    ;;
+  all)
+    echo "— ٠/٤ زائر جديد، ١/٣ فحص 390، ٢/٣ إمكانية الوصول (بالتوازي) —"
+    phase fresh 3123 scripts/fresh-visit.js "٠/٤ زائر جديد" & P0=$!
+    phase audit 3124 scripts/audit390.js "١/٣ فحص 390" & P1=$!
+    phase a11y 3125 scripts/a11y.js "٢/٣ إمكانية الوصول" & P2=$!
+    wait "$P0" || true
+    wait "$P1" || true
+    wait "$P2" || true
+    echo "— ٣/٣ الرحلة الكاملة —"
+    phase journey 3126 scripts/journey.js "٣/٣ الرحلة"
+    gate_translation
+    ;;
+  *)
+    echo "استخدام: bash release.sh [fast|journey|all]"
+    exit 2
+    ;;
+esac

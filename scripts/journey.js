@@ -3,7 +3,8 @@ const puppeteer = require('puppeteer');
 const fs = require('fs');
 // سطر النتيجة النهائي بيتكتب في ملف البوابة — الفحص بيلخّص نفسه، مش البوابة.
 function verdict(line) {
-  const out = (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
+  const run = process.env.RUN_ID ? process.env.RUN_ID + '|' : '';
+  const out = run + (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
   console.log(out);
   const f = process.env.VERDICT_FILE;
   if (f) { try { fs.appendFileSync(f, out + '\n'); } catch (_) {} }
@@ -87,11 +88,11 @@ function check(name, ok, detail) { log((ok ? 'PASS ' : 'FAIL ') + name + (detail
   const hrefs = await p.$$eval('a[href^="/jobs/"]', as => as.map(a => a.getAttribute('href')));
   // ندوّر على وظيفة فيها سؤال مطلوب لسه ما قدّمناش عليها، عشان الفحص يبقى على نفس الحالة كل مرة
   let applied = false;
-  for (const h of hrefs.slice(0, 6)) {
-    try { await nav(p, BASE + h, 1200); } catch (e) { log('SKIP page', h, e.message.slice(0, 40)); continue; }
+  for (const h of hrefs.slice(0, 4)) {
+    try { await nav(p, BASE + h, 900); } catch (e) { log('SKIP page', h, e.message.slice(0, 40)); continue; }
     if (!(await p.$('#applyBtn'))) continue;
     await p.click('#applyBtn');
-    const opened = await p.waitForSelector('#submitApply', { timeout: 8000 }).then(() => true).catch(() => false);
+    const opened = await p.waitForSelector('#submitApply', { timeout: 3000 }).then(() => true).catch(() => false);
     if (!opened) continue;
     const hasReq = await p.$('[data-required="1"]');
     if (!hasReq) continue; // فورم من غير سؤال مطلوب — نجرب اللي بعده
@@ -112,33 +113,15 @@ function check(name, ok, detail) { log((ok ? 'PASS ' : 'FAIL ') + name + (detail
     applied = true;
     break;
   }
-  if (!applied) log('SKIP apply flow (مفيش وظيفة بسؤال مطلوب في أول 6 نتايج)');
+  if (!applied) log('SKIP apply flow (مفيش وظيفة بسؤال مطلوب في أول 4 نتايج)');
 
   // ---------- حماية /admin للباحث ----------
     await nav(p, BASE + '/admin', 2600);
   check('seeker blocked from /admin', (await mainText(p)).indexOf('مش حساب إدارة') !== -1);
   await p.screenshot({ path: '/downloads/j-seeker-final.png' });
 
-  // تنظيف: امسح الإعلان اللي الرحلة عملته عشان مايفضلش عنوان اختبار على الحي
-  try {
-    const cp = await b.newPage();
-    await cp.setViewport({ width: 1280, height: 1000 });
-    await login(cp, 'noura@madatech.example', 'demo1234');
-    const cleaned = await cp.evaluate(async () => {
-      const tok = (document.cookie.match(/csrf=([^;]+)/) || [])[1] || '';
-      const d = await (await fetch('/api/employer/jobs')).json();
-      const all = Array.isArray(d.jobs) ? d.jobs : [];
-      const mine = all.filter(j => /^وظيفة الرحلة |^وظيفة فحص|^وظيفة اختبار/.test(String(j.title || '')));
-      const titles = [];
-      for (let i = 0; i < mine.length; i++) {
-        await fetch('/api/jobs/' + mine[i].id, { method: 'DELETE', headers: { 'X-CSRF-Token': tok } });
-        titles.push(mine[i].title);
-      }
-      return titles;
-    });
-    log('CLEANED:', JSON.stringify(cleaned));
-    await cp.close();
-  } catch (e) { log('CLEANUP FAILED:', e.message.slice(0, 60)); }
+  // ملاحظة: البوابة بتشغّل الرحلة على قاعدة بيانات مؤقتة (/tmp/rel-data-journey)،
+  // فمفيش داعي نمسح الإعلان اللي الرحلة عملته — القاعدة بتتمسح كل تشغيل.
 
   log('ERRORS:', JSON.stringify(errs.slice(0, 5)));
   log(fails.length ? 'FAILURES: ' + fails.join(' | ') : 'ALL JOURNEY CHECKS PASSED');

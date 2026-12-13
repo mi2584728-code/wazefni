@@ -3,7 +3,8 @@ const { auditText } = require('./ar-plural.js');
 const fs = require('fs');
 // سطر النتيجة النهائي بيتكتب في ملف البوابة — الفحص بيلخّص نفسه، مش البوابة.
 function verdict(line) {
-  const out = (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
+  const run = process.env.RUN_ID ? process.env.RUN_ID + '|' : '';
+  const out = run + (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
   console.log(out);
   const f = process.env.VERDICT_FILE;
   if (f) { try { fs.appendFileSync(f, out + '\n'); } catch (_) {} }

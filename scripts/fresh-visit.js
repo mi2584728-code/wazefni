@@ -6,7 +6,8 @@ const BASE = process.env.BASE || 'http://localhost:3123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ROUTES = (process.env.ROUTES || '/,/jobs,/companies,/jobs/job-128').split(',');
 function verdict(line) {
-  const out = (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
+  const run = process.env.RUN_ID ? process.env.RUN_ID + '|' : '';
+  const out = run + (process.env.PHASE_LABEL ? process.env.PHASE_LABEL + ': ' : '') + line;
   console.log(out);
   const f = process.env.VERDICT_FILE;
   if (f) { try { fs.appendFileSync(f, out + '\n'); } catch (_) {} }
