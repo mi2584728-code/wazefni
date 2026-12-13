@@ -890,7 +890,7 @@ export async function savedPage() {
 
         (list.length
           ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between" style="flex-wrap:wrap;gap:8px">' +
-              '<div><strong class="small">' + list.length + ' بحث · ' + active + ' تنبيه مفعّل</strong>' +
+              '<div><strong class="small">' + list.length + ' بحث محفوظ · ' + active + ' منهم بتنبيه مفعّل</strong>' +
               '<div class="muted small">' + (fresh ? fresh + ' نتيجة جديدة من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
               '<div class="row" style="flex-wrap:wrap;gap:6px">' +
                 '<button class="btn btn-primary btn-sm" id="runAll">شغّل الكل</button>' +
@@ -909,7 +909,7 @@ export async function savedPage() {
                   '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
                     '<strong>' + esc(s.name) + '</strong>' +
                     ((s.newSince || 0) > 0 ? '<span class="chip chip-accent">' + s.newSince + ' جديد</span>' : '') +
-                    (on ? '' : '<span class="chip">التنبيه مقفول</span>') +
+                    (on ? '' : '<span class="chip">التنبيهات مقفولة</span>') +
                   '</div>' +
                   '<div class="chips mt-1">' + (chips.length
                     ? chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('')

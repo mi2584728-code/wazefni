@@ -1734,7 +1734,7 @@ export async function comparePage(ctx) {
     '<div class="row-between mb-2"><div>' +
       '<a class="small muted" data-link href="/employer/applicants">&larr; كل المتقدمين</a>' +
       '<h1 class="mb-0">مقارنة ' + cands.length + ' متقدمين</h1>' +
-      '<p class="muted mb-0">الأعلى في كل معيار متعلّم بالأخضر. الأفضل إجمالاً: <strong>' +
+      '<p class="muted mb-0">الأعلى في كل معيار معلَّم بالأخضر. الأفضل إجمالاً: <strong>' +
         esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong></p>' +
     '</div><div class="row">' +
       '<button class="btn btn-outline btn-sm" id="copyCompare">نسخ لينك المقارنة</button>' +
