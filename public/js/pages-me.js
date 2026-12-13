@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
-  fmtRelative, fmtSalary, LABELS, toast, openModal, confirmDialog, navigate,
+  fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, askPushPermission
 } from './core.js';
 
@@ -723,7 +723,7 @@ export async function applicationsPage() {
                 '<span class="when">' + fmtDateTime(t.at) + '</span></li>';
             }).join('') + '</ul></div>' +
           '<div><h4 class="mb-1">تفاصيل</h4>' +
-            '<div class="small muted">' + (a.cvFile ? 'السيرة المرفقة: ' + esc(a.cvFile) : 'بدون سيرة مرفقة') + '</div>' +
+            '<div class="small muted">' + (a.cvFile ? 'السيرة المرفقة: <span class="filename" dir="ltr">' + esc(a.cvFile) + '</span>' : 'بدون سيرة مرفقة') + '</div>' +
             (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
             '<div class="row mt-1">' +
               '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">تفاصيل الطلب</button>' +
@@ -852,9 +852,24 @@ export async function applicationsPage() {
 
 // ---------- المحفوظات ----------
 
+function searchChips(q) {
+  q = q || {};
+  const out = [];
+  if (q.q) out.push('بحث: ' + q.q);
+  if (q.city) out.push(q.city);
+  if (q.dept) out.push(LABELS.dept[q.dept] || q.dept);
+  if (q.type) out.push(LABELS.type[q.type] || q.type);
+  if (q.mode) out.push(LABELS.mode[q.mode] || q.mode);
+  if (q.skill) out.push('مهارة: ' + q.skill);
+  return out;
+}
+
 export async function savedPage() {
   if (!requireRole()) return;
   const [jobs, searches] = await Promise.all([api('/me/saved-jobs'), api('/saved-searches')]);
+  const list = searches.searches;
+  const active = list.filter(function (s) { return s.alerts; }).length;
+  const fresh = list.reduce(function (n, s) { return n + (s.newSince || 0); }, 0);
 
   main().innerHTML =
     '<h1>المحفوظات</h1>' +
@@ -870,27 +885,52 @@ export async function savedPage() {
             '</div></div>';
           }).join('') : '<div class="empty">مفيش وظائف محفوظة</div>') +
         '</div></div>' +
-      '<div><div class="row-between mb-1"><h2 class="mb-0">بحثات محفوظة (' + searches.searches.length + ')</h2>' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">بحثات محفوظة (' + list.length + ')</h2>' +
         '<a class="btn btn-ghost btn-sm" href="/api/me/saved-searches/export">تصدير CSV</a></div>' +
+
+        (list.length
+          ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between" style="flex-wrap:wrap;gap:8px">' +
+              '<div><strong class="small">' + list.length + ' بحث · ' + active + ' تنبيه مفعّل</strong>' +
+              '<div class="muted small">' + (fresh ? fresh + ' نتيجة جديدة من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
+              '<div class="row" style="flex-wrap:wrap;gap:6px">' +
+                '<button class="btn btn-primary btn-sm" id="runAll">شغّل الكل</button>' +
+                '<button class="btn btn-outline btn-sm" id="pauseAll">' + (active ? 'وقّف كل التنبيهات' : 'شغّل كل التنبيهات') + '</button>' +
+              '</div></div></div>'
+          : '') +
+
         '<div id="searchSuggestions" class="mb-2"></div>' +
         '<div class="stack" id="searchList">' +
-          (searches.searches.length ? searches.searches.map(function (s, idx) {
-            return '<div class="card" draggable="true" data-search-row="' + s.id + '"><div class="row-between">' +
-              '<div><strong>' + esc(s.name) + '</strong>' +
-              '<div class="muted small">' + s.matches + ' نتيجة دلوقتي · تنبيهات: ' + (s.alerts ? 'مفعلة' : 'مقفولة') +
-                ' · ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') + '</div></div>' +
-              '<div class="row">' +
-                '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="لأعلى"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
-                '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="لأسفل"' + (idx === searches.searches.length - 1 ? ' disabled' : '') + '>↓</button>' +
-                '<button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
-                '<button class="btn btn-ghost btn-sm" data-freq="' + s.id + '" data-f="' + (s.frequency || 'daily') + '">' +
-                  (s.frequency === 'weekly' ? 'خلّيه يومي' : 'خلّيه أسبوعي') + '</button>' +
-                '<button class="btn btn-ghost btn-sm" data-share="' + s.id + '">مشاركة</button>' +
-                '<button class="btn btn-ghost btn-sm" data-toggle="' + s.id + '" data-on="' + (s.alerts ? '1' : '0') + '">' +
-                  (s.alerts ? 'إيقاف التنبيه' : 'تفعيل التنبيه') + '</button>' +
-                '<button class="btn btn-ghost btn-sm" data-del="' + s.id + '" style="color:var(--danger)">حذف</button></div>' +
-            '</div></div>';
-          }).join('') : '<div class="empty">مفيش بحثات محفوظة</div>') +
+          (list.length ? list.map(function (s, idx) {
+            const chips = searchChips(s.query);
+            const on = !!s.alerts;
+            return '<div class="card" draggable="true" data-search-row="' + s.id + '">' +
+              '<div class="row-between" style="align-items:flex-start;flex-wrap:wrap;gap:10px">' +
+                '<div style="min-width:0;flex:1">' +
+                  '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
+                    '<strong>' + esc(s.name) + '</strong>' +
+                    ((s.newSince || 0) > 0 ? '<span class="chip chip-accent">' + s.newSince + ' جديد</span>' : '') +
+                    (on ? '' : '<span class="chip">التنبيه مقفول</span>') +
+                  '</div>' +
+                  '<div class="chips mt-1">' + (chips.length
+                    ? chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('')
+                    : '<span class="chip">كل الوظائف</span>') + '</div>' +
+                  '<div class="muted small">' + s.matches + ' نتيجة دلوقتي · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') +
+                    (s.lastRunAt ? ' · آخر تشغيل ' + fmtRelative(s.lastRunAt) : ' · لسه ما اتشغّلش') + '</div>' +
+                '</div>' +
+                '<div class="row" style="flex-wrap:wrap;gap:6px">' +
+                  '<button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
+                  '<button class="btn ' + (on ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-toggle="' + s.id + '" data-on="' + (on ? '1' : '0') + '">' +
+                    (on ? 'إيقاف التنبيه' : 'تفعيل التنبيه') + '</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-more="' + s.id + '">المزيد</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="لأعلى"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="لأسفل"' + (idx === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                '</div>' +
+              '</div>' +
+              ((s.newSince || 0) > 0
+                ? '<div class="row mt-1"><button class="btn btn-ghost btn-sm" data-seen="' + s.id + '">علّم إن النتايج دي اتشافت</button></div>'
+                : '') +
+            '</div>';
+          }).join('') : '<div class="empty">مفيش بحثات محفوظة لسه.<div class="mt-1"><a class="btn btn-primary btn-sm" data-link href="/jobs">اعمل بحث من صفحة الوظائف</a></div></div>') +
         '</div></div>' +
     '</div>';
 
@@ -901,6 +941,8 @@ export async function savedPage() {
       savedPage();
     });
   });
+
+  // تشغيل بحث واحد
   document.querySelectorAll('[data-run]').forEach(function (b) {
     b.addEventListener('click', async function () {
       const res = await api('/saved-searches/' + b.getAttribute('data-run') + '/run', { method: 'POST' });
@@ -911,8 +953,32 @@ export async function savedPage() {
             '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></a>';
         }).join('') : '<div class="empty">مفيش نتائج جديدة</div>'
       });
+      api('/saved-searches/' + res.search.id + '/seen', { method: 'POST' }).catch(function () {});
     });
   });
+
+  // تشغيل كل البحثات مرة واحدة
+  const runAll = document.getElementById('runAll');
+  if (runAll) runAll.addEventListener('click', async function () {
+    runAll.disabled = true;
+    try {
+      const res = await api('/saved-searches/run-all', { method: 'POST' });
+      toast('اتشغّل ' + res.searches.length + ' بحث — ' + res.total + ' نتيجة', 'success');
+      savedPage();
+    } catch (e) {
+      runAll.disabled = false;
+      toast(e.message, 'error');
+    }
+  });
+
+  const pauseAll = document.getElementById('pauseAll');
+  if (pauseAll) pauseAll.addEventListener('click', async function () {
+    const turningOn = !list.some(function (s) { return s.alerts; });
+    await api('/saved-searches/pause-all', { method: 'POST', body: { alerts: turningOn } });
+    toast(turningOn ? 'اتفعّلت تنبيهات كل البحثات' : 'اتوقّفت تنبيهات كل البحثات', 'success');
+    savedPage();
+  });
+
   document.querySelectorAll('[data-toggle]').forEach(function (b) {
     b.addEventListener('click', async function () {
       await api('/saved-searches/' + b.getAttribute('data-toggle'), {
@@ -921,16 +987,95 @@ export async function savedPage() {
       savedPage();
     });
   });
-  document.querySelectorAll('[data-del]').forEach(function (b) {
+
+  document.querySelectorAll('[data-seen]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/saved-searches/' + b.getAttribute('data-del'), { method: 'DELETE' });
-      toast('تم الحذف');
+      await api('/saved-searches/' + b.getAttribute('data-seen') + '/seen', { method: 'POST' });
+      toast('اتعلّمت النتايج إنها اتشافت');
       savedPage();
     });
   });
 
+  // المزيد: إعادة تسمية، نسخة، تكرار التنبيه، مشاركة، حذف، وسجل التشغيلات
+  document.querySelectorAll('[data-more]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const s = list.filter(function (x) { return x.id === b.getAttribute('data-more'); })[0];
+      if (!s) return;
+      const log = (s.alertLog || []).slice().reverse();
+      openModal({
+        title: 'بحث: ' + s.name,
+        body:
+          '<div class="field"><label>اسم البحث</label>' +
+            '<div class="row"><input class="input" id="nameInput" value="' + esc(s.name) + '" maxlength="80" />' +
+            '<button class="btn btn-outline btn-sm" id="saveName">احفظ</button></div></div>' +
+          '<div class="row" style="flex-wrap:wrap;gap:8px">' +
+            '<button class="btn btn-outline btn-sm" id="dupSearch">انسخ البحث</button>' +
+            '<button class="btn btn-outline btn-sm" id="freqSearch">' + (s.frequency === 'weekly' ? 'خلّيه يومي' : 'خلّيه أسبوعي') + '</button>' +
+            '<button class="btn btn-outline btn-sm" id="shareSearch">مشاركة الرابط</button>' +
+            '<button class="btn btn-ghost btn-sm" id="delSearch" style="color:var(--danger)">حذف البحث</button>' +
+          '</div>' +
+          '<div id="shareOut" class="mt-1"></div>' +
+          '<div class="card mt-2" style="background:var(--surface-2)"><strong class="small">آخر تشغيلات</strong>' +
+            (log.length ? log.map(function (r) {
+              return '<div class="row-between small"><span class="muted">' + fmtDateTime(r.at) + '</span><strong>' + r.count + ' نتيجة</strong></div>';
+            }).join('') : '<div class="small muted">لسه ما اتشغّلش</div>') +
+          '</div>',
+        footer: '<button class="btn btn-ghost" data-close>تمام</button>',
+        onMount: function (root, close) {
+          root.querySelector('#saveName').addEventListener('click', async function () {
+            const name = root.querySelector('#nameInput').value.trim();
+            if (!name) return toast('اكتب اسم للبحث', 'error');
+            await api('/saved-searches/' + s.id, { method: 'PATCH', body: { name: name } });
+            toast('اتحفظ الاسم', 'success');
+            close();
+            savedPage();
+          });
+          root.querySelector('#dupSearch').addEventListener('click', async function () {
+            try {
+              await api('/saved-searches/' + s.id + '/duplicate', { method: 'POST' });
+              toast('اتعملت نسخة من البحث', 'success');
+              close();
+              savedPage();
+            } catch (e) { toast(e.message, 'error'); }
+          });
+          root.querySelector('#freqSearch').addEventListener('click', async function () {
+            const next = s.frequency === 'weekly' ? 'daily' : 'weekly';
+            await api('/saved-searches/' + s.id, { method: 'PATCH', body: { frequency: next } });
+            toast(next === 'weekly' ? 'التنبيه بقى أسبوعي' : 'التنبيه بقى يومي', 'success');
+            close();
+            savedPage();
+          });
+          root.querySelector('#shareSearch').addEventListener('click', async function () {
+            try {
+              const res = await api('/saved-searches/' + s.id + '/share', { method: 'POST' });
+              const link = location.origin + res.path;
+              try { await navigator.clipboard.writeText(link); toast('اتنسخ رابط البحث', 'success'); }
+              catch (e) { toast('رابط البحث جاهز تحت'); }
+              root.querySelector('#shareOut').innerHTML =
+                '<input class="input" dir="ltr" value="' + esc(link) + '" readonly onclick="this.select()" />' +
+                '<div class="hint">أي حد يفتح الرابط ده بيشوف نتايج البحث من غير حساب.</div>';
+            } catch (e) { toast(e.message, 'error'); }
+          });
+          const delBtn = root.querySelector('#delSearch');
+          let delArmed = false;
+          delBtn.addEventListener('click', async function () {
+            if (!delArmed) {
+              delArmed = true;
+              delBtn.textContent = 'متأكد؟ اضغط تاني للحذف';
+              return;
+            }
+            await api('/saved-searches/' + s.id, { method: 'DELETE' });
+            toast('اتحذف البحث');
+            close();
+            savedPage();
+          });
+        }
+      });
+    });
+  });
+
   // ترتيب البحثات بالسحب أو بالأسهم (بند ١٨٠)
-  let orderedIds = searches.searches.map(function (s) { return s.id; });
+  let orderedIds = list.map(function (s) { return s.id; });
   async function saveOrder() {
     try {
       await api('/saved-searches/reorder', { method: 'POST', body: { ids: orderedIds } });
@@ -969,47 +1114,19 @@ export async function savedPage() {
     });
   });
 
-  // تكرار التنبيه أسبوعي/يومي (بند ١٧٩)
-  document.querySelectorAll('[data-freq]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      const next = b.getAttribute('data-f') === 'weekly' ? 'daily' : 'weekly';
-      await api('/saved-searches/' + b.getAttribute('data-freq'), { method: 'PATCH', body: { frequency: next } });
-      toast(next === 'weekly' ? 'التنبيه بقى أسبوعي' : 'التنبيه بقى يومي', 'success');
-      savedPage();
-    });
-  });
-
-  // مشاركة البحث كرابط (بند ١٨١)
-  document.querySelectorAll('[data-share]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      try {
-        const res = await api('/saved-searches/' + b.getAttribute('data-share') + '/share', { method: 'POST' });
-        const link = location.origin + res.path;
-        try { await navigator.clipboard.writeText(link); } catch (e) {}
-        toast('اتنسخ رابط البحث: ' + link, 'success');
-        openModal({
-          title: 'رابط البحث',
-          body: '<p class="small muted">أي حد يفتح الرابط ده بيشوف نتايج البحث من غير ما يعمل حساب.</p>' +
-            '<input class="input" dir="ltr" value="' + esc(link) + '" readonly onclick="this.select()" />',
-          footer: '<button class="btn btn-ghost" data-close>تمام</button>'
-        });
-      } catch (err) { toast(err.message, 'error'); }
-    });
-  });
-
   // اقتراح بحث من سلوكك (بند ١٨٢)
   api('/me/saved-search-suggestions').then(function (res) {
     const box = document.getElementById('searchSuggestions');
     if (!box || !res.suggestions.length) return;
-    const fresh = res.suggestions.filter(function (s) { return !s.alreadySaved; });
-    if (!fresh.length) return;
+    const freshSug = res.suggestions.filter(function (s) { return !s.alreadySaved; });
+    if (!freshSug.length) return;
     box.innerHTML = '<div class="card" style="background:var(--surface-2)"><strong class="small">اقتراحات من سلوكك</strong>' +
-      '<div class="row mt-1" style="flex-wrap:wrap;gap:8px">' + fresh.map(function (s, i) {
+      '<div class="row mt-1" style="flex-wrap:wrap;gap:8px">' + freshSug.map(function (s, i) {
         return '<button class="chip chip-click" data-suggest="' + i + '">' + esc(s.label) + ' (' + s.count + ')</button>';
       }).join('') + '</div></div>';
     box.querySelectorAll('[data-suggest]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        const sug = fresh[Number(b.getAttribute('data-suggest'))];
+        const sug = freshSug[Number(b.getAttribute('data-suggest'))];
         try {
           await api('/saved-searches', { method: 'POST', body: { name: sug.label, query: sug.query, alerts: true } });
           toast('اتحفظ البحث', 'success');
@@ -1896,8 +2013,8 @@ export async function applicationPage(ctx) {
       '<div class="card"><h3 class="mt-0">تفاصيل التقديم</h3>' +
         '<p class="small mb-1">الوظيفة: <a data-link href="/jobs/' + esc(app.jobId) + '">' + esc(job.title || '') + '</a></p>' +
         '<p class="small mb-1">الشركة: ' + esc(company.name || '—') + '</p>' +
-        '<p class="small mb-1">السيرة المرفقة: ' + (app.cvFile ? esc(app.cvFile) : 'بدون سيرة') + '</p>' +
-        '<p class="small mb-1">مصدر التقديم: ' + esc(app.source || 'صفحة الوظيفة') + '</p>' +
+        '<p class="small mb-1">السيرة المرفقة: ' + (app.cvFile ? '<span class="filename" dir="ltr">' + esc(app.cvFile) + '</span>' : 'بدون سيرة') + '</p>' +
+        '<p class="small mb-1">مصدر التقديم: ' + esc(sourceLabel(app.source)) + '</p>' +
         (app.match && app.match.matchedSkills && app.match.matchedSkills.length
           ? '<p class="small mb-1">مهاراتك المتوافقة:</p><div class="chips">' + app.match.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') + '</div>'
           : '') +

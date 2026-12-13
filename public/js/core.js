@@ -160,8 +160,19 @@ export const LABELS = {
   stage: {
     applied: 'تم التقديم', screening: 'مراجعة أولية', shortlisted: 'قائمة مختصرة',
     interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التعيين', rejected: 'مرفوض', withdrawn: 'مسحوب'
+  },
+  // مصدر التقديم — القيم الداخلية (job-page, bulk, embed...) لازم تظهر بالعربي دايماً
+  source: {
+    'job-page': 'من صفحة الوظيفة', bulk: 'تقديم جماعي', shared: 'بحث مشترك',
+    embed: 'من نموذج مضمّن', import: 'استيراد', other: 'أخرى'
   }
 };
+
+// أي مصدر مش معروف بيتكتب «أخرى» بدل ما يتسرّب كود إنجليزي على الصفحة
+export function sourceLabel(value) {
+  if (!value) return LABELS.source['job-page'];
+  return LABELS.source[String(value)] || LABELS.source.other;
+}
 
 // ---------- أيقونات ----------
 

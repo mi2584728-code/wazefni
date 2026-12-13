@@ -1,0 +1,26 @@
+const puppeteer = require('puppeteer');
+const BASE = 'http://localhost:3111';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const b = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+  const p = await b.newPage();
+  await p.evaluateOnNewDocument(() => { window.__WZ_NO_SSE = true; });
+  const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0,120)));
+  await p.setViewport({ width: 1280, height: 950 });
+  await p.goto(BASE + '/login', { waitUntil: 'load' }); await sleep(1500);
+  await p.evaluate(() => fetch('/api/auth/demo', { method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':(document.cookie.match(/wz_csrf=([a-f0-9]{32})/)||[])[1]||''}, body: JSON.stringify({role:'seeker'}), credentials:'same-origin'}));
+  await sleep(1000);
+  await p.goto(BASE + '/me/saved', { waitUntil: 'load' }); await sleep(2200);
+  console.log('اقتراحات:', await p.evaluate(() => Array.from(document.querySelectorAll('[data-suggest]')).map(x=>x.innerText)));
+  console.log('أسماء:', await p.evaluate(() => Array.from(document.querySelectorAll('[data-search-row] strong')).map(x=>x.innerText)));
+  console.log('فلاتر أول بحث:', await p.evaluate(() => { const c = document.querySelector('[data-search-row] .chips'); return c ? c.innerText.replace(/\n/g,' / ') : null; }));
+  console.log('انجليزي على الصفحة؟', await p.evaluate(() => /engineering|content|marketing|job-page|bulk/.test(document.querySelector('#main').innerText)));
+  await p.screenshot({ path: '/downloads/loc-saved-desk2.png' });
+  await p.setViewport({ width: 390, height: 844 });
+  await p.reload({ waitUntil: 'load' }); await sleep(2200);
+  const m = await p.evaluate(() => { const vw = innerWidth; const bs = Array.from(document.querySelectorAll('#main button, #main a.btn')).filter(x=>x.getBoundingClientRect().width>0); return { n: bs.length, outside: bs.filter(x=>{const r=x.getBoundingClientRect(); return r.left<-0.5||r.right>vw+0.5;}).map(x=>x.innerText.trim()), h: document.documentElement.scrollWidth>vw+1 }; });
+  console.log('390 | أزرار:', m.n, '| برّه:', JSON.stringify(m.outside), '| سكرول:', m.h);
+  await p.screenshot({ path: '/downloads/loc-saved-mob2.png', fullPage: true });
+  console.log('ERR:', errs.slice(0,3));
+  await b.close();
+})();

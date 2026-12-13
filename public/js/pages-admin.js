@@ -236,7 +236,7 @@ export async function managePage() {
         (tickets.tickets.length ? tickets.tickets.slice(0, 6).map(function (t) {
           return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
             '<strong class="small">' + esc(t.subject) + '</strong>' +
-            '<div class="muted small">' + esc(t.userName) + ' · ' + esc(t.status) + '</div>' +
+            '<div class="muted small">' + esc(t.userName) + ' · ' + (t.status === 'open' ? 'مفتوحة' : t.status === 'pending' ? 'قيد المعالجة' : 'مقفولة') + '</div>' +
             '<button class="btn btn-outline btn-sm mt-1" data-reply="' + esc(t.id) + '">رد</button></div>';
         }).join('') : '<p class="muted small">مفيش تذاكر.</p>') +
       '</div>' +

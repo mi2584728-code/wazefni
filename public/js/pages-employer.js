@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
-  fmtRelative, fmtSalary, LABELS, toast, openModal, confirmDialog, navigate,
+  fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData
 } from './core.js';
 
@@ -592,7 +592,7 @@ export async function applicantsPage(ctx) {
           '<td><div class="row">' + avatar(a.applicant, 'sm') + '<div><strong>' + esc(a.applicant.name) + '</strong>' +
             '<div class="muted small">' + esc(a.applicant.title || '') + ' · ' + esc(a.applicant.city || '') + '</div></div></div></td>' +
           '<td class="small">' + esc(a.job ? a.job.title : '') + '</td>' +
-          '<td class="small muted" data-source="' + esc(a.source || '') + '">' + (a.source === 'bulk' ? 'تقديم جماعي' : a.source === 'job-page' ? 'صفحة الوظيفة' : esc(a.source || '—')) + '</td>' +
+          '<td class="small muted" data-source="' + esc(a.source || '') + '">' + esc(sourceLabel(a.source)) + '</td>' +
           '<td><span class="score"><span class="score-num">' + score + '%</span>' +
             '<span class="score-bar"><i style="width:' + score + '%"></i></span></span></td>' +
           '<td>' + badge(a.status) + '</td>' +

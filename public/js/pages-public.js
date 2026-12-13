@@ -38,6 +38,30 @@ function jobCard(j, opts) {
   '</a>';
 }
 
+// كارت الوظيفة المشابهة: بيقول ليه هي مشابهة وكام توافقها معاك
+function similarCard(j) {
+  return '<a class="job-card card-hover" href="/jobs/' + esc(j.id) + '" data-link>' +
+    '<div class="top">' + jobLogo(j.company) +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="job-title">' + esc(j.title) + '</div>' +
+        '<div class="job-meta">' +
+          '<span>' + esc(j.company ? j.company.name : '') + '</span>' +
+          '<span>·</span><span>' + esc(j.city) + '</span>' +
+          '<span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode) + '</span>' +
+        '</div>' +
+      '</div>' +
+      (typeof j.matchScore === 'number' ? '<span class="chip chip-brand">توافق ' + j.matchScore + '%</span>' : '') +
+    '</div>' +
+    ((j.reasons && j.reasons.length) ? '<div class="chips">' + j.reasons.map(function (r) {
+      return '<span class="chip chip-info">' + esc(r) + '</span>';
+    }).join('') + '</div>' : '') +
+    '<div class="job-foot">' +
+      '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
+      '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + (j.applicants || 0) + ' متقدم</span>' +
+    '</div>' +
+  '</a>';
+}
+
 // ---------- الرئيسية ----------
 
 export async function homePage() {
@@ -502,6 +526,8 @@ export async function jobPage(ctx) {
             ? '<div class="card" style="padding:12px;background:var(--brand-100)"><strong>قدمت على الوظيفة دي</strong><div class="mt-1">' + badge(job.myApplication.status) + '</div><a class="btn btn-outline btn-sm mt-1" href="/me/applications" data-link>تابع طلبك</a></div>'
             : '<button class="btn btn-primary btn-lg" id="applyBtn">قدّم بضغطة</button>') +
           '<button class="btn btn-outline" id="saveBtn">' + icon('bookmark', 16) + ' ' + (job.saved ? 'محفوظة' : 'حفظ الوظيفة') + '</button>' +
+          '<button class="btn btn-outline btn-sm" id="alertBtn">' +
+            (job.alertCoveredBy ? 'تنبيه شغال: ' + esc(job.alertCoveredBy.name) : 'نبّهني على وظائف زي دي') + '</button>' +
           '<div class="row">' +
             '<button class="btn btn-outline btn-sm" id="shareBtn">نسخ الرابط</button>' +
             '<a class="btn btn-outline btn-sm" id="waBtn" target="_blank" rel="noopener">واتساب</a>' +
@@ -553,9 +579,14 @@ export async function jobPage(ctx) {
         : '<p class="small muted mt-2">سجّل دخولك عشان تسأل.</p>') +
     '</section>' +
 
+    '<section class="section"><div class="row-between mb-1">' +
+      '<h2 class="mb-0">وظائف مشابهة</h2>' +
+      (job.dept ? '<a class="btn btn-ghost btn-sm" data-link href="/jobs?dept=' + encodeURIComponent(job.dept) + '">شوف كل وظائف ' + esc(LABELS.dept[job.dept] || 'القسم ده') + '</a>' : '') +
+    '</div>' +
     (job.similar && job.similar.length
-      ? '<section class="section"><h2>وظائف مشابهة</h2><div class="stack">' + job.similar.map(jobCard).join('') + '</div></section>'
-      : '');
+      ? '<div class="stack">' + job.similar.map(similarCard).join('') + '</div>'
+      : '<div class="empty">مفيش وظائف مشابهة للإعلان ده دلوقتي. <a data-link href="/jobs">شوف كل الوظائف</a></div>') +
+    '</section>';
 
   if (state.user) api('/jobs/' + job.id + '/view', { method: 'POST' }).catch(function () {});
 
@@ -644,6 +675,25 @@ export async function jobPage(ctx) {
         });
       }
     });
+  });
+  const alertBtn = document.getElementById('alertBtn');
+  if (alertBtn) alertBtn.addEventListener('click', async function () {
+    if (!state.user) return navigate('/login?next=/jobs/' + job.id);
+    if (state.user.role !== 'seeker') return toast('التنبيهات متاحة لحسابات الباحثين عن عمل', 'error');
+    if (job.alertCoveredBy) return navigate('/me/saved');
+    const name = ('وظائف زي ' + job.title + (job.city ? ' في ' + job.city : '')).slice(0, 80);
+    try {
+      await api('/saved-searches', {
+        method: 'POST',
+        body: {
+          name: name, alerts: true,
+          query: { q: '', city: job.city || '', type: job.type || '', mode: job.workMode || '', dept: job.dept || '', skill: '' }
+        }
+      });
+      job.alertCoveredBy = { name: name };
+      alertBtn.textContent = 'تنبيه شغال: ' + name;
+      toast('عملتلك تنبيه على وظائف زي دي — هتلاقيه في المحفوظات', 'success');
+    } catch (e) { toast(e.message, 'error'); }
   });
   document.getElementById('shareBtn').addEventListener('click', async function () {
     const url = location.origin + '/jobs/' + job.id;
