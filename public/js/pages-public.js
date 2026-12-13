@@ -866,18 +866,70 @@ function openApplyModal(job) {
 
 export async function companiesPage() {
   const { companies } = await api('/companies');
+  const all = companies || [];
+  const totalJobs = all.reduce(function (n, c) { return n + (c.jobs || 0); }, 0);
+  const state = { q: '', sort: 'jobs', hiringOnly: false };
+
+  function render() {
+    const q = state.q.trim().toLowerCase();
+    let rows = all.filter(function (c) {
+      if (state.hiringOnly && !c.jobs) return false;
+      if (!q) return true;
+      return (String(c.name) + ' ' + String(c.industry || '')).toLowerCase().indexOf(q) !== -1;
+    });
+    if (state.sort === 'name') rows = rows.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+    else rows = rows.slice().sort(function (a, b) { return (b.jobs || 0) - (a.jobs || 0); });
+
+    const count = document.getElementById('companyCount');
+    if (count) {
+      count.textContent = 'الظاهر ' + rows.length + ' من ' + arPhrase(all.length, 'شركة', 'شركتين', 'شركات') +
+        (state.hiringOnly ? ' · بتوظف دلوقتي بس' : '') + (q ? ' · بحث «' + state.q.trim() + '»' : '');
+    }
+
+    const box = document.getElementById('companyList');
+    box.innerHTML = rows.length ? rows.map(function (c) {
+      return '<a class="card card-hover" href="/companies/' + esc(c.id) + '" data-link style="color:inherit">' +
+        '<div class="row">' + jobLogo(c) + '<div><strong>' + esc(c.name) + '</strong>' +
+        '<div class="muted small">' + esc(c.industry) + '</div></div>' +
+        (c.followed ? '<span class="chip chip-brand" style="margin-inline-start:auto">بتتابعها</span>' : '') + '</div>' +
+        '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
+        '<div class="row" style="flex-wrap:wrap"><span class="chip chip-brand">' + arPhrase(c.jobs || 0, 'وظيفة', 'وظيفتين', 'وظائف') + '</span>' +
+        (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
+        (c.lastJobAt ? '<span class="chip">آخر وظيفة ' + esc(fmtRelative(c.lastJobAt)) + '</span>' : '') +
+        '</div></a>';
+    }).join('') : '<div class="empty">مفيش شركة تطابق البحث<div class="mt-1"><button class="btn btn-outline btn-sm" id="clearCompanySearch">امسح البحث</button></div></div>';
+
+    const clr = document.getElementById('clearCompanySearch');
+    if (clr) clr.addEventListener('click', function () {
+      state.q = ''; state.hiringOnly = false;
+      const qi = document.getElementById('companyQ');
+      if (qi) qi.value = '';
+      render();
+    });
+  }
+
   main().innerHTML =
-    '<h1>الشركات</h1><p class="muted">شركات بتوظف دلوقتي على وظفني.</p>' +
-    '<div class="grid grid-3">' +
-      companies.map(function (c) {
-        return '<a class="card card-hover" href="/companies/' + esc(c.id) + '" data-link style="color:inherit">' +
-          '<div class="row">' + jobLogo(c) + '<div><strong>' + esc(c.name) + '</strong>' +
-          '<div class="muted small">' + esc(c.industry) + '</div></div></div>' +
-          '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
-          '<div class="row"><span class="chip chip-brand">' + arPhrase(c.jobs, 'وظيفة', 'وظيفتين', 'وظائف') + '</span>' +
-          (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</div></a>';
-      }).join('') +
-    '</div>';
+    '<h1>الشركات</h1>' +
+    '<p class="muted">' + arPhrase(all.length, 'شركة', 'شركتين', 'شركات') + ' · ' + arPhrase(totalJobs, 'وظيفة منشورة', 'وظيفتين منشورتين', 'وظائف منشورة') + '</p>' +
+    '<div class="card mb-2" style="background:var(--surface-2)"><div class="row" style="flex-wrap:wrap;gap:6px">' +
+      '<input class="input" id="companyQ" placeholder="دوّر باسم الشركة أو المجال" style="max-width:240px" />' +
+      '<select class="select" id="companySort" style="max-width:180px">' +
+        '<option value="jobs">الأكثر وظائف</option>' +
+        '<option value="name">أبجدي</option>' +
+      '</select>' +
+      '<button class="btn btn-outline btn-sm" id="hiringOnly">بتوظف دلوقتي</button>' +
+    '</div><div class="sum-note mt-1" id="companyCount"></div></div>' +
+    '<div class="grid grid-3" id="companyList"></div>';
+
+  render();
+  document.getElementById('companyQ').addEventListener('input', function (e) { state.q = e.target.value; render(); });
+  document.getElementById('companySort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
+  document.getElementById('hiringOnly').addEventListener('click', function (e) {
+    state.hiringOnly = !state.hiringOnly;
+    e.currentTarget.classList.toggle('btn-primary', state.hiringOnly);
+    e.currentTarget.classList.toggle('btn-outline', !state.hiringOnly);
+    render();
+  });
 }
 
 export async function companyPage(ctx) {
@@ -900,6 +952,7 @@ export async function companyPage(ctx) {
       (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover" />' : jobLogo(c, true)) +
       '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + ' · ' + esc(c.size) + '</div>' +
+      (data.jobs.length ? '<div class="small muted mt-1">آخر وظيفة نُشرت ' + esc(fmtRelative((data.jobs.slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); })[0] || {}).createdAt)) + '</div>' : '') +
       (reviews.average ? '<div class="small mt-1">تقييم ' + reviews.average + '/5 من ' + reviews.count + ' مراجعة</div>' : '<div class="small muted mt-1">لسه مفيش تقييمات</div>') + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap">' +
         '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
@@ -975,17 +1028,48 @@ export async function companyPage(ctx) {
     '</div>' +
 
     '<div class="row-between mt-3"><h2 class="mb-0">الوظائف المتاحة</h2>' +
-      (data.jobs.length ? '<a class="btn btn-ghost btn-sm" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">شوف الكل</a>' : '') + '</div>' +
+      (data.jobs.length ? '<div class="row" style="gap:6px">' +
+        '<button class="btn btn-ghost btn-sm" id="companyCsv">تصدير CSV</button>' +
+        '<a class="btn btn-ghost btn-sm" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">شوف الكل</a></div>' : '') + '</div>' +
     (data.jobs.length ? '<div class="stack mt-1">' + data.jobs.map(jobCard).join('') + '</div>'
       : '<div class="empty mt-1">مفيش وظائف منشورة حالياً</div>');
 
   document.getElementById('followBtn').addEventListener('click', async function () {
     if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
     try {
-      if (data.following) await api('/companies/' + c.id + '/follow', { method: 'DELETE' });
-      else await api('/companies/' + c.id + '/follow', { method: 'POST' });
+      if (data.following) {
+        await api('/companies/' + c.id + '/follow', { method: 'DELETE' });
+        toast('بطّلت متابعة ' + (c.name || 'الشركة'), 'success', {
+          action: 'تراجع',
+          onAction: async function () {
+            await api('/companies/' + c.id + '/follow', { method: 'POST' });
+            toast('رجعت تتابع ' + (c.name || 'الشركة'), 'success');
+            companyPage(ctx);
+          }
+        });
+        const btn = document.getElementById('followBtn');
+        if (btn) { btn.textContent = 'متابعة الشركة'; btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
+        data.following = false;
+        return;
+      }
+      await api('/companies/' + c.id + '/follow', { method: 'POST' });
       companyPage(ctx);
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  const companyCsv = document.getElementById('companyCsv');
+  if (companyCsv) companyCsv.addEventListener('click', function () {
+    const rows = [['الوظيفة', 'المدينة', 'طريقة العمل', 'نوع الدوام', 'الراتب', 'آخر ميعاد', 'الرابط']].concat(data.jobs.map(function (j) {
+      return [j.title, j.city || '', LABELS.mode[j.workMode] || '', LABELS.type[j.type] || '', fmtSalary(j.salaryMin, j.salaryMax), j.deadline ? fmtDate(j.deadline) : '', location.origin + '/jobs/' + j.id];
+    }));
+    const body = rows.map(function (r) { return r.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'وظائف-' + String(c.name || 'شركة').replace(/\s+/g, '-') + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('اتصدّر ' + arPhrase(data.jobs.length, 'وظيفة', 'وظيفتين', 'وظائف'), 'success');
   });
 
   document.getElementById('shareCompany').addEventListener('click', async function () {

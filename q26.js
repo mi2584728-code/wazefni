@@ -1,0 +1,27 @@
+const puppeteer=require('puppeteer'); const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({headless:'new',args:['--no-sandbox','--disable-dev-shm-usage']}); const p=await b.newPage();
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,140)));
+await p.evaluateOnNewDocument(()=>{window.__WZ_NO_SSE=true;}); await p.setViewport({width:1280,height:950});
+await p.goto('http://localhost:3111/login',{waitUntil:'load'}); await sleep(800);
+await p.evaluate(()=>fetch('/api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':(document.cookie.match(/wz_csrf=([a-f0-9]{32})/)||[])[1]||''},body:JSON.stringify({role:'seeker'}),credentials:'same-origin'}));
+await sleep(900);
+await p.goto('http://localhost:3111/companies',{waitUntil:'load'}); await sleep(2300);
+console.log('ملخص:', await p.evaluate(()=>document.querySelector('#main p.muted').innerText));
+console.log('كروت:', await p.evaluate(()=>document.querySelectorAll('#companyList .card').length), '| عدّاد:', await p.evaluate(()=>document.getElementById('companyCount').innerText));
+await p.type('#companyQ','مدى'); await sleep(500);
+console.log('بحث:', await p.evaluate(()=>document.getElementById('companyCount').innerText), '| كروت:', await p.evaluate(()=>document.querySelectorAll('#companyList .card').length));
+await p.evaluate(()=>{const i=document.getElementById('companyQ'); i.value=''; i.dispatchEvent(new Event('input'));});
+await p.click('#hiringOnly'); await sleep(400);
+console.log('بتوظف:', await p.evaluate(()=>document.getElementById('companyCount').innerText));
+await p.select('#companySort','name'); await sleep(400);
+console.log('أبجدي أول:', await p.evaluate(()=>{const c=document.querySelector('#companyList .card strong'); return c?c.innerText:'—';}));
+await p.click('#hiringOnly'); await sleep(300);
+// صفحة شركة
+await p.goto('http://localhost:3111/companies/com-1',{waitUntil:'load'}); await sleep(2200);
+console.log('آخر وظيفة:', await p.evaluate(()=>{const m=document.querySelector('#main .card .small.muted'); return m?m.innerText:'—';}));
+console.log('أزرار:', await p.evaluate(()=>Array.from(document.querySelectorAll('#main .row-between button, #main button')).map(b=>b.innerText).filter(Boolean).slice(0,6).join(' | ')));
+const n0 = await p.evaluate(()=>document.querySelector('#followBtn').innerText);
+await p.click('#followBtn'); await sleep(1600);
+console.log('متابعة:', n0, '→', await p.evaluate(()=>document.querySelector('#followBtn').innerText), '| توست:', await p.evaluate(()=>{const t=document.querySelector('.toast'); return t?t.innerText.replace(/\n/g,' '):'—';}));
+console.log('ERR:', errs.slice(0,3));
+await b.close();})();
