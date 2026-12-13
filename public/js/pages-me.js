@@ -1163,14 +1163,14 @@ export async function messagesPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">الرسائل' +
-      ((data.unreadAll || 0) ? ' <span class="chip chip-brand">' + data.unreadAll + ' غير مقروء</span>' : '') + '</h1>' +
+      ((data.unreadAll || 0) ? ' <span class="chip chip-brand">' + data.unreadAll + ' رسالة غير مقروءة</span>' : '') + '</h1>' +
       '<p class="muted mb-0">' + data.threads.length + ' محادثة' + (archived ? ' مؤرشفة' : '') + ' — كل تواصلك مع أصحاب العمل في مكان واحد.</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? 'المحادثات النشطة' : 'المؤرشفة') + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>إعدادات الإشعارات</a></div></div>' +
     '<div class="field mb-2"><input class="input" id="msgSearch" placeholder="ابحث في كل رسائلك..." autocomplete="off" /></div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="msgFilters">' +
       '<button type="button" class="chip chip-click chip-brand" data-mfilter="all">الكل (' + data.threads.length + ')</button>' +
-      '<button type="button" class="chip chip-click" data-mfilter="unread">غير مقروء (' + (data.unreadAll || 0) + ')</button>' +
+      '<button type="button" class="chip chip-click" data-mfilter="unread">غير مقروء (' + data.threads.filter(function (t) { return t.unread; }).length + ')</button>' +
       '<button type="button" class="chip chip-click" data-mfilter="star">المميزة (' + (data.starredCount || 0) + ')</button>' +
       '<button type="button" class="btn btn-outline btn-sm" id="readAll">تعليم الكل كمقروء</button>' +
     '</div>' +
