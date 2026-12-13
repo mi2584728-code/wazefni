@@ -25,9 +25,14 @@ function funnelPhrase(f) {
   return arPhrase(f.count, forms[0], forms[1], forms[2]);
 }
 
-function funnelPercent(f, first) {
-  if (!first) return '0%';
-  return Math.round((f.count / first) * 100) + '%';
+function funnelPercent(f, base) {
+  if (!base) return '0%';
+  return Math.round((f.count / base) * 100) + '%';
+}
+
+// أعلى رقم في المسار هو الأساس للنسبة، مش أول مرحلة (ممكن تكون صفر)
+function funnelBase(list) {
+  return (list || []).reduce(function (m, f) { return Math.max(m, f.count || 0); }, 0);
 }
 
 const main = function () { return document.getElementById('main'); };
@@ -87,7 +92,7 @@ export async function dashboardPage() {
         '<div class="funnel">' + stats.funnel.map(function (f) {
           return '<div class="funnel-row"><span>' + esc(funnelPhrase(f)) + '</span>' +
             '<div class="funnel-bar" style="width:' + Math.max(4, Math.round((f.count / maxFunnel) * 100)) + '%"></div>' +
-            '<strong>' + funnelPercent(f, stats.funnel[0] ? stats.funnel[0].count : 0) + '</strong></div>';
+            '<strong>' + funnelPercent(f, funnelBase(stats.funnel)) + '</strong></div>';
         }).join('') + '</div></div>' +
       '<div class="card"><div class="card-head"><h3 class="mb-0">طلبات آخر 8 أسابيع</h3></div>' +
         '<div class="spark">' + stats.weeks.map(function (w) {
@@ -203,7 +208,7 @@ export async function reportPage() {
       '</div>' +
       '<h3 class="mt-3">مسار التوظيف</h3>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>المرحلة</th><th>العدد</th></tr></thead><tbody>' +
-        stats.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, stats.funnel[0] ? stats.funnel[0].count : 0) + '</td></tr>'; }).join('') +
+        stats.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, funnelBase(stats.funnel)) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
       '<h3 class="mt-3">أداء كل إعلان</h3>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>مختصرة</th><th>تعيينات</th></tr></thead><tbody>' +
@@ -1479,7 +1484,7 @@ export async function analyticsPage() {
         return '<div class="row-between small" style="margin:6px 0"><span style="min-width:110px">' + esc(funnelPhrase(f)) + '</span>' +
           '<div style="flex:1;background:var(--line);height:10px;border-radius:6px;overflow:hidden;margin:0 10px">' +
             '<div style="width:' + w + '%;height:100%;background:var(--brand)"></div></div>' +
-          '<strong>' + funnelPercent(f, funnel[0] ? funnel[0].count : 0) + '</strong></div>';
+          '<strong>' + funnelPercent(f, funnelBase(funnel)) + '</strong></div>';
       }).join('') +
     '</div>' +
     '<div class="card mt-2"><h3 class="mb-1">طلبات آخر 8 أسابيع</h3>' +
