@@ -1,0 +1,229 @@
+// ============================================================
+// click-audit.js — مراجعة كل زرار ولينك بكليك حقيقي (بند المراجعة)
+// بيلف على كل صفحة، بيلقط كل عنصر قابل للدوس، بيدوس عليه،
+// وبيسجل: اتعمل إيه؟ (تنقل / نافذة / رسالة / تغيير / طلب شبكة / مفيش حاجة)
+// وبياخد شاشة لكل عنصر.
+//
+// التشغيل:
+//   BASE=http://localhost:3000 node scripts/click-audit.js
+//   BASE=... PAGES=/jobs,/login node scripts/click-audit.js
+// المخرجات: /downloads/audit/<page>/<i>-<slug>.png + scripts/click-audit.json
+// ============================================================
+
+const puppeteer = require('puppeteer');
+const fs = require('fs');
+const path = require('path');
+
+const BASE = process.env.BASE || 'http://localhost:3000';
+const OUT_DIR = process.env.SHOTS || '/downloads/audit';
+const REPORT = path.join(__dirname, 'click-audit.json');
+const MAX_PER_PAGE = parseInt(process.env.MAX_PER_PAGE || '45', 10);
+const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+// كل صفحة: المسار + الدور المطلوب (null = بدون تسجيل)
+const PAGES = [
+  { url: '/', role: null },
+  { url: '/jobs', role: null },
+  { url: '/login', role: null },
+  { url: '/register', role: null },
+  { url: '/about', role: null },
+  { url: '/faq', role: null },
+  { url: '/salaries', role: null },
+  { url: '/companies', role: null },
+  { url: '/me/applications', role: 'seeker' },
+  { url: '/me/profile', role: 'seeker' },
+  { url: '/me/settings', role: 'seeker' },
+  { url: '/me/saved', role: 'seeker' },
+  { url: '/me/interviews', role: 'seeker' },
+  { url: '/messages', role: 'seeker' },
+  { url: '/employer', role: 'employer' },
+  { url: '/employer/jobs', role: 'employer' },
+  { url: '/employer/applicants', role: 'employer' },
+  { url: '/employer/company', role: 'employer' },
+  { url: '/admin', role: 'admin' },
+  { url: '/admin/users', role: 'admin' }
+];
+
+function slug(text) {
+  return String(text || '').replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '-').slice(0, 28) || 'item';
+}
+
+const COLLECT = function () {
+  const seen = [];
+  const nodes = Array.prototype.slice.call(document.querySelectorAll(
+    '#main button, #main a[href], #main [role="button"], #main select, #main input[type="checkbox"], ' +
+    'header button, header a[href], #tabbar a[href]'
+  ));
+  return nodes.map(function (el, i) {
+    const rect = el.getBoundingClientRect();
+    const text = (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+    return {
+      i: i,
+      tag: el.tagName.toLowerCase(),
+      type: el.getAttribute('type') || '',
+      text: text.slice(0, 60),
+      href: el.getAttribute('href') || '',
+      disabled: !!el.disabled,
+      visible: rect.width > 0 && rect.height > 0,
+      cls: (el.className || '').toString().slice(0, 60),
+      inForm: !!el.closest('form'),
+      formHasEmptyRequired: !!el.closest('form') && Array.prototype.some.call(
+        el.closest('form').querySelectorAll('[required]'),
+        function (f) { return !String(f.value || '').trim(); }
+      )
+    };
+  }).filter(function (x) { return x.visible; });
+};
+
+async function main() {
+  const only = process.env.PAGES ? process.env.PAGES.split(',') : null;
+  const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.evaluateOnNewDocument(function () { window.__WZ_NO_SSE = true; window.__WZ_NO_SW = true; });
+
+  let netCount = 0;
+  page.on('request', function (r) {
+    if (r.url().indexOf('/api/') !== -1 && r.method() !== 'GET') netCount++;
+    if (r.url().indexOf('/api/') !== -1) netCount++;
+  });
+  const consoleErrors = [];
+  page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160)); });
+
+  async function ready() {
+    await page.waitForFunction(function () {
+      return !document.querySelector('.spinner') && document.querySelector('#main') && document.querySelector('#main').children.length > 0;
+    }, { timeout: 20000 }).catch(function () {});
+    await sleep(450);
+  }
+
+  async function goto(url) {
+    await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
+    await ready();
+  }
+
+  async function loginAs(role) {
+    if (!role) return;
+    await goto('/login');
+    await page.evaluate(function (r) {
+      const m = document.cookie.match(/wz_csrf=([a-f0-9]{32})/);
+      return fetch('/api/auth/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' },
+        body: JSON.stringify({ role: r }), credentials: 'same-origin'
+      }).then(function (x) { return x.status; });
+    }, role);
+    await sleep(250);
+  }
+
+  const report = [];
+  let currentRole = 'none';
+
+  for (const spec of PAGES) {
+    if (only && only.indexOf(spec.url) === -1) continue;
+    const role = spec.role || null;
+    if ((role || 'none') !== currentRole) {
+      await loginAs(role);
+      currentRole = role || 'none';
+    }
+    await goto(spec.url);
+    const items = await page.evaluate(COLLECT);
+    const dir = path.join(OUT_DIR, slug(spec.url.replace(/\//g, '_') || 'home'));
+    fs.mkdirSync(dir, { recursive: true });
+
+    for (const item of items.slice(0, MAX_PER_PAGE)) {
+      const here = await page.evaluate(function () { return location.pathname; }).catch(function () { return null; });
+      if (here !== spec.url) await goto(spec.url);
+      await page.keyboard.press('Escape').catch(function () {});
+      const before = await page.evaluate(function (i) {
+        const el = Array.prototype.slice.call(document.querySelectorAll(
+          '#main button, #main a[href], #main [role="button"], #main select, #main input[type="checkbox"], header button, header a[href], #tabbar a[href]'
+        )).filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; })[i];
+        if (!el) return null;
+        return {
+          url: location.pathname + location.search,
+          html: document.getElementById('main').innerHTML.length,
+          root: document.documentElement.className + '|' + document.documentElement.dir + '|' + (document.body.className || ''),
+          panels: ['notifPanel', 'mobileMenu', 'accountMenu'].map(function (id) {
+            const el = document.getElementById(id);
+            return el ? (el.hidden ? 'h' : 'v') : '-';
+          }).join(''),
+          ls: (function () { try { return String(localStorage.length) + ':' + Object.keys(localStorage).map(function (k) { return k + '=' + String(localStorage.getItem(k)).slice(0, 20); }).join(','); } catch (e) { return ''; } })()
+        };
+      }, item.i);
+      if (!before) continue;
+
+      netCount = 0;
+      consoleErrors.length = 0;
+      const clicked = await page.evaluate(function (i) {
+        const el = Array.prototype.slice.call(document.querySelectorAll(
+          '#main button, #main a[href], #main [role="button"], #main select, #main input[type="checkbox"], header button, header a[href], #tabbar a[href]'
+        )).filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; })[i];
+        if (!el) return false;
+        el.scrollIntoView({ block: 'center' });
+        el.click();
+        return true;
+      }, item.i);
+      if (!clicked) continue;
+      await sleep(650);
+
+      const after = await page.evaluate(function () {
+        return {
+          url: location.pathname + location.search,
+          html: document.getElementById('main') ? document.getElementById('main').innerHTML.length : 0,
+          root: document.documentElement.className + '|' + document.documentElement.dir + '|' + (document.body.className || ''),
+          panels: ['notifPanel', 'mobileMenu', 'accountMenu'].map(function (id) {
+            const el = document.getElementById(id);
+            return el ? (el.hidden ? 'h' : 'v') : '-';
+          }).join(''),
+          ls: (function () { try { return String(localStorage.length) + ':' + Object.keys(localStorage).map(function (k) { return k + '=' + String(localStorage.getItem(k)).slice(0, 20); }).join(','); } catch (e) { return ''; } })(),
+          modal: document.querySelectorAll('.modal, [role="dialog"], .sheet, .drawer').length,
+          toast: document.querySelectorAll('.toast, .toast-wrap > *, .snackbar').length
+        };
+      });
+
+      let result = 'noop';
+      if (after.url !== before.url) result = 'navigated';
+      else if (after.modal > 0) result = 'modal';
+      else if (after.toast > 0) result = 'toast';
+      else if (after.panels !== before.panels) result = 'panel';
+      else if (after.root !== before.root) result = 'style';
+      else if (after.ls !== before.ls) result = 'storage';
+      else if (netCount > 0) result = 'request';
+      else if (Math.abs(after.html - before.html) > 40) result = 'dom';
+      if (result === 'noop' && item.inForm && item.formHasEmptyRequired) result = 'requires-input';
+      if (result === 'noop' && consoleErrors.length) result = 'error';
+
+      const shot = path.join(dir, String(item.i).padStart(2, '0') + '-' + slug(item.text) + '.png');
+      await page.screenshot({ path: shot, fullPage: false }).catch(function () {});
+
+      report.push({
+        page: spec.url,
+        role: role || 'guest',
+        i: item.i,
+        tag: item.tag,
+        text: item.text,
+        href: item.href,
+        cls: item.cls,
+        result: result,
+        urlAfter: after.url,
+        requests: netCount,
+        errors: consoleErrors.slice(0, 2),
+        shot: shot
+      });
+      process.stdout.write('.');
+    }
+    process.stdout.write(' [' + spec.url + ' ' + items.length + ']\n');
+  }
+
+  fs.writeFileSync(REPORT, JSON.stringify(report, null, 1));
+  const counts = {};
+  report.forEach(function (r) { counts[r.result] = (counts[r.result] || 0) + 1; });
+  console.log('\nالملخص: ' + JSON.stringify(counts));
+  const dead = report.filter(function (r) { return r.result === 'noop' || r.result === 'error'; });
+  console.log('عناصر مش شغالة: ' + dead.length);
+  dead.forEach(function (d) { console.log('  - ' + d.page + ' | ' + d.tag + ' "' + d.text + '" | ' + d.result + (d.errors.length ? ' | ' + d.errors[0] : '')); });
+  await browser.close();
+}
+
+main().catch(function (e) { console.error(e); process.exit(1); });

@@ -70,6 +70,8 @@ function renderAccount() {
       '</div>' +
     '</div>';
 
+  renderMobileMenu();
+
   const btn = document.getElementById('accountBtn');
   const menu = document.getElementById('accountMenu');
   btn.addEventListener('click', function (e) {
@@ -83,6 +85,82 @@ function renderAccount() {
     state.unread = 0;
     renderAccount();
     renderTabbar();
+    toast('تم تسجيل الخروج');
+    navigate('/');
+  });
+}
+
+// ---------- منيو الموبايل: نفس وجهات الدور، مش لينكات ثابتة ----------
+function mobileMenuItems(u) {
+  if (!u) {
+    return [
+      { href: '/jobs', label: 'الوظائف' },
+      { href: '/companies', label: 'الشركات' },
+      { href: '/about', label: 'إزاي بيشتغل' },
+      { href: '/salaries', label: 'الرواتب' },
+      { href: '/login', label: 'تسجيل الدخول' },
+      { href: '/register', label: 'حساب جديد' }
+    ];
+  }
+  if (u.role === 'employer') {
+    return [
+      { href: '/', label: 'الرئيسية' },
+      { href: '/employer', label: 'لوحة التحكم' },
+      { href: '/employer/jobs', label: 'وظائفي' },
+      { href: '/employer/applicants', label: 'المتقدمون' },
+      { href: '/employer/interviews', label: 'المقابلات' },
+      { href: '/messages', label: 'الرسائل' },
+      { href: '/employer/company', label: 'صفحة الشركة' },
+      { href: '/employer/team', label: 'فريق التوظيف' },
+      { href: '/employer/settings', label: 'الإعدادات' },
+      { href: '/jobs', label: 'الوظائف' }
+    ];
+  }
+  if (u.role === 'admin') {
+    return [
+      { href: '/admin', label: 'لوحة الإدارة' },
+      { href: '/admin/users', label: 'المستخدمون' },
+      { href: '/admin/jobs', label: 'الإعلانات' },
+      { href: '/admin/manage', label: 'المراجعة والتذاكر' },
+      { href: '/admin/audit', label: 'سجل التغييرات' },
+      { href: '/jobs', label: 'الوظائف' },
+      { href: '/', label: 'الرئيسية' }
+    ];
+  }
+  return [
+    { href: '/', label: 'الرئيسية' },
+    { href: '/jobs', label: 'الوظائف' },
+    { href: '/me/applications', label: 'طلباتي' },
+    { href: '/me/saved', label: 'المحفوظات' },
+    { href: '/me/interviews', label: 'مقابلاتي' },
+    { href: '/me/offers', label: 'عروض العمل' },
+    { href: '/messages', label: 'الرسائل' },
+    { href: '/me/profile', label: 'ملفي الشخصي' },
+    { href: '/me/cv', label: 'سيرتي الذاتية' },
+    { href: '/me/settings', label: 'الإعدادات' }
+  ];
+}
+
+function renderMobileMenu() {
+  const menu = document.getElementById('mobileMenu');
+  if (!menu) return;
+  const u = state.user;
+  const items = mobileMenuItems(u);
+  menu.innerHTML =
+    items.map(function (i) {
+      return '<a href="' + i.href + '" data-link>' + i.label + '</a>';
+    }).join('') +
+    (u ? '<button type="button" class="mm-logout" id="mobileLogout">تسجيل الخروج</button>' : '');
+  const out = document.getElementById('mobileLogout');
+  if (out) out.addEventListener('click', async function () {
+    menu.hidden = true;
+    menu.style.display = 'none';
+    await api('/auth/logout', { method: 'POST' });
+    state.user = null;
+    state.unread = 0;
+    renderAccount();
+    renderTabbar();
+    renderMobileMenu();
     toast('تم تسجيل الخروج');
     navigate('/');
   });
@@ -212,10 +290,18 @@ async function boot() {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     applyTheme(state.theme);
   });
-  document.getElementById('menuBtn').addEventListener('click', function () {
+  document.getElementById('menuBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
     const m = document.getElementById('mobileMenu');
     m.hidden = !m.hidden;
     m.style.display = m.hidden ? 'none' : 'block';
+  });
+  document.addEventListener('click', function (e) {
+    const m = document.getElementById('mobileMenu');
+    if (m && !m.hidden && !e.target.closest('#mobileMenu') && !e.target.closest('#menuBtn')) {
+      m.hidden = true;
+      m.style.display = 'none';
+    }
   });
   document.getElementById('notifBtn').addEventListener('click', function (e) {
     e.stopPropagation();
@@ -236,6 +322,7 @@ async function boot() {
 
   renderAccount();
   renderTabbar();
+  renderMobileMenu();
   refreshNotifications();
   if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
   bootRouter();
@@ -297,6 +384,7 @@ function registerServiceWorker() {
 export function refreshHeader() {
   renderAccount();
   renderTabbar();
+  renderMobileMenu();
   refreshNotifications();
   if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
   initLiveNotifications();
