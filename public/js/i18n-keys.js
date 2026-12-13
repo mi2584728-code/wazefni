@@ -81,7 +81,87 @@ export const STRINGS = {
   'emp.goal.label': { ar: 'عدد التعيينات اللي مستهدفها الشهر ده', en: 'How many hires you are targeting this month' },
   'emp.goal.save': { ar: 'حفظ الهدف', en: 'Save goal' },
   'emp.goal.saved': { ar: 'اتحفظ الهدف', en: 'Goal saved' },
-  'common.cancel': { ar: 'إلغاء', en: 'Cancel' }
+  'common.cancel': { ar: 'إلغاء', en: 'Cancel' },
+
+  // ---------- مراحل مسار التوظيف ----------
+  // ترتيب العربي: [مفرد، مثنى، جمع]
+  'funnel.applied': { ar: ['طلب', 'طلبان', 'طلبات'], en: ['application', 'applications'] },
+  'funnel.screening': { ar: ['مراجعة أولية', 'مراجعتان أوليتان', 'مراجعات أولية'], en: ['screening review', 'screening reviews'] },
+  'funnel.shortlisted': { ar: ['قائمة مختصرة', 'قائمتان مختصرتان', 'قوائم مختصرة'], en: ['shortlist', 'shortlists'] },
+  'funnel.interview': { ar: ['مقابلة', 'مقابلتان', 'مقابلات'], en: ['interview', 'interviews'] },
+  'funnel.offer': { ar: ['عرض عمل', 'عرضان', 'عروض عمل'], en: ['offer', 'offers'] },
+  'funnel.hired': { ar: ['تعيين', 'تعيينان', 'تعيينات'], en: ['hire', 'hires'] },
+
+  // ---------- وظائفي ----------
+  'emp.jobs.title': { ar: 'وظائفي', en: 'My jobs' },
+  'emp.jobs.counts': { ar: '{published} منشورة · {draft} مسودة · {closed} مقفولة', en: '{published} published · {draft} draft · {closed} closed' },
+  'emp.jobs.tabAll': { ar: 'الكل', en: 'All' },
+  'emp.jobs.tabPublished': { ar: 'منشورة', en: 'Published' },
+  'emp.jobs.tabDraft': { ar: 'مسودات', en: 'Drafts' },
+  'emp.jobs.tabClosed': { ar: 'مقفولة', en: 'Closed' },
+  'emp.jobs.emptyTitle': { ar: 'مفيش إعلانات هنا', en: 'No jobs here' },
+  'emp.jobs.emptyAction': { ar: 'انشر أول وظيفة', en: 'Post your first job' },
+  'emp.jobs.salaryTbd': { ar: 'الراتب حسب الخبرة', en: 'Salary depends on experience' },
+  'emp.jobs.applicantChip': { ar: ['متقدم', 'متقدمين', 'متقدمين'], en: ['applicant', 'applicants'] },
+  'emp.jobs.viewsChip': { ar: '{n} مشاهدة', en: '{n} views' },
+  'emp.jobs.applicants': { ar: 'المتقدمون', en: 'Applicants' },
+  'emp.jobs.edit': { ar: 'تعديل', en: 'Edit' },
+  'emp.jobs.close': { ar: 'إغلاق الإعلان', en: 'Close job' },
+  'emp.jobs.publish': { ar: 'نشر', en: 'Publish' },
+  'emp.jobs.duplicate': { ar: 'نسخ', en: 'Duplicate' },
+  'emp.jobs.delete': { ar: 'حذف', en: 'Delete' },
+  'emp.jobs.confirmCloseTitle': { ar: 'إغلاق الإعلان', en: 'Close job' },
+  'emp.jobs.confirmCloseBody': { ar: 'الإعلان هيتشال من القايمة العامة ومش هيقبل تقديمات جديدة. تقدر ترجّعه للنشر في أي وقت.', en: 'The job will be removed from the public list and will stop accepting applications. You can republish it any time.' },
+  'emp.jobs.confirmCloseOk': { ar: 'إغلاق', en: 'Close' },
+  'emp.jobs.closedToast': { ar: 'اتقفل الإعلان', en: 'Job closed' },
+  'emp.jobs.publishedToast': { ar: 'اتنشر الإعلان', en: 'Job published' },
+  'emp.jobs.dupToast': { ar: 'تم إنشاء نسخة مسودة', en: 'Draft copy created' },
+  'emp.jobs.confirmDeleteTitle': { ar: 'حذف الإعلان', en: 'Delete job' },
+  'emp.jobs.confirmDeleteBody': { ar: 'لو فيه متقدمين، الإعلان هيتقفل بدل ما يتمسح.', en: 'If it has applicants, the job will be closed instead of deleted.' },
+  'emp.jobs.confirmDeleteOk': { ar: 'حذف', en: 'Delete' },
+  'emp.jobs.deletedToast': { ar: 'تم الحذف', en: 'Deleted' },
+
+  // ---------- المتقدمون ----------
+  'emp.app.title': { ar: 'المتقدمون', en: 'Applicants' },
+  'emp.app.applicantChip': { ar: ['متقدم', 'متقدمين', 'متقدمين'], en: ['applicant', 'applicants'] },
+  'emp.app.boardView': { ar: 'لوحة بالسحب', en: 'Board view' },
+  'emp.app.tableView': { ar: 'عرض جدول', en: 'Table view' },
+  'emp.app.export': { ar: 'تصدير الفرز (CSV)', en: 'Export shortlist (CSV)' },
+  'emp.app.allJobs': { ar: 'كل الوظائف', en: 'All jobs' },
+  'emp.app.allStages': { ar: 'كل المراحل', en: 'All stages' },
+  'emp.app.searchPlaceholder': { ar: 'ابحث بالاسم أو المهارة', en: 'Search by name or skill' },
+  'emp.app.minScorePlaceholder': { ar: 'أقل توافق %', en: 'Min match %' },
+  'emp.app.blind': { ar: 'تقييم أعمى', en: 'Blind screening' },
+  'emp.app.starredOnly': { ar: 'المميزون فقط', en: 'Starred only' },
+  'emp.app.sortScore': { ar: 'الأعلى توافقاً', en: 'Best match' },
+  'emp.app.sortRating': { ar: 'الأعلى تقييماً', en: 'Highest rated' },
+  'emp.app.sortNew': { ar: 'الأحدث', en: 'Newest' },
+  'emp.app.selected': { ar: 'محدد', en: 'selected' },
+  'emp.app.moveStage': { ar: 'نقل إلى مرحلة...', en: 'Move to stage...' },
+  'emp.app.reasonPlaceholder': { ar: 'سبب (للرفض مثلاً)', en: 'Reason (e.g. rejection)' },
+  'emp.app.apply': { ar: 'تطبيق', en: 'Apply' },
+  'emp.app.compareSelected': { ar: 'قارن المحددين', en: 'Compare selected' },
+  'emp.app.thApplicant': { ar: 'المتقدم', en: 'Applicant' },
+  'emp.app.thJob': { ar: 'الوظيفة', en: 'Job' },
+  'emp.app.thSource': { ar: 'المصدر', en: 'Source' },
+  'emp.app.thMatch': { ar: 'التوافق', en: 'Match' },
+  'emp.app.thStage': { ar: 'المرحلة', en: 'Stage' },
+  'emp.app.thRating': { ar: 'التقييم', en: 'Rating' },
+  'emp.app.thApplied': { ar: 'التقديم', en: 'Applied' },
+  'emp.app.empty': { ar: 'مفيش متقدمين بالفلاتر دي', en: 'No applicants match these filters' },
+  'emp.app.openProfile': { ar: 'ملف', en: 'Profile' },
+  'emp.app.openPage': { ar: 'صفحة', en: 'Page' },
+  'emp.app.pickTwo': { ar: 'اختار متقدمين اتنين على الأقل', en: 'Pick at least two applicants' },
+  'emp.app.pickTwoTitle': { ar: 'اختار متقدمين اتنين على الأقل', en: 'Pick at least two applicants' },
+  'emp.app.compareTitle': { ar: 'افتح المقارنة في صفحة', en: 'Open the comparison page' },
+  'emp.app.pickStage': { ar: 'اختار المرحلة الأول', en: 'Pick a stage first' },
+  'emp.app.updatedToast': { ar: 'تم تحديث {n}', en: 'Updated {n}' },
+  'emp.app.skippedToast': { ar: ' وتخطي {n}', en: ' and skipped {n}' },
+  'emp.app.requestChip': { ar: ['طلب', 'طلبين', 'طلبات'], en: ['application', 'applications'] },
+  'emp.app.movedToast': { ar: 'اتنقل المتقدم لـ {stage}', en: 'Applicant moved to {stage}' },
+  'emp.app.boardMatch': { ar: '{n}% توافق', en: '{n}% match' },
+  'emp.app.blindOn': { ar: 'التقييم الأعمى اتفعّل', en: 'Blind screening enabled' },
+  'emp.app.blindOff': { ar: 'التقييم الأعمى اتقفل', en: 'Blind screening disabled' }
 };
 
 let lang = 'ar';
@@ -108,6 +188,15 @@ export function t(key, vars) {
   const v = e[lang];
   const s = Array.isArray(v) ? v[0] : v;
   return fill(s, vars);
+}
+
+// الكلمة لوحدها بصيغة معيّنة: 'one' مفرد، 'two' مثنى (عربي)، 'few' جمع.
+// للعدّادات اللي الرقم فيها بيتكتب برّا الكلمة (زي مسار التوظيف).
+export function noun(key, form) {
+  const e = STRINGS[key];
+  if (!e) return key;
+  if (lang === 'en') return form === 'one' ? e.en[0] : e.en[1];
+  return form === 'one' ? e.ar[0] : form === 'two' ? e.ar[1] : e.ar[2];
 }
 
 // نص بعدد: بياخد صيغ الجمع الصح للغة (عربي: مفرد/مثنى/جمع، إنجليزي: مفرد/جمع)
