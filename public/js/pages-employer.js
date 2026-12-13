@@ -1244,7 +1244,7 @@ export async function offersPage() {
       '</select>' +
       '<button class="btn btn-ghost btn-sm" id="offerReset">مسح الفلاتر</button>' +
     '</div></div>' +
-    '<div class="card"><div class="table-wrap"><table class="table"><thead><tr>' +
+    '<div class="card"><div class="table-wrap"><table class="table table-cards"><thead><tr>' +
       '<th>المتقدم</th><th>الوظيفة</th><th>الراتب</th><th>الحالة</th><th>تاريخ العرض</th><th>الرد</th><th></th>' +
     '</tr></thead><tbody id="offerRows"></tbody></table></div></div>';
 
@@ -1276,13 +1276,13 @@ export async function offersPage() {
       const expiry = isOpen && left !== null
         ? (left === 0 ? '<span class="chip chip-danger">انتهى</span>' : '<span class="small muted">باقي ' + left + ' يوم</span>')
         : (o.respondedAt ? '<span class="small muted">' + esc(fmtRelative(o.respondedAt)) + '</span>' : '<span class="small muted">—</span>');
-      return '<tr><td><strong>' + esc(o.seekerName || 'متقدم') + '</strong></td>' +
-        '<td class="small">' + esc((o.job && o.job.title) || '') + '</td>' +
-        '<td class="small">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</td>' +
-        '<td><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
-        '<td class="small muted">' + esc(fmtDate(o.createdAt)) + '</td>' +
-        '<td>' + expiry + '</td>' +
-        '<td class="nowrap"><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">تفاصيل</button>' +
+      return '<tr><td data-label="المتقدم"><strong>' + esc(o.seekerName || 'متقدم') + '</strong></td>' +
+        '<td class="small" data-label="الوظيفة">' + esc((o.job && o.job.title) || '') + '</td>' +
+        '<td class="small" data-label="الراتب">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</td>' +
+        '<td data-label="الحالة"><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
+        '<td class="small muted" data-label="تاريخ العرض">' + esc(fmtDate(o.createdAt)) + '</td>' +
+        '<td data-label="الرد">' + expiry + '</td>' +
+        '<td class="nowrap actions" data-label=""><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">تفاصيل</button>' +
           (isOpen ? ' <button class="btn btn-ghost btn-sm" data-cancel-offer="' + esc(o.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
         '</td></tr>';
     }).join('');

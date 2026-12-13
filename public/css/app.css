@@ -568,3 +568,24 @@ body[data-motion="reduced"] *::after {
   .toasts { padding: 8px var(--pad) 0; }
   .toast { max-width: none; }
 }
+
+/* ---------- جداول بتتحول كروت على الموبايل (كل خلية بعنوان عمودها) ---------- */
+@media (max-width: 720px) {
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards tr {
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    margin-bottom: 10px; background: var(--surface); padding: 4px 2px;
+  }
+  .table-cards td {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; border-bottom: 0; padding: 7px 12px; text-align: start;
+  }
+  .table-cards td::before {
+    content: attr(data-label); color: var(--muted);
+    font-size: .76rem; font-weight: 700; flex: 0 0 auto;
+  }
+  .table-cards td[data-label=""]::before { content: none; }
+  .table-cards td.actions { justify-content: flex-start; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  .table-cards .nowrap { white-space: normal; }
+}
