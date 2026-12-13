@@ -680,3 +680,26 @@ body[data-motion="reduced"] *::after {
   #main .pill-tabs { padding: 3px; gap: 2px; }
   #main .pill-tabs a, #main .pill-tabs button { padding: 6px 8px; font-size: .78rem; }
 }
+
+/* أرقام سطر الملخص بقت أزرار فلترة */
+.sum-chip {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 700;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.sum-chip:hover { background: var(--brand-100); }
+.sum-chip.is-on { background: var(--brand-100); }
+
+/* أهداف لمس 44px في الهيدر على الموبايل */
+@media (max-width: 720px) {
+  .topbar .btn-sm, .topbar a.btn-sm, .hamburger, .topbar .icon-btn { min-height: 44px; }
+  .hamburger, .topbar .icon-btn { min-width: 44px; }
+}

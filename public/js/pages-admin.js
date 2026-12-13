@@ -30,7 +30,7 @@ function adminNav(active) {
     [['/admin', 'نظرة عامة'], ['/admin/users', 'المستخدمون'], ['/admin/jobs', 'الإعلانات'], ['/admin/audit', 'السجل']]
       .map(function (i) {
         return '<a class="btn btn-sm ' + (active === i[0] ? 'btn-primary' : 'btn-ghost') + '"' +
-          (active === i[0] ? ' data-active="1"' : '') + ' href="' + i[0] + '" data-link>' + i[1] + '</a>';
+          (active === i[0] ? ' data-active="1" aria-current="page"' : '') + ' href="' + i[0] + '" data-link>' + i[1] + '</a>';
       }).join('') +
     '</div>';
 }
@@ -146,7 +146,7 @@ export async function usersPage() {
         '<td>' + (u.status === 'blocked' ? '<span class="chip chip-danger">موقوف</span>' : '<span class="chip chip-brand">نشط</span>') + '</td>' +
         '<td class="small muted">' + (u.lastLoginAt ? fmtRelative(u.lastLoginAt) : '—') + '</td>' +
         '<td>' + (u.role !== 'admin' ? '<button class="btn btn-ghost btn-sm" data-block="' + esc(u.id) + '" data-status="' + esc(u.status || 'active') + '">' +
-          (u.status === 'blocked' ? 'إلغاء الإيقاف' : 'إيقاف') + '</button>' : '') + '</td></tr>';
+          (u.status === 'blocked' ? 'تفعيل' : 'إيقاف') + '</button>' : '') + '</td></tr>';
     }).join('') || '<tr><td colspan="7" class="muted">مفيش نتائج</td></tr>';
   }
 
@@ -166,8 +166,25 @@ export async function usersPage() {
     const admins = list.filter(function (u) { return u.role === 'admin'; }).length;
     const blocked = list.filter(function (u) { return u.status === 'blocked'; }).length;
     const shown = decorate(list).length;
-    document.getElementById('usersCount').textContent = 'الظاهر ' + shown + ' من ' + list.length +
-      ' · باحث ' + seekers + ' · صاحب عمل ' + employers + ' · إدارة ' + admins + ' · موقوف ' + blocked;
+    const box = document.getElementById('usersCount');
+    box.innerHTML = '<span>الظاهر ' + shown + ' من ' + list.length + '</span>' +
+      ' · <button class="sum-chip" data-filter-role="seeker">باحث ' + seekers + '</button>' +
+      ' · <button class="sum-chip" data-filter-role="employer">صاحب عمل ' + employers + '</button>' +
+      ' · <button class="sum-chip" data-filter-role="admin">إدارة ' + admins + '</button>' +
+      ' · <button class="sum-chip' + (blocked ? ' is-on' : '') + '" data-filter-status="blocked">موقوف ' + blocked + '</button>';
+    box.querySelectorAll('[data-filter-role]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        role = b.getAttribute('data-filter-role');
+        document.getElementById('roleFilter').value = role;
+        reload();
+      });
+    });
+    const sb = box.querySelector('[data-filter-status]');
+    if (sb) sb.addEventListener('click', function () {
+      uState.status = uState.status === 'blocked' ? '' : 'blocked';
+      document.getElementById('statusFilter').value = uState.status;
+      reload();
+    });
     bind();
   }
 
@@ -186,7 +203,7 @@ export async function usersPage() {
         const prev = b.getAttribute('data-status') === 'blocked' ? 'blocked' : 'active';
         const next = prev === 'blocked' ? 'active' : 'blocked';
         await api('/admin/users/' + id, { method: 'PATCH', body: { status: next } });
-        toast(next === 'blocked' ? 'اتوقف المستخدم' : 'اتلغى إيقاف المستخدم', 'success', {
+        toast(next === 'blocked' ? 'اتوقف المستخدم' : 'اتفعّل المستخدم', 'success', {
           action: 'تراجع',
           onAction: async function () {
             await api('/admin/users/' + id, { method: 'PATCH', body: { status: prev } });
@@ -266,8 +283,18 @@ export async function adminJobsPage() {
       '<tr><td colspan="7" class="muted">مفيش إعلان يطابق الفلتر</td></tr>';
     const counts = { published: 0, draft: 0, closed: 0 };
     allJobs.forEach(function (j) { counts[j.status] = (counts[j.status] || 0) + 1; });
-    document.getElementById('jobsCount').textContent = 'الظاهر ' + rows.length + ' من ' + arPhrase(allJobs.length, 'إعلان', 'إعلانين', 'إعلانات') +
-      ' · منشور ' + counts.published + ' · مسودة ' + counts.draft + ' · مقفول ' + counts.closed;
+    const jb = document.getElementById('jobsCount');
+    jb.innerHTML = '<span>الظاهر ' + rows.length + ' من ' + allJobs.length + '</span>' +
+      ' · <button class="sum-chip" data-jstatus="published">منشور ' + counts.published + '</button>' +
+      ' · <button class="sum-chip" data-jstatus="draft">مسودة ' + counts.draft + '</button>' +
+      ' · <button class="sum-chip" data-jstatus="closed">مقفول ' + counts.closed + '</button>';
+    jb.querySelectorAll('[data-jstatus]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        jState.status = jState.status === b.getAttribute('data-jstatus') ? '' : b.getAttribute('data-jstatus');
+        document.getElementById('jobStatus').value = jState.status;
+        paintJobs();
+      });
+    });
     bindMod();
   }
 

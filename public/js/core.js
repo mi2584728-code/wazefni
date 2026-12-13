@@ -426,7 +426,10 @@ export function resolveRoute() {
   }
   document.querySelectorAll('[data-link]').forEach(function (a) {
     const href = a.getAttribute('href');
-    a.classList.toggle('active', href === path || (href !== '/' && path.indexOf(href) === 0));
+    const on = href === path || (href !== '/' && path.indexOf(href) === 0);
+    a.classList.toggle('active', on);
+    if (on && href && href !== '/') a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   });
   Promise.resolve(match.handler({ params: match.params, path: path })).catch(function (err) {
     console.error(err);
