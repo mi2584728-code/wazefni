@@ -10,19 +10,22 @@ import {
 } from './core.js';
 
 // أسماء مراحل مسار التوظيف مع صيغة العدد الصح: «3 مقابلات» / «مفيش طلبات»
+// [اسم الجمع، الواحد بكلمة «واحد»، المثنى]
 const FUNNEL_NOUNS = {
-  applied: ['طلب', 'طلبان', 'طلبات'],
-  screening: ['مراجعة أولية', 'مراجعتان أوليتان', 'مراجعات أولية'],
-  shortlisted: ['قائمة مختصرة', 'قائمتان مختصرتان', 'قوائم مختصرة'],
-  interview: ['مقابلة', 'مقابلتان', 'مقابلات'],
-  offer: ['عرض عمل', 'عرضان', 'عروض عمل'],
-  hired: ['تعيين', 'تعيينان', 'تعيينات']
+  applied: ['طلبات', 'طلب واحد', 'طلبان'],
+  screening: ['مراجعات أولية', 'مراجعة أولية واحدة', 'مراجعتان أوليتان'],
+  shortlisted: ['قوائم مختصرة', 'قائمة مختصرة واحدة', 'قائمتان مختصرتان'],
+  interview: ['مقابلات', 'مقابلة واحدة', 'مقابلتان'],
+  offer: ['عروض عمل', 'عرض عمل واحد', 'عرضان'],
+  hired: ['تعيينات', 'تعيين واحد', 'تعيينان']
 };
 
 function funnelPhrase(f) {
   const forms = FUNNEL_NOUNS[f.stage] || [f.label || '', f.label || '', f.label || ''];
-  if (!f.count) return 'مفيش ' + forms[2];
-  return arPhrase(f.count, forms[0], forms[1], forms[2]);
+  if (!f.count) return forms[0];
+  if (f.count === 1) return forms[1];
+  if (f.count === 2) return forms[2];
+  return f.count + ' ' + forms[0];
 }
 
 function funnelPercent(f, base) {
@@ -107,7 +110,7 @@ export async function dashboardPage() {
     '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">أداء الإعلانات</h3>' +
       '<a class="small" href="/employer/jobs" data-link>كل الوظائف</a></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr>' +
-        '<th>الوظيفة</th><th>الحالة</th><th>مشاهدات</th><th>متقدمين</th><th>مختصرة</th><th>تعيينات</th><th>تحويل</th><th></th>' +
+        '<th>الوظيفة</th><th>الحالة</th><th>مشاهدات</th><th>متقدمين</th><th>قائمة مختصرة</th><th>تعيينات</th><th>تحويل</th><th>الإجراء</th>' +
       '</tr></thead><tbody>' +
         (stats.byJob.length ? stats.byJob.map(function (j) {
           const rate = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
@@ -115,7 +118,7 @@ export async function dashboardPage() {
             '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">منشورة</span>' : j.status === 'draft' ? '<span class="chip">مسودة</span>' : '<span class="chip chip-danger">مقفولة</span>') + '</td>' +
             '<td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td>' +
             '<td>' + rate + '%</td>' +
-            '<td><a class="btn btn-ghost btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>المتقدمون</a></td></tr>';
+            '<td><a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>عرض المتقدمين</a></td></tr>';
         }).join('') : '<tr><td colspan="8" class="muted">مفيش إعلانات بعد</td></tr>') +
       '</tbody></table></div></div>' +
 
@@ -212,7 +215,7 @@ export async function reportPage() {
         stats.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, funnelBase(stats.funnel)) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
       '<h3 class="mt-3">أداء كل إعلان</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>مختصرة</th><th>تعيينات</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>قائمة مختصرة</th><th>تعيينات</th></tr></thead><tbody>' +
         stats.byJob.map(function (j) {
           return '<tr><td>' + esc(j.title) + '</td><td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td></tr>';
         }).join('') +
@@ -1499,7 +1502,7 @@ export async function analyticsPage() {
         }).join('') + '</div>' : '<p class="muted small mb-0">مفيش بيانات لسه.</p>') +
     '</div>' +
     '<div class="card mt-2"><h3 class="mb-1">أداء كل إعلان</h3><div class="table-wrap"><table class="table"><thead><tr>' +
-      '<th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>مختصرة</th><th>تعيينات</th><th>التحويل</th></tr></thead><tbody>' +
+      '<th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>قائمة مختصرة</th><th>تعيينات</th><th>التحويل</th></tr></thead><tbody>' +
       (jobs.length ? jobs.map(function (j) {
         const conv = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
         return '<tr><td><a href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(j.title) + '</a></td>' +

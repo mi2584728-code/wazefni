@@ -889,7 +889,7 @@ export async function savedPage() {
             '</div><div class="sum-note mt-1" id="savedSummary"></div></div>'
           : '') +
         '<div class="stack" id="savedJobs"></div></div>' +
-      '<div><div class="row-between mb-1"><h2 class="mb-0">بحثات محفوظة (' + list.length + ')</h2>' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">أبحاث محفوظة (' + list.length + ')</h2>' +
         '<a class="btn btn-ghost btn-sm" href="/api/me/saved-searches/export">تصدير CSV</a></div>' +
 
         (list.length
@@ -918,23 +918,24 @@ export async function savedPage() {
                   '<div class="chips mt-1">' + (chips.length
                     ? chips.map(function (c) { return '<span class="chip chip-lg">' + esc(c) + '</span>'; }).join('')
                     : '<span class="chip chip-lg">كل الوظائف</span>') + '</div>' +
-                  '<div class="sum-note">' + arPhrase(s.matches, 'نتيجة دلوقتي', 'نتيجتين دلوقتي', 'نتائج دلوقتي') + ' · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') +
-                    (s.lastRunAt ? ' · آخر تشغيل ' + fmtRelative(s.lastRunAt) : ' · لسه ما اتشغّلش') + '</div>' +
+                  '<div class="sum-note">' + (s.lastRunAt
+                      ? arPhrase(s.matches, 'نتيجة دلوقتي', 'نتيجتين دلوقتي', 'نتائج دلوقتي') + ' · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') + ' · آخر تشغيل ' + fmtRelative(s.lastRunAt)
+                      : (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') + ' · لسه ما اتشغلتش') + '</div>' +
                 '</div>' +
                 '<div class="row" style="flex-wrap:wrap;gap:6px">' +
                   '<button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
-                  '<button class="btn ' + (on ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-toggle="' + s.id + '" data-on="' + (on ? '1' : '0') + '">' +
-                    (on ? 'إيقاف التنبيه' : 'تفعيل التنبيه') + '</button>' +
+                  '<button class="btn btn-outline btn-sm" data-toggle="' + s.id + '" data-on="' + (on ? '1' : '0') + '">' +
+                    (on ? 'تعطيل التنبيه' : 'تفعيل التنبيه') + '</button>' +
                   '<button class="btn btn-ghost btn-sm" data-more="' + s.id + '">المزيد</button>' +
-                  '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="لأعلى"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
-                  '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="لأسفل"' + (idx === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="حرّك لأعلى" aria-label="حرّك البحث لأعلى"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="حرّك لأسفل" aria-label="حرّك البحث لأسفل"' + (idx === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
                 '</div>' +
               '</div>' +
               ((s.newSince || 0) > 0
                 ? '<div class="row mt-1"><button class="btn btn-ghost btn-sm" data-seen="' + s.id + '">علّم إن النتايج دي اتشافت</button></div>'
                 : '') +
             '</div>';
-          }).join('') : '<div class="empty">مفيش بحثات محفوظة لسه.<div class="mt-1"><a class="btn btn-primary btn-sm" data-link href="/jobs">اعمل بحث من صفحة الوظائف</a></div></div>') +
+          }).join('') : '<div class="empty">مفيش أبحاث محفوظة لسه.<div class="mt-1"><a class="btn btn-primary btn-sm" data-link href="/jobs">اعمل بحث من صفحة الوظائف</a></div></div>') +
         '</div></div>' +
     '</div>';
 
@@ -986,7 +987,7 @@ export async function savedPage() {
           '<input type="checkbox" data-savedcheck="' + esc(j.id) + '"' + checked + ' aria-label="اختار الوظيفة" />' +
           jobLogo(j.company) +
           '<div><a href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong></a>' +
-          '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city || '') + (j.workMode ? ' · ' + esc(LABELS.mode[j.workMode] || j.workMode) : '') + '</div>' +
+          '<div class="muted small">' + esc(j.company ? j.company.name : '') + (j.city && j.city !== (LABELS.mode[j.workMode] || '') ? ' · ' + esc(j.city) : '') + (j.workMode ? ' · ' + esc(LABELS.mode[j.workMode] || j.workMode) : '') + '</div>' +
           '<div class="row mt-1" style="gap:6px;flex-wrap:wrap">' + deadlineChip(j) +
             (j.createdAt ? '<span class="chip">نُشرت ' + esc(fmtRelative(j.createdAt)) + '</span>' : '') + '</div></div>' +
         '</div>' +

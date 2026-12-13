@@ -178,7 +178,7 @@ export function fmtMoney(n) {
 
 export function fmtSalary(min, max) {
   if (!min && !max) return 'الراتب حسب الخبرة';
-  if (min && max) return fmtMoney(min) + ' - ' + fmtMoney(max);
+  if (min && max) return Number(min).toLocaleString('en-US') + ' - ' + fmtMoney(max);
   return fmtMoney(min || max);
 }
 
