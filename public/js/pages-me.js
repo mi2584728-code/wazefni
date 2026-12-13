@@ -1757,6 +1757,21 @@ export async function notificationsPage() {
   const data = await api('/notifications' + (type || unread ? '?type=' + encodeURIComponent(type) + (unread ? '&unread=1' : '') : ''));
   const counts = data.counts || {};
   const TYPE_LABELS = { application: 'طلبات', interview: 'مقابلات', offer: 'عروض', message: 'رسائل', job: 'وظائف', saved_search: 'بحث محفوظ', deadline: 'مواعيد', suggestion: 'اقتراحات', system: 'النظام' };
+  // تحويل مرجع الإشعار (معرّف) لمسار حقيقي بدل ما الزرار يودّي على صفحة مش موجودة
+  function notifHref(n) {
+    const l = String((n && n.link) || '');
+    if (!l) return '';
+    if (l.charAt(0) === '/') return l;
+    if (/^job-/.test(l)) return '/jobs/' + l;
+    if (/^app-/.test(l)) return state.user && state.user.role === 'employer' ? '/employer/applicants/' + l : '/me/applications/' + l;
+    if (/^thr-/.test(l)) return '/messages/' + l;
+    if (/^int-/.test(l)) return '/me/interviews';
+    if (/^svs-/.test(l)) return '/me/saved';
+    if (/^cmp-/.test(l)) return '/companies/' + l;
+    if (l === 'jobs') return '/jobs';
+    return '';
+  }
+
   function link(o) {
     const p = [];
     if (o.type) p.push('type=' + encodeURIComponent(o.type));
@@ -1786,7 +1801,7 @@ export async function notificationsPage() {
               '<div><div' + (n.read ? ' class="muted"' : '') + '>' + esc(n.text) + '</div>' +
               '<div class="small muted mt-1">' + esc(TYPE_LABELS[n.type] || n.type) + ' · ' + fmtRelative(n.createdAt) + '</div></div>' +
               '<div class="row" style="gap:6px">' +
-                (n.link ? '<a class="btn btn-ghost btn-sm" data-link href="' + esc(n.link) + '">افتح</a>' : '') +
+                (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link href="' + esc(notifHref(n)) + '">افتح</a>' : '') +
                 (n.read ? '' : '<button class="btn btn-outline btn-sm" data-read="' + esc(n.id) + '">اتقرأ</button>') +
                 '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">حذف</button>' +
               '</div>' +
@@ -1836,9 +1851,9 @@ export async function interviewsPage() {
     const diff = new Date(iso).getTime() - Date.now();
     if (diff <= 0) return '';
     const mins = Math.round(diff / 60000);
-    if (mins < 60) return 'بعد ' + (mins === 2 ? 'دقيقتين' : arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق'));
+    if (mins < 60) return 'بعد ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
     const hours = Math.round(diff / 3600000);
-    if (hours < 24) return 'فاضل ' + (hours === 2 ? 'ساعتين' : arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات'));
+    if (hours < 24) return 'فاضل ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
     const days = Math.round(hours / 24);
     return days === 1 ? 'بكرة' : 'فاضل ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
   }

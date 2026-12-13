@@ -121,7 +121,10 @@ export function arNoun(n, one, two, few) {
 // الرقم + الكلمة
 export function arPhrase(n, one, two, few) {
   const v = Math.abs(Math.trunc(Number(n) || 0));
-  return v + ' ' + arPick(v, one, two, few);
+  const form = arPick(v, one, two, few);
+  // واحد واتنين من غير رقم: «دقيقة»، «يومين»
+  if (v === 1 || v === 2) return form;
+  return v + ' ' + form;
 }
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -159,12 +162,12 @@ export function fmtRelative(iso) {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diff / 60000);
   if (mins < 1) return 'الآن';
-  if (mins < 60) return 'من ' + (mins === 2 ? 'دقيقتين' : arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق'));
+  if (mins < 60) return 'من ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
   const hours = Math.round(mins / 60);
-  if (hours < 24) return 'من ' + (hours === 2 ? 'ساعتين' : arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات'));
+  if (hours < 24) return 'من ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
   const days = Math.round(hours / 24);
   if (days === 1) return 'امبارح';
-  if (days < 30) return 'من ' + (days === 2 ? 'يومين' : arPhrase(days, 'يوم', 'يومين', 'أيام'));
+  if (days < 30) return 'من ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
   return fmtDate(iso);
 }
 
