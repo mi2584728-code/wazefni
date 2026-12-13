@@ -13,7 +13,7 @@ import * as emp from './pages-employer.js';
 import * as adm from './pages-admin.js';
 
 // ---------- الوضع الليلي ----------
-// إعدادات العرض: الكثافة، التباين، تقليل الحركة (بنود ٤٠٠، ٤٠٢، ٤١٨)
+// إعدادات العرض: الكثافة، التباين، تقليل الحركة (بنود 400، 402، 418)
 function applyDisplay() {
   const density = localStorage.getItem('wz-density') || 'comfortable';
   const contrast = localStorage.getItem('wz-contrast') || 'normal';

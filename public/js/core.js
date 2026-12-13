@@ -56,7 +56,7 @@ export async function api(path, options) {
   return data;
 }
 
-// ---------- إشعارات الموبايل (بند ٢٠٠) ----------
+// ---------- إشعارات الموبايل (بند 200) ----------
 
 // بيسأل إذن الإشعارات مرة واحدة وبيرجّع الحالة
 export async function askPushPermission() {
@@ -372,7 +372,7 @@ export function resolveRoute() {
 }
 
 // ---------- تحويل الجداول لكروت على الموبايل (تلقائي) ----------
-// أي جدول .table بيتحول كروت تحت ٧٢٠px، وكل خلية بتاخد اسم عمودها.
+// أي جدول .table بيتحول كروت تحت 720px، وكل خلية بتاخد اسم عمودها.
 export function decorateTables(root) {
   const scope = root || document;
   scope.querySelectorAll('table.table').forEach(function (table) {

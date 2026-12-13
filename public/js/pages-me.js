@@ -36,7 +36,7 @@ export async function profilePage() {
     '<div class="row-between mb-2"><h1 class="mb-0">ملفي الشخصي</h1>' +
       '<div class="row"><a class="btn btn-outline btn-sm" href="/me/cv" data-link>' + icon('doc', 15) + ' سيرتي الذاتية</a>' +
       '<button class="btn btn-outline btn-sm" id="exportBtn">تصدير بياناتي</button></div></div>' +
-    '<div class="grid" style="grid-template-columns:320px minmax(0,1fr);align-items:start">' +
+    '<div class="grid profile-layout">' +
       '<div class="stack">' +
         '<div class="card text-center">' +
           (u.avatarUrl
@@ -100,7 +100,7 @@ export async function profilePage() {
             '<span class="track"></span> إخفاء بيانات التواصل عن أصحاب العمل</label>' +
           '<div class="field"><label>نبذة عنك</label>' +
             '<textarea class="textarea" name="bio" rows="4" maxlength="1200">' + esc(u.bio) + '</textarea>' +
-            '<div class="hint">اكتب ٣-٤ سطور عن خبرتك واهتماماتك.</div></div>' +
+            '<div class="hint">اكتب 3-4 سطور عن خبرتك واهتماماتك.</div></div>' +
           '<div class="field"><label>المهارات</label>' +
             '<div class="row" id="skillsBox"></div>' +
             '<div class="row mt-1"><input class="input" id="skillInput" placeholder="ضيف مهارة واضغط Enter" style="flex:1" />' +
@@ -298,7 +298,7 @@ export async function profilePage() {
   document.getElementById('cvInput').addEventListener('change', function (e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) return toast('الملف أكبر من ٤ ميجا', 'error');
+    if (file.size > 4 * 1024 * 1024) return toast('الملف أكبر من 4 ميجا', 'error');
     const reader = new FileReader();
     reader.onload = async function () {
       try {
@@ -368,7 +368,7 @@ export async function profilePage() {
   avatarInput.addEventListener('change', function (e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) return toast('الصورة أكبر من ٢ ميجا', 'error');
+    if (file.size > 2 * 1024 * 1024) return toast('الصورة أكبر من 2 ميجا', 'error');
     const reader = new FileReader();
     reader.onload = async function () {
       try {
@@ -429,7 +429,7 @@ export async function profilePage() {
             root.querySelector('#testResult').innerHTML =
               '<div class="card" style="background:var(--brand-100)"><strong>نتيجتك: ' + res.result.score + '%</strong>' +
               '<div class="small">' + res.result.correct + ' من ' + res.result.total + ' صح — ' +
-              (res.result.passed ? 'ناجح، المهارة بقت موثقة' : 'محتاج ٧٥٪ عشان تتوثق') + '</div></div>';
+              (res.result.passed ? 'ناجح، المهارة بقت موثقة' : 'محتاج 75٪ عشان تتوثق') + '</div></div>';
             toast('تم تسجيل نتيجة الاختبار', 'success');
           });
         });
@@ -509,7 +509,7 @@ export async function cvPage() {
         '<div class="card"><h3>نصايح سريعة</h3><ul class="small muted" style="padding-inline-start:18px">' +
           '<li>خلّي المسمى الوظيفي واضح في أول السيرة.</li>' +
           '<li>اكتب في كل خبرة رقم أو نتيجة حققتها.</li>' +
-          '<li>٣ مهارات قوية أفضل من ١٥ مهارة ضعيفة.</li>' +
+          '<li>3 مهارات قوية أفضل من 15 مهارة ضعيفة.</li>' +
           '<li>راجع الإملاء قبل الإرسال.</li></ul>' +
           '<a class="btn btn-outline btn-sm btn-block" href="/me/profile" data-link>تعديل بيانات الملف</a></div>' +
       '</div>' +
@@ -636,7 +636,7 @@ export async function cvPage() {
     });
   });
 
-  // تحليل السيرة بقواعد ذكية (بند ٧٠)
+  // تحليل السيرة بقواعد ذكية (بند 70)
   const analyzeBtn = document.getElementById('analyzeBtn');
   if (analyzeBtn) analyzeBtn.addEventListener('click', async function () {
     analyzeBtn.disabled = true;
@@ -1074,7 +1074,7 @@ export async function savedPage() {
     });
   });
 
-  // ترتيب البحثات بالسحب أو بالأسهم (بند ١٨٠)
+  // ترتيب البحثات بالسحب أو بالأسهم (بند 180)
   let orderedIds = list.map(function (s) { return s.id; });
   async function saveOrder() {
     try {
@@ -1114,7 +1114,7 @@ export async function savedPage() {
     });
   });
 
-  // اقتراح بحث من سلوكك (بند ١٨٢)
+  // اقتراح بحث من سلوكك (بند 182)
   api('/me/saved-search-suggestions').then(function (res) {
     const box = document.getElementById('searchSuggestions');
     if (!box || !res.suggestions.length) return;
@@ -1449,7 +1449,7 @@ export async function messagesPage(ctx) {
     });
   });
 
-  // مؤشر «يكتب الآن» (بند ٢٢١)
+  // مؤشر «يكتب الآن» (بند 221)
   let typingSent = 0;
   input.addEventListener('input', function () {
     if (Date.now() - typingSent < 3000) return;
@@ -1554,7 +1554,7 @@ export async function settingsPage() {
     '</div>' +
     '<div class="grid grid-2 mt-2">' +
       '<div class="card"><h2 class="mb-1">التحقق بخطوتين</h2>' +
-        '<p class="muted small">كود ٦ أرقام من تطبيق مصادقة (جوجل أو أي تطبيق TOTP) بيتطلب مع كلمة المرور كل مرة.</p>' +
+        '<p class="muted small">كود 6 أرقام من تطبيق مصادقة (جوجل أو أي تطبيق TOTP) بيتطلب مع كلمة المرور كل مرة.</p>' +
         '<div id="twoFaBox"><p class="muted small">جارٍ التحميل…</p></div>' +
       '</div>' +
       '<div class="card"><h2 class="mb-1">إشعارات الموبايل</h2>' +
@@ -1581,7 +1581,7 @@ export async function settingsPage() {
     } catch (err) { toast(err.message, 'error'); }
   });
 
-  // ---------- التحقق بخطوتين (بند ٢٤) ----------
+  // ---------- التحقق بخطوتين (بند 24) ----------
   const twoFaBox = document.getElementById('twoFaBox');
   async function renderTwoFa() {
     try {
@@ -1607,11 +1607,11 @@ export async function settingsPage() {
           try {
             const res = await api('/me/2fa/setup', { method: 'POST', body: {} });
             twoFaBox.innerHTML =
-              '<p class="small muted">١) افتح تطبيق المصادقة واختار "إضافة حساب".</p>' +
+              '<p class="small muted">1) افتح تطبيق المصادقة واختار "إضافة حساب".</p>' +
               '<p class="small">السر: <code style="user-select:all">' + esc(res.secret) + '</code></p>' +
               '<p class="small muted">أو افتح الرابط ده من الموبايل: ' +
                 '<a href="' + esc(res.otpauth) + '">otpauth</a></p>' +
-              '<div class="field"><label>٢) اكتب الكود اللي ظهر في التطبيق</label>' +
+              '<div class="field"><label>2) اكتب الكود اللي ظهر في التطبيق</label>' +
                 '<input class="input" id="twoFaEnableCode" maxlength="8" inputmode="numeric" placeholder="123456" /></div>' +
               '<button class="btn btn-primary btn-sm" id="twoFaConfirm">تأكيد التفعيل</button>';
             document.getElementById('twoFaConfirm').addEventListener('click', async function () {
@@ -1632,7 +1632,7 @@ export async function settingsPage() {
   }
   renderTwoFa();
 
-  // ---------- إشعارات الموبايل (بند ٢٠٠) ----------
+  // ---------- إشعارات الموبايل (بند 200) ----------
   const pushState = document.getElementById('pushState');
   const enablePush = document.getElementById('enablePush');
   const testPush = document.getElementById('testPush');
@@ -1972,7 +1972,7 @@ async function openInterviewDetail(id) {
         });
       });
       root.querySelector('#saveFb').addEventListener('click', async function () {
-        if (!rating) return toast('اختار تقييم من ١ لـ ٥', 'error');
+        if (!rating) return toast('اختار تقييم من 1 لـ 5', 'error');
         try {
           await api('/interviews/' + id + '/feedback', { method: 'POST', body: { rating: rating, comment: root.querySelector('#fbComment').value } });
           close();
@@ -2194,7 +2194,7 @@ export async function referralsPage() {
   const data = await api('/me/referrals');
   main().innerHTML =
     '<h1>برنامج الإحالة</h1>' +
-    '<p class="muted">ادعي أصحابك لوظفني، وكل واحد يسجل بكودك بياخد هو ٥٠ نقطة وانت كمان.</p>' +
+    '<p class="muted">ادعي أصحابك لوظفني، وكل واحد يسجل بكودك بياخد هو 50 نقطة وانت كمان.</p>' +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
       '<div class="card"><h3 class="mb-1">كودك</h3>' +
         '<div class="row"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" />' +

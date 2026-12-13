@@ -634,3 +634,17 @@ body[data-motion="reduced"] *::after {
   .notif-panel { position: fixed; inset-inline: 10px; top: calc(var(--header-h) + 8px); width: auto; max-height: 70vh; }
   .topbar-actions { gap: 6px; }
 }
+
+/* ---------- تخطيط صفحة الملف الشخصي (كان grid inline بـ320px ومش بيتكسر على الموبايل) ---------- */
+.profile-layout { display: grid; gap: 16px; grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+@media (max-width: 720px) {
+  .profile-layout { grid-template-columns: 1fr; }
+  .pill-tabs { flex-wrap: wrap; border-radius: 14px; max-width: 100%; box-sizing: border-box; }
+  .pill-tabs button { flex: 1 1 auto; }
+}
+
+/* تابات الإدارة على الموبايل: تلف بدل السكرول الأفقي اللي بيطلّع عناصر برّه الشاشة */
+@media (max-width: 720px) {
+  #main .tabs, #main .pill-tabs { flex-wrap: wrap; overflow-x: visible; max-width: 100%; box-sizing: border-box; }
+  #main .pill-tabs a, #main .pill-tabs button { flex: 0 1 auto; }
+}

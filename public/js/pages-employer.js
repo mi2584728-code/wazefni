@@ -68,7 +68,7 @@ export async function dashboardPage() {
             '<div class="funnel-bar" style="width:' + Math.max(4, Math.round((f.count / maxFunnel) * 100)) + '%"></div>' +
             '<strong>' + f.count + '</strong></div>';
         }).join('') + '</div></div>' +
-      '<div class="card"><div class="card-head"><h3 class="mb-0">طلبات آخر ٨ أسابيع</h3></div>' +
+      '<div class="card"><div class="card-head"><h3 class="mb-0">طلبات آخر 8 أسابيع</h3></div>' +
         '<div class="spark">' + stats.weeks.map(function (w) {
           return '<div class="spark-bar" style="height:' + Math.max(4, Math.round((w.count / maxWeek) * 100)) + '%">' +
             '<span>' + w.count + '</span></div>';
@@ -423,7 +423,7 @@ export async function jobEditorPage(ctx) {
     } catch (err) { toast(err.message, 'error'); }
   });
 
-  // استيراد إعلان من نص (بند ٢٨٠)
+  // استيراد إعلان من نص (بند 280)
   const importBtn = document.getElementById('importJobBtn');
   if (importBtn) importBtn.addEventListener('click', function () {
     openModal({
@@ -457,7 +457,7 @@ export async function jobEditorPage(ctx) {
     });
   });
 
-  // اقتراح مهارات من الوصف (بند ٢٨٤)
+  // اقتراح مهارات من الوصف (بند 284)
   const suggestBtn = document.getElementById('suggestSkillsBtn');
   if (suggestBtn) suggestBtn.addEventListener('click', async function () {
     const text = document.getElementById('jobForm').querySelector('[name=description]').value;
@@ -485,7 +485,7 @@ export async function jobEditorPage(ctx) {
     } catch (err) { toast(err.message, 'error'); }
   });
 
-  // جدولة نشر الإعلان (بند ٢٨٢)
+  // جدولة نشر الإعلان (بند 282)
   const scheduleBtn = document.getElementById('scheduleJobBtn');
   if (scheduleBtn) scheduleBtn.addEventListener('click', function () {
     openModal({
@@ -674,7 +674,7 @@ export async function applicantsPage(ctx) {
     applicantsPage(ctx);
   });
 
-  // لوحة السحب والإفلات بين المراحل (بند ٣٩٨)
+  // لوحة السحب والإفلات بين المراحل (بند 398)
   let boardMode = false;
   function renderBoard() {
     const box = document.getElementById('appBoard');
@@ -908,7 +908,7 @@ export async function companyPage() {
       '</div>' +
       '<label class="btn btn-outline btn-sm mt-2" style="cursor:pointer">ضيف صور' +
         '<input type="file" id="photosInput" accept="image/*" multiple style="display:none" /></label>' +
-      '<p class="small muted mt-1">٦ صور كحد أقصى.</p></div>';
+      '<p class="small muted mt-1">6 صور كحد أقصى.</p></div>';
 
   document.getElementById('companyForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -970,7 +970,7 @@ export async function companyPage() {
     });
   });
 
-  // ---------- التكاملات: Webhook وAPI وتضمين النموذج (بنود ٤٧١-٤٧٣) ----------
+  // ---------- التكاملات: Webhook وAPI وتضمين النموذج (بنود 471-473) ----------
   const integrations = await api('/employer/integrations').catch(function () { return null; });
   const embed = await api('/employer/embed-code').catch(function () { return { jobs: [] }; });
   if (integrations) {
@@ -1211,7 +1211,7 @@ export async function interviewsPage() {
       const id = b.getAttribute('data-feedback');
       openModal({
         title: 'تقييم المقابلة',
-        body: '<div class="field"><label>التقييم من ١ لـ ٥</label><select class="select" id="fbScore">' +
+        body: '<div class="field"><label>التقييم من 1 لـ 5</label><select class="select" id="fbScore">' +
                 [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + n + ' / 5</option>'; }).join('') + '</select></div>' +
               '<div class="field"><label>ملاحظات</label><textarea class="textarea" id="fbNote" rows="3"></textarea></div>',
         footer: '<button class="btn btn-primary" id="doFeedback">حفظ التقييم</button><button class="btn btn-ghost" data-close>إلغاء</button>',
@@ -1461,7 +1461,7 @@ export async function analyticsPage() {
           '<strong>' + f.count + '</strong></div>';
       }).join('') +
     '</div>' +
-    '<div class="card mt-2"><h3 class="mb-1">طلبات آخر ٨ أسابيع</h3>' +
+    '<div class="card mt-2"><h3 class="mb-1">طلبات آخر 8 أسابيع</h3>' +
       (weeks.length ? '<div class="row" style="align-items:flex-end;gap:8px;height:150px">' +
         weeks.map(function (w) {
           const h = Math.max(6, Math.round((w.count / maxWeek) * 110));
@@ -1726,7 +1726,7 @@ export async function applicantPage(ctx) {
 }
 
 // ============================================================
-// مقارنة المتقدمين — جدول جانب بعض لـ٢–٤ متقدمين، مع تظليل
+// مقارنة المتقدمين — جدول جانب بعض لـ2–4 متقدمين، مع تظليل
 // الأعلى في كل معيار وتفصيل المهارات المتوافقة والناقصة.
 // ============================================================
 export async function comparePage(ctx) {
@@ -1737,7 +1737,7 @@ export async function comparePage(ctx) {
   if (ids.length < 2) {
     main().innerHTML =
       '<div class="row-between mb-2"><div><h1 class="mb-0">مقارنة المتقدمين</h1>' +
-        '<p class="muted mb-0">اختار من ٢ لـ٤ متقدمين من صفحة المتقدمين وشوفهم جانب بعض.</p></div></div>' +
+        '<p class="muted mb-0">اختار من 2 لـ4 متقدمين من صفحة المتقدمين وشوفهم جانب بعض.</p></div></div>' +
       '<div class="empty"><div class="icon">⚖️</div><h2>محتاج متقدمين اتنين على الأقل</h2>' +
         '<p>روح صفحة المتقدمين، علّم على المتقدمين اللي عايز تقارنهم، وبعدين اضغط «قارن المحددين».</p>' +
         '<a class="btn btn-primary" data-link href="/employer/applicants">المتقدمون</a></div>';

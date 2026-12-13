@@ -119,11 +119,11 @@ export async function homePage() {
     '<section class="section">' +
       '<div class="section-head"><h2>إزاي بيشتغل</h2></div>' +
       '<div class="steps">' +
-        '<div class="step"><div class="num">١</div><h3>اعمل حسابك وملفك</h3>' +
+        '<div class="step"><div class="num">1</div><h3>اعمل حسابك وملفك</h3>' +
           '<p class="muted">سجّل في دقيقة، ضيف مهاراتك وخبرتك، وارفع سيرتك الذاتية أو ابنيها من الموقع.</p></div>' +
-        '<div class="step"><div class="num">٢</div><h3>ابحث وقدّم</h3>' +
+        '<div class="step"><div class="num">2</div><h3>ابحث وقدّم</h3>' +
           '<p class="muted">فلتر بالمدينة أو طريقة العمل أو الراتب، احفظ بحثك، وقدّم بضغطة واحدة.</p></div>' +
-        '<div class="step"><div class="num">٣</div><h3>تابع كل خطوة</h3>' +
+        '<div class="step"><div class="num">3</div><h3>تابع كل خطوة</h3>' +
           '<p class="muted">شوف حالة كل طلب: مراجعة، قائمة مختصرة، مقابلة، عرض. وتواصل مع صاحب العمل مباشرة.</p></div>' +
       '</div>' +
     '</section>' +
@@ -223,7 +223,7 @@ export async function jobsPage() {
           '<div class="filter-group"><h4>أحدث إعلان</h4>' +
             '<select class="select" id="postedDays">' +
               '<option value="">أي وقت</option>' +
-              '<option value="1" ' + (filters.postedDays === '1' ? 'selected' : '') + '>آخر ٢٤ ساعة</option>' +
+              '<option value="1" ' + (filters.postedDays === '1' ? 'selected' : '') + '>آخر 24 ساعة</option>' +
               '<option value="7" ' + (filters.postedDays === '7' ? 'selected' : '') + '>آخر أسبوع</option>' +
               '<option value="30" ' + (filters.postedDays === '30' ? 'selected' : '') + '>آخر شهر</option>' +
             '</select></div>' +
@@ -477,7 +477,7 @@ export async function jobsPage() {
   });
 
   await load();
-// توصيات مخصصة (بند ٤٩٠)
+// توصيات مخصصة (بند 490)
   if (state.user && state.user.role === 'seeker') {
     api('/me/recommended-jobs').then(function (res) {
       if (!res.jobs || !res.jobs.length) return;
@@ -546,7 +546,7 @@ export async function jobPage(ctx) {
       '</div>' +
       (job.salaryMin || job.salaryMax
         ? '<div class="card mt-2" style="background:var(--surface-2)"><div class="row-between">' +
-          '<div><strong>تقدير الراتب بعد الخصم</strong><div class="muted small">حساب تقريبي (تأمينات وضريبة ~٢٢٪) مش عرض رسمي</div></div>' +
+          '<div><strong>تقدير الراتب بعد الخصم</strong><div class="muted small">حساب تقريبي (تأمينات وضريبة ~22٪) مش عرض رسمي</div></div>' +
           '<div class="text-end"><div class="salary" id="netSalary">—</div><div class="muted small" id="marketRange">—</div></div></div></div>'
         : '') +
       '<div class="row mt-2"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener" id="mapLink">موقع الشركة على الخريطة</a></div>' +
@@ -734,7 +734,7 @@ function openApplyModal(job) {
           '<textarea class="textarea" id="techAnswer" rows="4" placeholder="اكتب حلّك هنا..."></textarea></div>'
         : '') +
       questions +
-      '<div class="field"><label>مرفقات إضافية (اختياري، حتى ٣ ملفات)</label>' +
+      '<div class="field"><label>مرفقات إضافية (اختياري، حتى 3 ملفات)</label>' +
         '<input class="input" type="file" id="applyFiles" multiple /></div>' +
       '<div id="applyPreview" class="card mb-2" style="background:var(--surface-2)">' +
         '<strong class="small">معاينة قبل الإرسال</strong>' +
@@ -803,7 +803,7 @@ function openApplyModal(job) {
     }
   });
 
-  // المزايا وتقدير الراتب (بند ٤٩٤) والاختبار التقني (بند ٤٩٣)
+  // المزايا وتقدير الراتب (بند 494) والاختبار التقني (بند 493)
   api('/jobs/' + job.id + '/benefits').then(function (res) {
     if (!res || !res.salary.average) return;
     main().insertAdjacentHTML('beforeend',
@@ -1039,7 +1039,7 @@ export async function aboutPage() {
     '<div class="card mt-2"><h2>الأسئلة الشائعة</h2>' +
       '<h4>هل البيانات بتبقى محفوظة؟</h4><p class="muted">دي نسخة تجريبية على استضافة مجانية، فالسيرفر ممكن ينام ويعيد البيانات التجريبية من أول وجديد. أي حساب تنشئه بيتحفظ طالما السيرفر شغال.</p>' +
       '<h4>هل التقديم مجاني؟</h4><p class="muted">أيوه، مجاني بالكامل للباحثين وأصحاب العمل في النسخة التجريبية.</p>' +
-      '<h4>إيه معنى درجة التوافق؟</h4><p class="muted">رقم من ١٠٠ بيتحسب من تطابق المهارات (٥٠)، سنوات الخبرة (٢٠)، المؤهل (١٠)، المدينة (١٠)، واكتمال الملف (١٠).</p>' +
+      '<h4>إيه معنى درجة التوافق؟</h4><p class="muted">رقم من 100 بيتحسب من تطابق المهارات (50)، سنوات الخبرة (20)، المؤهل (10)، المدينة (10)، واكتمال الملف (10).</p>' +
     '</div>';
 }
 
@@ -1167,7 +1167,7 @@ export async function registerPage() {
           '<div class="field"><label>الاسم بالكامل</label><input class="input" name="name" required /></div>' +
           '<div class="field"><label>البريد الإلكتروني</label><input class="input" name="email" type="email" required /></div>' +
           '<div class="field"><label>كلمة المرور</label><input class="input" name="password" type="password" minlength="6" required />' +
-            '<div class="hint">٦ حروف على الأقل.</div></div>' +
+            '<div class="hint">6 حروف على الأقل.</div></div>' +
           '<div class="field"><label>المدينة</label><input class="input" name="city" /></div>' +
           '<div id="employerFields" class="hidden">' +
             '<div class="field"><label>اسم الشركة</label><input class="input" name="companyName" /></div>' +
@@ -1316,14 +1316,14 @@ export async function termsPage() {
   main().innerHTML =
     '<div style="max-width:820px;margin:0 auto">' +
       '<h1>شروط الاستخدام</h1>' +
-      '<p class="muted">آخر تحديث: ديسمبر ٢٠٢٦</p>' +
+      '<p class="muted">آخر تحديث: ديسمبر 2026</p>' +
       '<div class="card stack">' +
-        '<h2>١. الحساب</h2><p class="muted">لازم تكون فوق ١٦ سنة، وتكتب بيانات صحيحة. إنت المسؤول عن سرية كلمة المرور وعن كل نشاط على حسابك.</p>' +
-        '<h2>٢. المحتوى</h2><p class="muted">ممنوع تنشر إعلان وهمي، أو تطلب فلوس من المتقدمين، أو محتوى مخالف للقانون أو مسيء. إحنا بنراجع الإبلاغات وممكن نشيل الإعلان أو نوقف الحساب.</p>' +
-        '<h2>٣. التقديم</h2><p class="muted">لما تبعت طلب، بياناتك (الاسم، السيرة، الإجابات) بتظهر لصاحب العمل صاحب الإعلان بس. تقدر تسحب الطلب في أي وقت.</p>' +
-        '<h2>٤. الاستخدام العادل</h2><p class="muted">ممنوع استخدام الموقع لإرسال رسائل جماعية أو تجميع بيانات المتقدمين لأغراض تانية، أو محاولة تعطيل الخدمة.</p>' +
-        '<h2>٥. النسخة التجريبية</h2><p class="muted">دي نسخة تجريبية مجانية على استضافة مجانية. ممكن السيرفر ينام أو البيانات التجريبية تترجع من أول وجديد، ومفيش ضمان استمرارية أو تعويض.</p>' +
-        '<h2>٦. التغييرات</h2><p class="muted">ممكن نحدّث الشروط، وأي تغيير مهم هنعلن عنه على الموقع.</p>' +
+        '<h2>1. الحساب</h2><p class="muted">لازم تكون فوق 16 سنة، وتكتب بيانات صحيحة. إنت المسؤول عن سرية كلمة المرور وعن كل نشاط على حسابك.</p>' +
+        '<h2>2. المحتوى</h2><p class="muted">ممنوع تنشر إعلان وهمي، أو تطلب فلوس من المتقدمين، أو محتوى مخالف للقانون أو مسيء. إحنا بنراجع الإبلاغات وممكن نشيل الإعلان أو نوقف الحساب.</p>' +
+        '<h2>3. التقديم</h2><p class="muted">لما تبعت طلب، بياناتك (الاسم، السيرة، الإجابات) بتظهر لصاحب العمل صاحب الإعلان بس. تقدر تسحب الطلب في أي وقت.</p>' +
+        '<h2>4. الاستخدام العادل</h2><p class="muted">ممنوع استخدام الموقع لإرسال رسائل جماعية أو تجميع بيانات المتقدمين لأغراض تانية، أو محاولة تعطيل الخدمة.</p>' +
+        '<h2>5. النسخة التجريبية</h2><p class="muted">دي نسخة تجريبية مجانية على استضافة مجانية. ممكن السيرفر ينام أو البيانات التجريبية تترجع من أول وجديد، ومفيش ضمان استمرارية أو تعويض.</p>' +
+        '<h2>6. التغييرات</h2><p class="muted">ممكن نحدّث الشروط، وأي تغيير مهم هنعلن عنه على الموقع.</p>' +
       '</div>' +
       '<div class="row mt-2"><a class="btn btn-outline" href="/salaries" data-link>الرواتب حسب المدينة</a>' +
       '<a class="btn btn-outline" href="/privacy" data-link>سياسة الخصوصية</a>' +
@@ -1335,7 +1335,7 @@ export async function privacyPage() {
   main().innerHTML =
     '<div style="max-width:820px;margin:0 auto">' +
       '<h1>سياسة الخصوصية</h1>' +
-      '<p class="muted">آخر تحديث: ديسمبر ٢٠٢٦</p>' +
+      '<p class="muted">آخر تحديث: ديسمبر 2026</p>' +
       '<div class="card stack">' +
         '<h2>إيه اللي بنجمعه</h2><p class="muted">بيانات الحساب (الاسم، البريد، المدينة)، بيانات الملف (المهارات، الخبرة، التعليم، السيرة، الصورة لو رفعتها)، والطلبات والرسائل اللي بتبعتها على المنصة.</p>' +
         '<h2>مين بيشوف بياناتك</h2><p class="muted">صاحب العمل بيشوف طلبك والبيانات اللي بعتّها معاه بس. تقدر تخفي ملفك من الظهور العام، وتقدر تخفي أقسام معينة من ملفك العام.</p>' +
