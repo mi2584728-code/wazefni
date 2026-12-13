@@ -1477,7 +1477,9 @@ export async function interviewsPage() {
   if (!requireRole()) return;
   const data = await api('/interviews');
   const now = Date.now();
-  const upcoming = data.interviews.filter(function (i) { return i.status === 'scheduled' && new Date(i.when).getTime() >= now - 3600000; });
+  const upcoming = data.interviews.filter(function (i) {
+    return (i.status === 'scheduled' || i.status === 'confirmed') && new Date(i.when).getTime() >= now - 3600000;
+  });
   const past = data.interviews.filter(function (i) { return upcoming.indexOf(i) === -1; });
 
   function card(i) {
@@ -1490,12 +1492,18 @@ export async function interviewsPage() {
           '<div class="muted small">' + esc(i.with ? i.with.name : '') + ' · ' +
             when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (i.durationMin || 30) + ' دقيقة</div></div></div>' +
         '<div class="row">' + (i.status === 'scheduled' ? '<span class="chip chip-brand">مجدولة</span>' :
+          i.status === 'confirmed' ? '<span class="chip chip-ok">مؤكدة</span>' :
+          i.status === 'declined' ? '<span class="chip chip-danger">اعتذر</span>' :
           i.status === 'cancelled' ? '<span class="chip chip-danger">ملغية</span>' : '<span class="chip">خلصت</span>') + '</div>' +
       '</div>' +
       '<div class="row mt-2">' +
         (i.mode === 'online' && i.link ? '<a class="btn btn-primary btn-sm" href="' + esc(i.link) + '" target="_blank" rel="noopener">رابط المقابلة</a>' : '') +
         (i.mode === 'onsite' && i.location ? '<span class="chip">' + esc(i.location) + '</span>' : '') +
         '<button class="btn btn-outline btn-sm" data-detail="' + esc(i.id) + '">تفاصيل وتقييم</button>' +
+        '<a class="btn btn-outline btn-sm" href="/api/interviews/' + esc(i.id) + '/ics">أضف للتقويم</a>' +
+        (i.status === 'scheduled' ? '<button class="btn btn-primary btn-sm" data-confirm="' + esc(i.id) + '">تأكيد الحضور</button>' : '') +
+        (i.status === 'confirmed' ? '<span class="chip chip-ok">أكدت الحضور</span>' : '') +
+        (i.status === 'declined' ? '<span class="chip chip-danger">اعتذرت</span>' : '') +
         (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">إعادة جدولة</button>' +
           '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
       '</div>' +
@@ -1516,6 +1524,17 @@ export async function interviewsPage() {
       const res = await api('/me/run-interview-reminders', { method: 'POST' });
       toast(res.created ? 'اتعمل ' + res.created + ' تذكير' : 'مفيش تذكيرات جديدة دلوقتي', 'success');
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  main().querySelectorAll('[data-confirm]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        await api('/interviews/' + b.getAttribute('data-confirm') + '/respond', { method: 'POST', body: { action: 'confirm' } });
+        toast('اتأكد حضورك واتبلغ صاحب العمل', 'success');
+        interviewsPage();
+      } catch (err) { b.disabled = false; toast(err.message, 'error'); }
+    });
   });
 
   main().querySelectorAll('[data-detail]').forEach(function (b) {
@@ -1566,6 +1585,7 @@ async function openInterviewDetail(id) {
         '<textarea class="textarea" id="noteBody" rows="2"></textarea></div>',
     footer: '<button class="btn btn-primary" id="saveFb">حفظ التقييم</button>' +
       '<button class="btn btn-outline" id="saveNote">حفظ الملاحظة</button>' +
+      (iv.status === 'scheduled' || iv.status === 'confirmed' ? '<button class="btn btn-ghost" id="declineIv" style="color:var(--danger)">اعتذار عن المقابلة</button>' : '') +
       '<button class="btn btn-ghost" data-close>إغلاق</button>',
     onMount: function (root, close) {
       let rating = fb ? fb.rating : 0;
@@ -1586,6 +1606,29 @@ async function openInterviewDetail(id) {
           interviewsPage();
         } catch (err) { toast(err.message, 'error'); }
       });
+      const declineBtn = root.querySelector('#declineIv');
+      if (declineBtn) declineBtn.addEventListener('click', function () {
+        close();
+        openModal({
+          title: 'اعتذار عن المقابلة',
+          body: '<p class="small muted">صاحب العمل هيوصله إشعار بالاعتذار.</p>' +
+            '<label class="small muted">سبب الاعتذار (اختياري)</label>' +
+            '<textarea class="textarea" id="declReason" rows="2"></textarea>',
+          footer: '<button class="btn btn-danger" id="doDecline">اعتذر</button>' +
+            '<button class="btn btn-ghost" data-close>رجوع</button>',
+          onMount: function (r2, close2) {
+            r2.querySelector('#doDecline').addEventListener('click', async function () {
+              try {
+                await api('/interviews/' + id + '/respond', { method: 'POST', body: { action: 'decline', reason: r2.querySelector('#declReason').value } });
+                close2();
+                toast('اتسجل اعتذارك', 'success');
+                interviewsPage();
+              } catch (err) { toast(err.message, 'error'); }
+            });
+          }
+        });
+      });
+
       root.querySelector('#saveNote').addEventListener('click', async function () {
         const body = root.querySelector('#noteBody').value.trim();
         if (!body) return toast('اكتب الملاحظة الأول', 'error');
