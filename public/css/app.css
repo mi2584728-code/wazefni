@@ -100,6 +100,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 .icon-btn:hover { background: var(--surface-2); }
 .badge-dot { position: absolute; top: 6px; inset-inline-start: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .account { display: flex; align-items: center; gap: 8px; }
+.account-btn { min-height: 44px; min-width: 44px; border-radius: 999px; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-weight: 700; font-size: .76rem; line-height: 1; letter-spacing: 0; overflow: hidden; flex: 0 0 auto; }
 .account-name { font-weight: 700; font-size: .92rem; color: var(--ink); line-height: 1.2; }
 .avatar-lg { width: 64px; height: 64px; font-size: 1.3rem; }

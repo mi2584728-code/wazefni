@@ -45,7 +45,7 @@ function renderAccount() {
   const dashboard = u.role === 'employer' ? '/employer' : (u.role === 'admin' ? '/admin' : '/me/applications');
   slot.innerHTML =
     '<div class="menu">' +
-      '<button class="row" style="gap:8px;background:none;border:0;cursor:pointer;padding:0" id="accountBtn">' +
+      '<button class="row account-btn" style="gap:8px;background:none;border:0;cursor:pointer;padding:0" id="accountBtn">' +
         avatar(u) + '<span class="account-name">' + esc(u.name.split(' ')[0]) + '</span>' +
       '</button>' +
       '<div class="menu-panel" id="accountMenu" hidden>' +

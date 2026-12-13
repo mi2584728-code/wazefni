@@ -18,9 +18,16 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// الكلمات المفردة القصيرة (من، في، كل، وظيفة…) لو اترجمت جوه جملة عربية بتطلع
+// جملة مخلوطة: «آخر jobs نُشرت from 8 days». فبنستخدم القاموس على النص الكامل
+// أو على عبارات (٨ حروف أو أكتر / فيها مسافة)، مش على كلمة ساكتة وسط جملة.
+function isPhraseKey(k) {
+  return k.length >= 8 || k.indexOf(' ') !== -1 || k.indexOf('<') !== -1 || k.indexOf('>') !== -1;
+}
+
 function buildMatcher() {
   if (matcher) return matcher;
-  const keys = Object.keys(DICT).filter(function (k) { return DICT[k]; })
+  const keys = Object.keys(DICT).filter(function (k) { return DICT[k] && isPhraseKey(k); })
     .sort(function (a, b) { return b.length - a.length; });
   const parts = keys.map(function (k) {
     const pre = AR.test(k.charAt(0)) ? '(?<![\\u0600-\\u06FF])' : '';
@@ -34,6 +41,11 @@ function buildMatcher() {
 // بيترجم نص واحد (لو فيه عبارات معروفة)
 export function translateText(text) {
   if (!text || !AR.test(text)) return text;
+  const whole = String(text).trim();
+  if (DICT[whole]) {
+    const keepLead = text.slice(0, text.indexOf(whole));
+    return keepLead + DICT[whole];
+  }
   let out = String(text).replace(buildMatcher(), function (m) { return DICT[m] !== undefined ? DICT[m] : m; });
   out = out.replace(/[٠-٩]/g, function (d) { return AR_DIGITS[d] || d; });
   return out;
