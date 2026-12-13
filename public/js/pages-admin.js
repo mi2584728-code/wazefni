@@ -209,3 +209,149 @@ export async function auditPage() {
       }).join('') : '<tr><td colspan="5" class="muted">مفيش سجل لسه</td></tr>') +
       '</tbody></table></div></div>';
 }
+
+// ---------- إدارة الشركات والمراجعة والتذاكر والصلاحيات ----------
+
+export async function managePage() {
+  if (!guard()) return;
+  const [companies, moderation, tickets, roles, traffic] = await Promise.all([
+    api('/admin/companies'), api('/admin/moderation'), api('/admin/tickets'),
+    api('/admin/roles'), api('/admin/traffic').catch(function () { return { days: [] }; })
+  ]);
+
+  main().innerHTML =
+    '<h1>إدارة المنصة</h1>' +
+    '<div class="grid grid-3 mt-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mb-1">مراجعة الإعلانات</h3>' +
+        (moderation.pending.length ? moderation.pending.map(function (j) {
+          return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
+            '<strong class="small">' + esc(j.title) + '</strong>' +
+            '<div class="muted small">' + esc(j.company) + ' · ' + esc(j.city) + '</div>' +
+            '<div class="row mt-1"><button class="btn btn-primary btn-sm" data-approve="' + esc(j.id) + '">موافقة</button>' +
+            '<button class="btn btn-ghost btn-sm" data-reject="' + esc(j.id) + '" style="color:var(--danger)">رفض</button></div></div>';
+        }).join('') : '<p class="muted small">مفيش إعلانات مستنية مراجعة.</p>') +
+      '</div>' +
+      '<div class="card"><h3 class="mb-1">تذاكر وشكاوى</h3>' +
+        '<div class="small muted mb-1">' + tickets.open + ' تذكرة مفتوحة · ' + tickets.reports.length + ' إبلاغ</div>' +
+        (tickets.tickets.length ? tickets.tickets.slice(0, 6).map(function (t) {
+          return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
+            '<strong class="small">' + esc(t.subject) + '</strong>' +
+            '<div class="muted small">' + esc(t.userName) + ' · ' + esc(t.status) + '</div>' +
+            '<button class="btn btn-outline btn-sm mt-1" data-reply="' + esc(t.id) + '">رد</button></div>';
+        }).join('') : '<p class="muted small">مفيش تذاكر.</p>') +
+      '</div>' +
+      '<div class="card"><h3 class="mb-1">زيارات الموقع</h3>' +
+        (traffic.days.length ? traffic.days.slice(-7).map(function (d) {
+          return '<div class="row-between small" style="padding:4px 0"><span>' + esc(d.date) + '</span>' +
+            '<span>' + d.views + ' مشاهدة · ' + d.visitors + ' زائر</span></div>';
+        }).join('') : '<p class="muted small">مفيش بيانات لسه.</p>') +
+      '</div>' +
+    '</div>' +
+    '<div class="card mt-2"><h3 class="mb-1">الشركات</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>الشركة</th><th>المجال</th><th>إعلانات</th><th>موثقة</th><th>مراجعة قبل النشر</th><th></th></tr></thead><tbody>' +
+        companies.companies.map(function (c) {
+          return '<tr><td><strong>' + esc(c.name) + '</strong><div class="muted small">' + esc(c.city) + '</div></td>' +
+            '<td class="small">' + esc(c.industry) + '</td><td>' + c.jobs + '</td>' +
+            '<td>' + (c.verified ? '<span class="chip chip-brand">موثقة</span>' : '<span class="chip">—</span>') + '</td>' +
+            '<td>' + (c.preModeration ? '<span class="chip chip-info">مفعّلة</span>' : '<span class="chip">مقفولة</span>') + '</td>' +
+            '<td><button class="btn btn-ghost btn-sm" data-verify="' + esc(c.id) + '" data-on="' + (c.verified ? '1' : '0') + '">' +
+              (c.verified ? 'إلغاء التوثيق' : 'توثيق') + '</button>' +
+            '<button class="btn btn-ghost btn-sm" data-premod="' + esc(c.id) + '" data-on="' + (c.preModeration ? '1' : '0') + '">' +
+              (c.preModeration ? 'إيقاف المراجعة' : 'تفعيل المراجعة') + '</button>' +
+            '<button class="btn btn-ghost btn-sm" data-delcompany="' + esc(c.id) + '" style="color:var(--danger)">حذف</button></td></tr>';
+        }).join('') +
+      '</tbody></table></div></div>' +
+    '<div class="card mt-2"><h3 class="mb-1">صلاحيات الإدارة</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>الاسم</th><th>البريد</th><th>المستوى</th></tr></thead><tbody>' +
+        roles.admins.map(function (a) {
+          return '<tr><td>' + esc(a.name) + '</td><td class="small" dir="ltr">' + esc(a.email) + '</td>' +
+            '<td><span class="chip">' + esc((roles.levels.filter(function (l) { return l.key === a.adminLevel; })[0] || {}).label || a.adminLevel) + '</span></td></tr>';
+        }).join('') +
+      '</tbody></table></div>' +
+      '<button class="btn btn-outline btn-sm mt-2" id="addAdmin">تعيين أدمن جديد</button></div>';
+
+  main().querySelectorAll('[data-approve]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/admin/jobs/' + b.getAttribute('data-approve') + '/review', { method: 'POST', body: { approve: true } });
+      toast('اتنشر الإعلان', 'success');
+      managePage();
+    });
+  });
+  main().querySelectorAll('[data-reject]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: 'مخالف لسياسة النشر' } });
+      toast('اترفض الإعلان', 'success');
+      managePage();
+    });
+  });
+  main().querySelectorAll('[data-verify]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: b.getAttribute('data-on') !== '1' } });
+      managePage();
+    });
+  });
+  main().querySelectorAll('[data-premod]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: b.getAttribute('data-on') !== '1' } });
+      managePage();
+    });
+  });
+  main().querySelectorAll('[data-delcompany]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const ok = await confirmDialog('حذف الشركة', 'هتتشال الشركة وكل إعلاناتها وطلباتها. متأكد؟', 'حذف');
+      if (!ok) return;
+      try {
+        await api('/admin/companies/' + b.getAttribute('data-delcompany'), { method: 'DELETE' });
+        toast('اتحذفت الشركة', 'success');
+        managePage();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+  main().querySelectorAll('[data-reply]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      openModal({
+        title: 'الرد على التذكرة',
+        body: '<div class="field"><label>الرد</label><textarea class="textarea" id="ticketReply" rows="3"></textarea></div>' +
+          '<div class="field"><label>الحالة</label><select class="select" id="ticketStatus">' +
+          '<option value="pending">قيد المعالجة</option><option value="closed">مقفولة</option><option value="open">مفتوحة</option></select></div>',
+        footer: '<button class="btn btn-primary" id="sendReply">إرسال</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        onMount: function (root, close) {
+          root.querySelector('#sendReply').addEventListener('click', async function () {
+            try {
+              await api('/admin/tickets/' + b.getAttribute('data-reply') + '/reply', {
+                method: 'POST',
+                body: { body: root.querySelector('#ticketReply').value, status: root.querySelector('#ticketStatus').value }
+              });
+              close();
+              toast('اترسل الرد', 'success');
+              managePage();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
+  });
+
+  document.getElementById('addAdmin').addEventListener('click', function () {
+    openModal({
+      title: 'تعيين أدمن',
+      body: '<div class="field"><label>بريد المستخدم</label><input class="input" id="adminEmail" dir="ltr" /></div>' +
+        '<div class="field"><label>المستوى</label><select class="select" id="adminLevel">' +
+        '<option value="moderator">مشرف</option><option value="viewer">مشاهدة</option><option value="owner">مالك</option></select></div>',
+      footer: '<button class="btn btn-primary" id="doAddAdmin">تعيين</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, close) {
+        root.querySelector('#doAddAdmin').addEventListener('click', async function () {
+          try {
+            await api('/admin/roles', {
+              method: 'POST',
+              body: { email: root.querySelector('#adminEmail').value, level: root.querySelector('#adminLevel').value }
+            });
+            close();
+            toast('اتعين الأدمن', 'success');
+            managePage();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    });
+  });
+}

@@ -151,6 +151,7 @@ route('/companies/:id', pub.companyPage);
 route('/about', pub.aboutPage);
 route('/terms', pub.termsPage);
 route('/privacy', pub.privacyPage);
+route('/salaries', pub.salariesPage);
 route('/login', pub.loginPage);
 route('/register', pub.registerPage);
 route('/me/profile', me.profilePage);
@@ -176,6 +177,7 @@ route('/admin', adm.adminPage);
 route('/admin/users', adm.usersPage);
 route('/admin/jobs', adm.adminJobsPage);
 route('/admin/audit', adm.auditPage);
+route('/admin/manage', adm.managePage);
 
 // ---------- بدء التشغيل ----------
 async function boot() {

@@ -1089,7 +1089,8 @@ export async function termsPage() {
         '<h2>٥. النسخة التجريبية</h2><p class="muted">دي نسخة تجريبية مجانية على استضافة مجانية. ممكن السيرفر ينام أو البيانات التجريبية تترجع من أول وجديد، ومفيش ضمان استمرارية أو تعويض.</p>' +
         '<h2>٦. التغييرات</h2><p class="muted">ممكن نحدّث الشروط، وأي تغيير مهم هنعلن عنه على الموقع.</p>' +
       '</div>' +
-      '<div class="row mt-2"><a class="btn btn-outline" href="/privacy" data-link>سياسة الخصوصية</a>' +
+      '<div class="row mt-2"><a class="btn btn-outline" href="/salaries" data-link>الرواتب حسب المدينة</a>' +
+      '<a class="btn btn-outline" href="/privacy" data-link>سياسة الخصوصية</a>' +
       '<a class="btn btn-ghost" href="/about" data-link>إزاي بيشتغل؟</a></div>' +
     '</div>';
 }
@@ -1138,4 +1139,22 @@ export async function sharedSearchPage(ctx) {
     '</div>' +
     '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>شوف كل الوظائف</a>' +
     '<a class="btn btn-outline" href="/register" data-link>اعمل حساب مجاني</a></div>';
+}
+// ---------- مقارنة الرواتب بين المدن ----------
+
+export async function salariesPage() {
+  const data = await api('/insights/salaries-by-city');
+  const max = Math.max.apply(null, data.cities.map(function (c) { return c.average; }).concat([1]));
+  main().innerHTML =
+    '<h1>الرواتب حسب المدينة</h1>' +
+    '<p class="muted">متوسط الرواتب المعروضة على وظفني في كل مدينة — مبني على الإعلانات المنشورة اللي فيها راتب.</p>' +
+    (data.cities.length ? '<div class="card mt-2">' + data.cities.map(function (c) {
+      return '<div class="row-between" style="padding:8px 0;border-top:1px solid var(--line)">' +
+        '<div style="min-width:120px"><strong>' + esc(c.city) + '</strong>' +
+        '<div class="muted small">' + c.jobs + ' إعلان</div></div>' +
+        '<div style="flex:1;margin:0 12px"><div class="score-bar" style="display:block"><i style="width:' +
+          Math.round((c.average / max) * 100) + '%"></i></div></div>' +
+        '<strong class="small">' + fmtMoney(c.average) + '</strong></div>';
+    }).join('') + '</div>' : '<div class="empty">مفيش بيانات كفاية لسه</div>') +
+    '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>شوف الوظائف</a></div>';
 }

@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const store = require('./lib/store');
 const { seed } = require('./lib/seed');
 const api = require('./lib/api');
+const batch9 = require('./lib/routes-batch9');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -152,6 +153,16 @@ const server = http.createServer(function (req, res) {
   if (filePath.indexOf(PUBLIC_DIR) === 0 && sendFile(req, res, filePath)) {
     if (process.env.LOG_REQUESTS) console.log(req.method, rel, Date.now() - started + 'ms');
     return;
+  }
+
+  // تسجيل زيارة صفحة (تحليلات الزوار)
+  if (req.method === 'GET' && path.extname(safeRel) === '') {
+    try {
+      const db = store.get();
+      const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || 'unknown';
+      batch9.recordVisit(db, ip);
+      store.save();
+    } catch (e) { /* تجاهل */ }
   }
 
   // أي مسار تاني بيرجع للواجهة (SPA)

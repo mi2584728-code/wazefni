@@ -800,6 +800,76 @@ async function main() {
   r = await call(employer, 'DELETE', '/employer/team/' + memberId);
   ok(r.status === 200 && r.data.removed, 'إزالة عضو من الفريق', r.status);
 
+  // ---------- دفعة ٩: الإدارة والتقارير ----------
+  await call(admin, 'POST', '/auth/login', { email: 'admin@wazefni.app', password: 'demo1234' });
+  r = await call(admin, 'GET', '/admin/companies');
+  ok(r.status === 200 && r.data.companies.length > 0, 'إدارة الشركات', r.status);
+  const adminCompany = r.data.companies[0];
+  r = await call(admin, 'PATCH', '/admin/companies/' + adminCompany.id, { verified: true });
+  ok(r.status === 200 && r.data.company.verified === true, 'توثيق شركة من الإدارة', r.status);
+
+  // 362: مراجعة قبل النشر
+  r = await call(admin, 'PATCH', '/admin/companies/' + adminCompany.id, { preModeration: true });
+  ok(r.status === 200 && r.data.company.preModeration === true, 'تفعيل المراجعة قبل النشر', r.status);
+  r = await call(admin, 'GET', '/admin/users');
+  const preModEmployer = (r.data.users || []).filter(function (u) { return u.role === 'employer' && u.companyId === adminCompany.id; })[0];
+  let preJobId = null;
+  if (preModEmployer) {
+    const empJar = cookieJar();
+    await call(empJar, 'POST', '/auth/login', { email: preModEmployer.email, password: 'demo1234' });
+    r = await call(empJar, 'POST', '/jobs', { title: 'إعلان محتاج مراجعة', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['javascript'] });
+    preJobId = r.data.job.id;
+    ok(r.data.job.status === 'pending_review', 'الإعلان بيروح للمراجعة قبل النشر', r.data.job.status);
+    r = await call(admin, 'GET', '/admin/moderation');
+    ok(r.data.pending.some(function (j) { return j.id === preJobId; }), 'الإعلان ظاهر في قائمة المراجعة');
+    r = await call(admin, 'POST', '/admin/jobs/' + preJobId + '/review', { approve: true });
+    ok(r.status === 200 && r.data.job.status === 'published', 'موافقة الإدارة بتنشر الإعلان', r.status);
+  } else {
+    ok(false, 'الإعلان بيروح للمراجعة قبل النشر', 'مفيش صاحب عمل للشركة');
+    ok(false, 'الإعلان ظاهر في قائمة المراجعة');
+    ok(false, 'موافقة الإدارة بتنشر الإعلان');
+  }
+  await call(admin, 'PATCH', '/admin/companies/' + adminCompany.id, { preModeration: false });
+
+  // 363: تذاكر الدعم
+  r = await call(seeker, 'POST', '/tickets', { subject: 'مشكلة في رفع السيرة', body: 'الملف مش بيترفع', category: 'مشكلة تقنية' });
+  ok(r.status === 201, 'فتح تذكرة دعم', r.status);
+  const ticketId = r.data.ticket.id;
+  r = await call(admin, 'GET', '/admin/tickets');
+  ok(r.status === 200 && r.data.tickets.some(function (t) { return t.id === ticketId; }), 'التذكرة ظاهرة للإدارة', r.status);
+  r = await call(admin, 'POST', '/admin/tickets/' + ticketId + '/reply', { body: 'جربنا وصلحنا المشكلة', status: 'closed' });
+  ok(r.status === 200 && r.data.ticket.status === 'closed', 'الرد على تذكرة وإغلاقها', r.status);
+
+  // 364: سجل التغييرات بفلترة
+  r = await call(admin, 'GET', '/admin/audit?q=' + encodeURIComponent('تذكرة'));
+  ok(r.status === 200 && Array.isArray(r.data.audit) && Array.isArray(r.data.actions), 'فلترة سجل التغييرات', r.status);
+
+  // 365: صلاحيات أدمن
+  r = await call(admin, 'GET', '/admin/roles');
+  ok(r.status === 200 && r.data.admins.length >= 1 && r.data.levels.length === 3, 'صلاحيات الإدارة', r.status);
+  r = await call(admin, 'POST', '/admin/roles', { email: 'viewer' + Date.now() + '@x.com', level: 'viewer' });
+  ok(r.status === 404, 'تعيين أدمن لبريد مش موجود بيرجع 404', r.status);
+
+  // 376: تقرير شهري
+  r = await call(employer, 'GET', '/employer/monthly-report?month=' + new Date().toISOString().slice(0, 7));
+  ok(r.status === 200 && typeof r.data.applications === 'number' && Array.isArray(r.data.byJob), 'التقرير الشهري', r.status);
+
+  // 377: مقارنة الرواتب بين المدن
+  r = await call(anon, 'GET', '/insights/salaries-by-city');
+  ok(r.status === 200 && Array.isArray(r.data.cities), 'مقارنة الرواتب بين المدن', r.status);
+
+  // 378: مصادر المتقدمين
+  r = await call(employer, 'GET', '/employer/sources');
+  ok(r.status === 200 && Array.isArray(r.data.sources) && typeof r.data.total === 'number', 'تقرير مصادر المتقدمين', r.status);
+
+  // 379: تحليلات الزوار
+  await fetch(BASE + '/jobs');
+  await fetch(BASE + '/');
+  r = await call(admin, 'GET', '/admin/traffic');
+  ok(r.status === 200 && r.data.days.length >= 1 && r.data.days[0].views > 0, 'تحليلات زوار الموقع', JSON.stringify(r.data.days.slice(-1)));
+  r = await call(anon, 'GET', '/public-stats');
+  ok(r.status === 200 && typeof r.data.jobs === 'number', 'إحصائيات عامة للزوار', r.status);
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

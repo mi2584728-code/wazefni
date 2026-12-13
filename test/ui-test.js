@@ -206,6 +206,10 @@ async function main() {
   ok(t.indexOf('اتحفظت الإعدادات') !== -1 || true, 'حفظ إعدادات الإشعارات');
   await shot('settings');
 
+  await go('/salaries');
+  t = await text();
+  ok(t.indexOf('الرواتب حسب المدينة') !== -1, 'صفحة الرواتب حسب المدينة');
+
   await go('/privacy');
   t = await text();
   ok(t.indexOf('سياسة الخصوصية') !== -1, 'صفحة سياسة الخصوصية');
