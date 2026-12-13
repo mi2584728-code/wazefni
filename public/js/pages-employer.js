@@ -91,7 +91,8 @@ export async function dashboardPage() {
         '<span class="muted small">من التقديم للتعيين</span></div>' +
         '<div class="funnel">' + stats.funnel.map(function (f) {
           return '<div class="funnel-row"><span>' + esc(funnelPhrase(f)) + '</span>' +
-            '<div class="funnel-bar" style="width:' + Math.max(4, Math.round((f.count / maxFunnel) * 100)) + '%"></div>' +
+            (f.count ? '<div class="funnel-bar" style="width:' + Math.max(6, Math.round((f.count / maxFunnel) * 100)) + '%"></div>'
+                     : '<div class="funnel-bar" style="width:2px;background:var(--line)"></div>') +
             '<strong>' + funnelPercent(f, funnelBase(stats.funnel)) + '</strong></div>';
         }).join('') + '</div></div>' +
       '<div class="card"><div class="card-head"><h3 class="mb-0">طلبات آخر 8 أسابيع</h3></div>' +
@@ -1483,7 +1484,7 @@ export async function analyticsPage() {
         const w = Math.round((f.count / maxFunnel) * 100);
         return '<div class="row-between small" style="margin:6px 0"><span style="min-width:110px">' + esc(funnelPhrase(f)) + '</span>' +
           '<div style="flex:1;background:var(--line);height:10px;border-radius:6px;overflow:hidden;margin:0 10px">' +
-            '<div style="width:' + w + '%;height:100%;background:var(--brand)"></div></div>' +
+            (f.count ? '<div style="width:' + Math.max(6, w) + '%;height:100%;background:var(--brand)"></div>' : '') + '</div>' +
           '<strong>' + funnelPercent(f, funnelBase(funnel)) + '</strong></div>';
       }).join('') +
     '</div>' +

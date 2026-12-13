@@ -309,19 +309,30 @@ export function badge(status) {
 
 // ---------- تنبيهات ----------
 
-export function toast(message, type) {
+export function toast(message, type, opts) {
   const box = document.getElementById('toasts');
   if (!box) return;
   // تنبيه واحد في المرة: بنشيل اللي قبله بدل ما يتكدسوا فوق بعض
   Array.prototype.slice.call(box.children).forEach(function (old) { old.remove(); });
   const node = el('<div class="toast ' + (type || '') + '">' + esc(message) + '</div>');
+  if (opts && opts.action) {
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'toast-action';
+    act.textContent = opts.action;
+    act.addEventListener('click', function () {
+      node.remove();
+      if (typeof opts.onAction === 'function') opts.onAction();
+    });
+    node.appendChild(act);
+  }
   box.appendChild(node);
   setTimeout(function () {
     node.style.opacity = '0';
     node.style.transform = 'translateY(6px)';
     node.style.transition = 'all .25s';
     setTimeout(function () { node.remove(); }, 260);
-  }, 3200);
+  }, (opts && opts.action) ? 6000 : 3200);
 }
 
 // ---------- نوافذ ----------
