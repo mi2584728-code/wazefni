@@ -1281,6 +1281,9 @@ export async function salariesPage() {
           Math.round((c.average / max) * 100) + '%"></i></div></div>' +
         '<strong class="small">' + fmtMoney(c.average) + '</strong></a>';
     }).join('') + '</div>' : '<div class="empty">مفيش بيانات كفاية لسه</div>') +
+    (data.remote ? '<div class="card mt-2"><div class="row-between">' +
+      '<div><strong>وظائف عن بعد</strong><div class="muted small">مش مدينة — دي وظائف مفتوحة لأي مكان، منفصلة عن مقارنة المدن</div></div>' +
+      '<strong class="small">' + fmtMoney(data.remote.average) + ' · ' + data.remote.jobs + ' إعلان</strong></div></div>' : '') +
     '<div class="card mt-2"><h2 class="mt-0">احسب راتبك المتوقع</h2>' +
       '<p class="small muted">أرقام حقيقية من إعلانات وظفني المنشورة. اختار المدينة وسنين خبرتك والمهارة، وشوف النطاق المتوقع.</p>' +
       '<div class="grid grid-3" style="gap:10px">' +

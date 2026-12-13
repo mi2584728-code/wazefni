@@ -555,3 +555,8 @@ body[data-motion="reduced"] *::after {
   #main .tabs, #main .pill-tabs { overflow-x: auto; flex-wrap: nowrap; }
   #main .modal, #main .sheet { max-width: 100%; }
 }
+
+/* ---------- مساحة تحت المحتوى: التوست ثابت تحت وميغطّيش أزرار ---------- */
+@media (min-width: 721px) {
+  .main { padding-bottom: 92px; }
+}
