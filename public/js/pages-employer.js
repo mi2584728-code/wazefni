@@ -11,6 +11,18 @@ import {
 
 const main = function () { return document.getElementById('main'); };
 
+// المراحل اللي السيرفر بيقبل النقل ليها من كل مرحلة (نفس ALLOWED_TRANSITIONS)
+const APP_NEXT = {
+  applied: ['screening', 'shortlisted', 'rejected'],
+  screening: ['shortlisted', 'interview', 'rejected'],
+  shortlisted: ['interview', 'rejected'],
+  interview: ['offer', 'rejected'],
+  offer: ['hired', 'rejected'],
+  hired: [],
+  rejected: [],
+  withdrawn: []
+};
+
 function guard() {
   if (!state.user) { navigate('/login?next=' + encodeURIComponent(location.pathname)); return false; }
   if (state.user.role !== 'employer') {
@@ -585,7 +597,8 @@ export async function applicantsPage(ctx) {
           '<td>' + badge(a.status) + '</td>' +
           '<td class="nowrap">' + (a.rating ? '★'.repeat(a.rating) : '<span class="muted small">—</span>') + '</td>' +
           '<td class="small muted nowrap">' + fmtRelative(a.createdAt) + '</td>' +
-          '<td><button class="btn btn-outline btn-sm" data-open="' + a.id + '">ملف</button></td>' +
+          '<td class="nowrap"><button class="btn btn-outline btn-sm" data-open="' + a.id + '">ملف</button> ' +
+            '<a class="btn btn-ghost btn-sm" data-link href="/employer/applicants/' + esc(a.id) + '">صفحة</a></td>' +
         '</tr>';
       }).join('') + '</tbody></table></div></div>';
 
@@ -1319,4 +1332,157 @@ export async function analyticsPage() {
           '<td>' + conv + '%</td></tr>';
       }).join('') : '<tr><td colspan="6" class="muted">مفيش إعلانات لسه</td></tr>') +
     '</tbody></table></div></div>';
+}
+
+// ============================================================
+// صفحة المتقدم — لينك دائم لكل متقدم فيه كل حاجة عن الطلب:
+// الملف، التوافق، الإجابات، الخط الزمني، وملاحظات فريق التوظيف.
+// ============================================================
+export async function applicantPage(ctx) {
+  if (!guard()) return;
+  const id = ctx.params.id;
+  const data = await api('/applications/' + encodeURIComponent(id));
+  const app = data.application;
+  const a = app.applicant || {};
+  const m = app.match || { total: 0, parts: {}, matchedSkills: [], missingSkills: [] };
+  const partLabel = {
+    skills: 'المهارات', years: 'سنين الخبرة', city: 'المدينة', location: 'المدينة',
+    education: 'التعليم', title: 'المسمى الوظيفي', profile: 'اكتمال الملف', salary: 'الراتب'
+  };
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div>' +
+      '<a class="small muted" data-link href="/employer/applicants">&larr; كل المتقدمين</a>' +
+      '<h1 class="mb-0">' + esc(a.name || 'متقدم') + '</h1>' +
+      '<p class="muted mb-0">' + esc(a.title || '') + (a.city ? ' — ' + esc(a.city) : '') +
+        ' · تقدم على <a data-link href="/employer/jobs/' + esc(app.jobId) + '/applicants">' + esc(app.job ? app.job.title : '') + '</a>' +
+        ' · ' + fmtRelative(app.createdAt) + '</p>' +
+    '</div><div class="row">' + badge(app.status) +
+      '<button class="btn btn-outline btn-sm" id="printApp">تقرير للطباعة</button></div></div>' +
+
+    '<div class="grid grid-3 mb-2" style="align-items:start">' +
+      '<div class="card"><div class="stat"><div class="label">درجة التوافق</div><div class="value">' + (m.total || 0) + '%</div></div>' +
+        '<div class="mt-2">' + Object.keys(m.parts || {}).map(function (k) {
+          const raw = Number(m.parts[k]) || 0;
+          const v = Math.max(0, Math.min(100, Math.round(raw > 1 ? raw : raw * 100)));
+          return '<div class="small row-between"><span>' + esc(partLabel[k] || k) + '</span><strong>' + v + '%</strong></div>' +
+            '<div style="height:6px;background:var(--line);border-radius:6px;margin-bottom:6px;overflow:hidden">' +
+            '<div style="height:6px;width:' + v + '%;background:var(--brand);border-radius:6px"></div></div>';
+        }).join('') + '</div></div>' +
+
+      '<div class="card"><h3 class="mt-0">بيانات التواصل</h3>' +
+        '<p class="small mb-1">الإيميل: <strong>' + esc(a.email || '—') + '</strong></p>' +
+        '<p class="small mb-1">الموبايل: <strong>' + esc(a.phone || '—') + '</strong></p>' +
+        '<p class="small mb-1">سنين الخبرة: <strong>' + (a.years || 0) + '</strong></p>' +
+        '<p class="small mb-1">اكتمال الملف: <strong>' + (a.completeness || 0) + '%</strong></p>' +
+        (a.cvFile ? '<a class="btn btn-outline btn-sm mt-2" href="' + esc(a.cvFile) + '" download>تحميل السيرة</a>' : '<p class="small muted mb-0">مفيش سيرة مرفوعة.</p>') +
+      '</div>' +
+
+      '<div class="card"><h3 class="mt-0">إجراءات سريعة</h3>' +
+        '<label class="small muted">نقل لمرحلة</label>' +
+        '<select class="select mb-2" id="stageSelect">' +
+          [app.status].concat(APP_NEXT[app.status] || []).map(function (s) {
+            return '<option value="' + s + '" ' + (s === app.status ? 'selected' : '') + '>' +
+              LABELS.stage[s] + (s === app.status ? ' (الحالية)' : '') + '</option>';
+          }).join('') + '</select>' +
+        '<button class="btn btn-primary btn-sm mb-2" id="stageSave">حفظ المرحلة</button>' +
+        '<div class="row"><button class="btn btn-outline btn-sm" id="starBtn">' + (app.starred ? '★ مميز' : '☆ تمييز') + '</button>' +
+        '<select class="select" id="ratingSelect" style="max-width:110px">' +
+          [0,1,2,3,4,5].map(function (r) { return '<option value="' + r + '" ' + ((app.rating || 0) === r ? 'selected' : '') + '>' + (r ? r + ' نجوم' : 'بدون تقييم') + '</option>'; }).join('') +
+        '</select></div>' +
+        '<button class="btn btn-outline btn-sm mt-2" id="inviteBtn">دعوة لمقابلة</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card mb-2"><h3 class="mt-0">ملاحظات فريق التوظيف</h3>' +
+      '<textarea class="input" id="notesBox" rows="3" placeholder="اكتب ملاحظة داخلية عن المتقدم...">' + esc(app.notes || '') + '</textarea>' +
+      '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="notesSave">حفظ الملاحظة</button>' +
+        '<span class="small muted">الملاحظات داخلية — المتقدم مش بيشوفها.</span></div></div>' +
+
+    '<div class="grid grid-2 mb-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mt-0">المهارات</h3>' +
+        '<p class="small mb-1">متوافقة:</p><div class="chips">' +
+          ((m.matchedSkills || []).length ? m.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') : '<span class="muted small">مفيش</span>') + '</div>' +
+        '<p class="small mb-1 mt-2">ناقصة:</p><div class="chips">' +
+          ((m.missingSkills || []).length ? m.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') : '<span class="muted small">مفيش</span>') + '</div></div>' +
+
+      '<div class="card"><h3 class="mt-0">الخط الزمني</h3>' +
+        ((app.timeline || []).slice().reverse().map(function (t) {
+          return '<div class="row-between small" style="padding:6px 0;border-bottom:1px solid var(--line)">' +
+            '<span>' + esc(LABELS.stage[t.status] || t.status) + (t.note ? ' — ' + esc(t.note) : '') + '</span>' +
+            '<span class="muted nowrap">' + fmtRelative(t.at) + '</span></div>';
+        }).join('') || '<p class="small muted mb-0">مفيش تحديثات لسه.</p>') + '</div>' +
+    '</div>' +
+
+    '<div class="card mb-2"><h3 class="mt-0">خطاب التقديم</h3>' +
+      '<p class="mb-0" style="white-space:pre-wrap">' + (app.coverLetter ? esc(app.coverLetter) : '<span class="muted">مفيش خطاب.</span>') + '</p></div>' +
+
+    ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">إجابات الأسئلة</h3>' +
+      app.answers.map(function (ans) {
+        return '<div class="mb-2"><p class="small muted mb-1">' + esc(ans.question || ans.q || '') + '</p>' +
+          '<p class="mb-0">' + esc(ans.answer || ans.a || '') + '</p></div>';
+      }).join('') + '</div>' : '') +
+
+    (app.techTestAnswer ? '<div class="card mb-2"><h3 class="mt-0">إجابة الاختبار الفني</h3>' +
+      '<p class="mb-0" style="white-space:pre-wrap">' + esc(app.techTestAnswer) + '</p></div>' : '');
+
+  async function patch(body, msg) {
+    await api('/applications/' + encodeURIComponent(id), { method: 'PATCH', body: body });
+    toast(msg);
+    applicantPage(ctx);
+  }
+  document.getElementById('stageSave').addEventListener('click', async function () {
+    const btn = document.getElementById('stageSave');
+    btn.disabled = true;
+    try {
+      await patch({ status: document.getElementById('stageSelect').value }, 'اتحدثت المرحلة');
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message || 'مش عارف أغير المرحلة');
+    }
+  });
+  document.getElementById('starBtn').addEventListener('click', function () {
+    patch({ starred: !app.starred }, app.starred ? 'اتشال التمييز' : 'اتميز');
+  });
+  document.getElementById('ratingSelect').addEventListener('change', function (e) {
+    patch({ rating: Number(e.target.value) }, 'اتحفظ التقييم');
+  });
+  document.getElementById('notesSave').addEventListener('click', function () {
+    patch({ notes: document.getElementById('notesBox').value }, 'اتحفظت الملاحظة');
+  });
+  document.getElementById('inviteBtn').addEventListener('click', function () {
+    const when = new Date(Date.now() + 86400000);
+    openModal({
+      title: 'دعوة لمقابلة',
+      body: '<label class="small muted">الميعاد</label><input class="input mb-2" type="datetime-local" id="ivWhen" value="' +
+        new Date(when.getTime() - when.getTimezoneOffset() * 60000).toISOString().slice(0, 16) + '" />' +
+        '<label class="small muted">المكان أو اللينك</label><input class="input mb-2" id="ivWhere" value="أونلاين" />' +
+        '<label class="small muted">ملاحظة</label><input class="input" id="ivNote" placeholder="اختياري" />',
+      footer: '<button class="btn btn-primary" id="ivSend">ابعت الدعوة</button>' +
+        '<button class="btn btn-ghost" data-close>إلغاء</button>',
+      onMount: function (root, closeFn) {
+        root.querySelector('#ivSend').addEventListener('click', async function () {
+          const btn = root.querySelector('#ivSend');
+          btn.disabled = true;
+          try {
+            await api('/applications/' + encodeURIComponent(id) + '/interview', {
+              method: 'POST',
+              body: {
+                when: new Date(root.querySelector('#ivWhen').value).toISOString(),
+                place: root.querySelector('#ivWhere').value,
+                note: root.querySelector('#ivNote').value
+              }
+            });
+            closeFn();
+            toast('اتبعتت الدعوة');
+            applicantPage(ctx);
+          } catch (err) {
+            btn.disabled = false;
+            toast(err.message || 'مش عارف أبعت الدعوة');
+          }
+        });
+      }
+    });
+  });
+  document.getElementById('printApp').addEventListener('click', function () { window.print(); });
 }
