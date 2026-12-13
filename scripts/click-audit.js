@@ -40,6 +40,10 @@ const PAGES = [
   { url: '/employer/jobs', role: 'employer' },
   { url: '/employer/applicants', role: 'employer' },
   { url: '/employer/company', role: 'employer' },
+  { url: '/employer/interviews', role: 'employer' },
+  { url: '/employer/offers', role: 'employer' },
+  { url: '/employer/settings', role: 'employer' },
+  { url: '/employer/analytics', role: 'employer' },
   { url: '/admin', role: 'admin' },
   { url: '/admin/users', role: 'admin' }
 ];
