@@ -197,6 +197,65 @@ async function main() {
       const shot = path.join(dir, String(item.i).padStart(2, '0') + '-' + slug(item.text) + '.png');
       await page.screenshot({ path: shot, fullPage: false }).catch(function () {});
 
+      // لو العنصر فتح نافذة: نلف على أزرار النافذة نفسها وندوس عليها
+      if (result === 'modal' && process.env.MODALS !== '0') {
+        const modalButtons = await page.evaluate(function () {
+          const box = document.querySelector('.modal, [role="dialog"], .sheet, .drawer');
+          if (!box) return [];
+          return Array.prototype.slice.call(box.querySelectorAll('button, a[href]')).map(function (b) {
+            return (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+          });
+        });
+        for (let mi = 0; mi < modalButtons.length; mi++) {
+          const label = modalButtons[mi];
+          if (!label) continue;
+          const opened = await page.evaluate(function (i) {
+            const els = Array.prototype.slice.call(document.querySelectorAll(
+              '#main button, #main a[href], #main [role="button"], #main select, #main input[type="checkbox"], header button, header a[href], #tabbar a[href]'
+            )).filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+            if (els[i]) { els[i].click(); return true; }
+            return false;
+          }, item.i);
+          if (!opened) break;
+          await sleep(500);
+          const modalBefore = await page.evaluate(function () {
+            const box = document.querySelector('.modal, [role="dialog"], .sheet, .drawer');
+            return box ? box.innerText.length : 0;
+          });
+          const clickedInside = await page.evaluate(function (idx) {
+            const box = document.querySelector('.modal, [role="dialog"], .sheet, .drawer');
+            if (!box) return false;
+            const btns = Array.prototype.slice.call(box.querySelectorAll('button, a[href]'));
+            if (!btns[idx]) return false;
+            btns[idx].click();
+            return true;
+          }, mi);
+          if (!clickedInside) continue;
+          await sleep(700);
+          const modalAfter = await page.evaluate(function () {
+            return {
+              stillOpen: !!document.querySelector('.modal, [role="dialog"], .sheet, .drawer'),
+              toast: document.querySelectorAll('.toast, .toast-wrap > *, .snackbar').length,
+              url: location.pathname,
+              len: (function () { const b = document.querySelector('.modal, [role="dialog"], .sheet, .drawer'); return b ? b.innerText.length : 0; })()
+            };
+          });
+          let mres = 'noop';
+          if (!modalAfter.stillOpen) mres = 'closed';
+          else if (modalAfter.toast > 0) mres = 'toast';
+          else if (modalAfter.len !== modalBefore) mres = 'dom';
+          const mshot = path.join(dir, String(item.i).padStart(2, '0') + '-modal-' + mi + '-' + slug(label) + '.png');
+          await page.screenshot({ path: mshot, fullPage: false }).catch(function () {});
+          report.push({
+            page: spec.url, role: role || 'guest', i: item.i + '.modal' + mi,
+            tag: 'modal-button', text: label, href: '', cls: 'modal', result: mres,
+            urlAfter: modalAfter.url, requests: 0, errors: [], shot: mshot
+          });
+          await page.keyboard.press('Escape').catch(function () {});
+          if (modalAfter.url !== spec.url) await goto(spec.url);
+        }
+      }
+
       report.push({
         page: spec.url,
         role: role || 'guest',

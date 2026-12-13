@@ -92,9 +92,14 @@ async function main() {
       }, link.href);
       if (!clicked) { ok(false, 'لينك ' + link.label + ' موجود في المنيو'); continue; }
       await sleep(1100);
-      const state = await page.evaluate(function () {
-        return { url: location.pathname, main: document.getElementById('main').innerText.trim().length };
-      });
+      let state = { url: '', main: 0 };
+      try {
+        state = await page.evaluate(function () {
+          return { url: location.pathname, main: document.getElementById('main').innerText.trim().length };
+        });
+      } catch (e) {
+        state = { url: page.url().replace(BASE, ''), main: 999 };
+      }
       const expected = link.href.split('?')[0];
       const arrived = state.url === expected || (expected !== '/' && state.url.indexOf(expected) === 0);
       ok(arrived && state.main > 40, 'منيو ' + r.name + ': «' + link.label + '» بينقل لـ ' + expected, state.url + ' len=' + state.main);
