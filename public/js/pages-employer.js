@@ -784,70 +784,70 @@ function openApplicant(app, onChanged) {
   }[app.status] || [];
 
   const techBlock = app.techTestAnswer
-    ? '<h4>حل الاختبار التقني</h4><pre class="small" style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:8px">' + esc(app.techTestAnswer) + '</pre>'
+    ? '<h4>' + esc(ui('emp.m.techAnswer')) + '</h4><pre class="small" style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:8px">' + esc(app.techTestAnswer) + '</pre>'
     : '';
   const body =
     '<div class="row-between mb-2">' +
       '<div class="row">' + avatar(a, 'lg') + '<div><h2 class="mb-0">' + esc(a.name) + '</h2>' +
       '<div class="muted">' + esc(a.title || '') + ' · ' + esc(a.city || '') + '</div>' +
-      '<div class="row mt-1">' + badge(app.status) + '<span class="chip">' + arPhrase(a.years || 0, 'سنة خبرة', 'سنتين خبرة', 'سنوات خبرة') + '</span>' +
+      '<div class="row mt-1">' + badge(app.status) + '<span class="chip">' + uiPlural('emp.m.years', a.years || 0) + '</span>' +
       '<span class="chip">' + esc(LABELS.education[a.educationLevel] || '') + '</span></div></div></div>' +
       '<div class="text-center"><div class="score-num" style="font-size:1.8rem">' + m.total + '%</div>' +
-      '<div class="muted small">توافق</div></div>' +
+      '<div class="muted small">' + esc(ui('emp.m.match')) + '</div></div>' +
     '</div>' +
-    '<div class="card mb-2" style="background:var(--surface-2)"><h4>تفصيل درجة التوافق</h4>' +
+    '<div class="card mb-2" style="background:var(--surface-2)"><h4>' + esc(ui('emp.m.breakdown')) + '</h4>' +
       '<div class="stack">' +
-        [['المهارات', m.parts.skills, 50], ['الخبرة', m.parts.years, 20], ['المؤهل', m.parts.education, 10], ['المدينة', m.parts.location, 10], ['اكتمال الملف', m.parts.profile, 10]].map(function (p) {
+        [[ui('emp.m.partSkills'), m.parts.skills, 50], [ui('emp.m.partYears'), m.parts.years, 20], [ui('emp.m.partEducation'), m.parts.education, 10], [ui('emp.m.partLocation'), m.parts.location, 10], [ui('emp.m.partProfile'), m.parts.profile, 10]].map(function (p) {
           return '<div class="funnel-row"><span>' + p[0] + '</span>' +
             '<div class="score-bar" style="width:100%"><i style="width:' + Math.round((p[1] / p[2]) * 100) + '%"></i></div>' +
             '<strong>' + p[1] + '/' + p[2] + '</strong></div>';
         }).join('') +
       '</div>' +
-      '<div class="row mt-2"><div><strong class="small">مهارات متطابقة</strong><div>' +
-        (m.matchedSkills.map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') || '<span class="muted small">لا شيء</span>') + '</div></div>' +
-        '<div><strong class="small">مهارات ناقصة</strong><div>' +
-        (m.missingSkills.map(function (s) { return '<span class="chip chip-danger">' + esc(s) + '</span>'; }).join('') || '<span class="muted small">لا شيء</span>') + '</div></div></div>' +
+      '<div class="row mt-2"><div><strong class="small">' + esc(ui('emp.m.matched')) + '</strong><div>' +
+        (m.matchedSkills.map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') || '<span class="muted small">' + esc(ui('emp.m.none')) + '</span>') + '</div></div>' +
+        '<div><strong class="small">' + esc(ui('emp.m.missing')) + '</strong><div>' +
+        (m.missingSkills.map(function (s) { return '<span class="chip chip-danger">' + esc(s) + '</span>'; }).join('') || '<span class="muted small">' + esc(ui('emp.m.none')) + '</span>') + '</div></div></div>' +
     '</div>' +
-    (a.bio ? '<h4>نبذة</h4><p class="small">' + esc(a.bio) + '</p>' : '') +
-    ((a.experience || []).length ? '<h4>الخبرة</h4><ul class="small" style="padding-inline-start:18px">' +
+    (a.bio ? '<h4>' + esc(ui('emp.m.bio')) + '</h4><p class="small">' + esc(a.bio) + '</p>' : '') +
+    ((a.experience || []).length ? '<h4>' + esc(ui('emp.m.experience')) + '</h4><ul class="small" style="padding-inline-start:18px">' +
       a.experience.map(function (e) {
-        return '<li><strong>' + esc(e.role) + '</strong> — ' + esc(e.company) + ' (' + esc(e.from) + ' - ' + esc(e.current ? 'الآن' : e.to) + ')</li>';
+        return '<li><strong>' + esc(e.role) + '</strong> — ' + esc(e.company) + ' (' + esc(e.from) + ' - ' + esc(e.current ? ui('emp.m.now') : e.to) + ')</li>';
       }).join('') + '</ul>' : '') +
-    ((a.education || []).length ? '<h4>التعليم</h4><ul class="small" style="padding-inline-start:18px">' +
+    ((a.education || []).length ? '<h4>' + esc(ui('emp.m.education')) + '</h4><ul class="small" style="padding-inline-start:18px">' +
       a.education.map(function (e) {
         return '<li><strong>' + esc(e.degree) + '</strong> — ' + esc(e.school) + ' (' + esc(e.from) + ' - ' + esc(e.to) + ')</li>';
       }).join('') + '</ul>' : '') +
-    '<h4>الرسالة التعريفية</h4><p class="small">' + esc(app.coverLetter || 'لا يوجد') + '</p>' +
-    ((app.answers || []).length ? '<h4>إجابات الأسئلة</h4>' + app.answers.map(function (x) {
+    '<h4>' + esc(ui('emp.m.cover')) + '</h4><p class="small">' + esc(app.coverLetter || ui('emp.m.coverNone')) + '</p>' +
+    ((app.answers || []).length ? '<h4>' + esc(ui('emp.m.answers')) + '</h4>' + app.answers.map(function (x) {
       return '<div class="small mb-1"><strong>' + esc(x.q) + '</strong><div class="muted">' + esc(x.a) + '</div></div>';
     }).join('') : '') +
     '<div class="divider"></div>' +
     '<div class="grid grid-2">' +
-      '<div><h4>تقييمي</h4><div class="row" id="stars">' +
+      '<div><h4>' + esc(ui('emp.m.myRating')) + '</h4><div class="row" id="stars">' +
         [1, 2, 3, 4, 5].map(function (n) {
           return '<button class="icon-btn" data-star="' + n + '" style="color:' + (app.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
         }).join('') +
-        '<button class="btn btn-ghost btn-sm" data-starflag>' + (app.starred ? '★ مميز' : '☆ تمييز') + '</button></div></div>' +
-      '<div><h4>ملاحظات داخلية</h4><textarea class="textarea" id="notes" rows="3">' + esc(app.notes || '') + '</textarea>' +
-        '<button class="btn btn-outline btn-sm mt-1" id="saveNotes">حفظ الملاحظات</button></div>' +
+        '<button class="btn btn-ghost btn-sm" data-starflag>' + esc(app.starred ? ui('emp.m.starred') : ui('emp.m.star')) + '</button></div></div>' +
+      '<div><h4>' + esc(ui('emp.m.notes')) + '</h4><textarea class="textarea" id="notes" rows="3">' + esc(app.notes || '') + '</textarea>' +
+        '<button class="btn btn-outline btn-sm mt-1" id="saveNotes">' + esc(ui('emp.m.saveNotes')) + '</button></div>' +
     '</div>' +
     '<div class="divider"></div>' +
-    '<h4>نقل المرحلة</h4>' +
+    '<h4>' + esc(ui('emp.m.moveStage')) + '</h4>' +
     '<div class="row">' + (nextStages.length ? nextStages.map(function (s) {
       return '<button class="btn btn-outline btn-sm" data-stage="' + s + '">' + LABELS.stage[s] + '</button>';
-    }).join('') : '<span class="muted small">المرحلة النهائية</span>') + '</div>' +
+    }).join('') : '<span class="muted small">' + esc(ui('emp.m.finalStage')) + '</span>') + '</div>' +
     '<div class="row mt-2">' +
-      (a.cvFile ? '<a class="btn btn-outline btn-sm" href="/api/me/cv?userId=' + esc(a.id) + '" target="_blank">' + icon('doc', 15) + ' السيرة الذاتية</a>' : '') +
-      '<button class="btn btn-outline btn-sm" id="msgBtn">' + icon('message', 15) + ' مراسلة</button>' +
-      '<button class="btn btn-outline btn-sm" id="intBtn">' + icon('clock', 15) + ' تحديد مقابلة</button>' +
+      (a.cvFile ? '<a class="btn btn-outline btn-sm" href="/api/me/cv?userId=' + esc(a.id) + '" target="_blank">' + icon('doc', 15) + ' ' + esc(ui('emp.m.cv')) + '</a>' : '') +
+      '<button class="btn btn-outline btn-sm" id="msgBtn">' + icon('message', 15) + ' ' + esc(ui('emp.m.message')) + '</button>' +
+      '<button class="btn btn-outline btn-sm" id="intBtn">' + icon('clock', 15) + ' ' + esc(ui('emp.m.schedule')) + '</button>' +
     '</div>' +
     '<div class="divider"></div>' +
-    '<h4>المسار</h4><ul class="timeline">' + app.timeline.map(function (t) {
+    '<h4>' + esc(ui('emp.m.timeline')) + '</h4><ul class="timeline">' + app.timeline.map(function (t) {
       return '<li><strong>' + LABELS.stage[t.status] + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
     }).join('') + '</ul>';
 
   const close = openModal({
-    title: 'ملف المتقدم',
+    title: ui('emp.m.title'),
     wide: true,
     body: body,
     onMount: function (root) {
@@ -855,7 +855,7 @@ function openApplicant(app, onChanged) {
         b.addEventListener('click', async function () {
           const rating = Number(b.getAttribute('data-star'));
           await api('/applications/' + app.id, { method: 'PATCH', body: { rating: rating } });
-          toast('تم التقييم', 'success');
+          toast(ui('emp.m.ratedToast'), 'success');
           close(); onChanged();
         });
       });
@@ -865,13 +865,13 @@ function openApplicant(app, onChanged) {
       });
       root.querySelector('#saveNotes').addEventListener('click', async function () {
         await api('/applications/' + app.id, { method: 'PATCH', body: { notes: root.querySelector('#notes').value } });
-        toast('تم حفظ الملاحظات', 'success');
+        toast(ui('emp.m.notesToast'), 'success');
       });
       root.querySelectorAll('[data-stage]').forEach(function (b) {
         b.addEventListener('click', async function () {
           try {
             await api('/applications/' + app.id, { method: 'PATCH', body: { status: b.getAttribute('data-stage') } });
-            toast('تم النقل إلى: ' + LABELS.stage[b.getAttribute('data-stage')], 'success');
+            toast(ui('emp.m.movedToast', { stage: LABELS.stage[b.getAttribute('data-stage')] }), 'success');
             close(); onChanged();
           } catch (e) { toast(e.message, 'error'); }
         });
@@ -884,12 +884,12 @@ function openApplicant(app, onChanged) {
       root.querySelector('#intBtn').addEventListener('click', function () {
         close();
         openModal({
-          title: 'تحديد مقابلة',
-          body: '<div class="field"><label>الميعاد</label><input class="input" type="datetime-local" id="when" /></div>' +
-            '<div class="field"><label>النوع</label><select class="select" id="mode"><option value="online">أونلاين</option><option value="onsite">في المكتب</option></select></div>' +
-            '<div class="field"><label>الرابط أو العنوان</label><input class="input" id="link" placeholder="https://meet..." /></div>' +
-            '<div class="field"><label>ملاحظات</label><input class="input" id="intNotes" /></div>',
-          footer: '<button class="btn btn-primary" id="saveInt">تحديد</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+          title: ui('emp.m.interviewTitle'),
+          body: '<div class="field"><label>' + esc(ui('emp.m.when')) + '</label><input class="input" type="datetime-local" id="when" /></div>' +
+            '<div class="field"><label>' + esc(ui('emp.m.kind')) + '</label><select class="select" id="mode"><option value="online">' + esc(ui('emp.m.online')) + '</option><option value="onsite">' + esc(ui('emp.m.onsite')) + '</option></select></div>' +
+            '<div class="field"><label>' + esc(ui('emp.m.linkLabel')) + '</label><input class="input" id="link" placeholder="https://meet..." /></div>' +
+            '<div class="field"><label>' + esc(ui('emp.m.notesLabel')) + '</label><input class="input" id="intNotes" /></div>',
+          footer: '<button class="btn btn-primary" id="saveInt">' + esc(ui('emp.m.save')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
           onMount: function (r2, c2) {
             r2.querySelector('#saveInt').addEventListener('click', async function () {
               try {
@@ -903,7 +903,7 @@ function openApplicant(app, onChanged) {
                   }
                 });
                 c2();
-                toast('تم تحديد المقابلة', 'success');
+                toast(ui('emp.m.interviewToast'), 'success');
                 onChanged();
               } catch (e) { toast(e.message, 'error'); }
             });

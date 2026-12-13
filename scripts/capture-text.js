@@ -18,6 +18,19 @@ const ROUTES = (process.env.ROUTES || '/companies').split(',');
     await p.goto(BASE + r, { waitUntil: 'domcontentloaded' }); await sleep(1600);
     const txt = await p.evaluate(() => document.getElementById('main').innerText.replace(/\s+/g, ' ').trim());
     console.log('### ' + r + '\n' + txt);
+    if (process.env.MODAL) {
+      // بيدوس أول زرار [data-open] (ملف المتقدم) ويطبع نص المودال — المودال مش جزء من #main
+      const btn = await p.$('[data-open]');
+      if (!btn) { console.log('### MODAL\nNO BUTTON'); continue; }
+      await btn.click();
+      await p.waitForSelector('.modal', { timeout: 8000 }).catch(() => null);
+      await sleep(700);
+      const mtxt = await p.evaluate(() => {
+        const m = document.querySelector('.modal');
+        return m ? m.innerText.replace(/\s+/g, ' ').trim() : 'NO MODAL';
+      });
+      console.log('### MODAL\n' + mtxt);
+    }
   }
   const bp = b.process();
   try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1200))]); } catch (_) {}
