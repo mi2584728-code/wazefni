@@ -166,7 +166,19 @@ async function main() {
   const afterRes = await post('/auth/login', { email: 'attacker@evil.example', password: adminPw }, loginAfter);
   ok(afterRes.status === 401, 'ضمان ٣: بريد الإدارة ما اتغيّرش', afterRes.status);
 
-  // ٧) مفتاح التشفير مش منشور في الريبو
+  // ٧) مفيش ملفات داخلية متاحة على الموقع
+  const internal = ['/IDEAS.md', '/README.md', '/docs', '/docs/', '/scripts/click-audit.js', '/package.json',
+    '/server.js', '/lib/api.js', '/test/api-test.js', '/.git/HEAD', '/data/db.json', '/nonsense-xyz'];
+  for (const p of internal) {
+    const res = await fetch(BASE + p, { redirect: 'manual' });
+    const body = await res.text();
+    const leaksFile = /^# |\bconst |\brequire\(|root:|ref: refs\//.test(body.slice(0, 200));
+    ok(res.status === 404 && !leaksFile, 'ملف داخلي مش متاح: ' + p, res.status);
+  }
+  const jobsPage = await fetch(BASE + '/jobs');
+  ok(jobsPage.status === 200, 'صفحة عامة حقيقية لسه 200', jobsPage.status);
+
+  // ٨) مفتاح التشفير مش منشور في الريبو
   const gh = await fetch('https://api.github.com/repos/mi2584728-code/wazefni/contents/data');
   ok(gh.status === 404, 'مجلد data (ومفتاح التشفير) مش موجود في الريبو', gh.status);
 

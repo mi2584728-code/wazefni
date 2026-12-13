@@ -145,7 +145,23 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
-  // الملفات الثابتة
+  // مسارات الواجهة (نفس قائمة الراوتر في public/js/app.js)
+const SPA_ROUTES = [
+  /^\/$/, /^\/jobs$/, /^\/jobs\/[\w-]+$/, /^\/companies$/, /^\/companies\/[\w-]+$/,
+  /^\/p\/[\w-]+$/, /^\/compare$/, /^\/s\/[\w-]+$/, /^\/about$/, /^\/faq$/, /^\/terms$/,
+  /^\/privacy$/, /^\/salaries$/, /^\/embed\/[\w-]+$/, /^\/login$/, /^\/register$/,
+  /^\/me\/(profile|cv|applications|saved|activity|settings|interviews|offers|referrals)$/,
+  /^\/messages$/, /^\/messages\/[\w-]+$/,
+  /^\/employer$/, /^\/employer\/jobs$/, /^\/employer\/jobs\/new$/, /^\/employer\/jobs\/[\w-]+\/edit$/,
+  /^\/employer\/jobs\/[\w-]+\/applicants$/, /^\/employer\/(applicants|company|report|team|interviews|messages|settings|offers|templates|reports|analytics)$/,
+  /^\/admin$/, /^\/admin\/(users|jobs|audit|manage|companies|moderation|tickets|reports|salaries|roles)$/
+];
+
+function isSpaRoute(pathname) {
+  return SPA_ROUTES.some(function (re) { return re.test(pathname); });
+}
+
+// الملفات الثابتة
   let rel = decodeURIComponent(urlObj.pathname);
   if (rel === '/') rel = '/index.html';
   const safeRel = path.normalize(rel).replace(/^(\.\.[\/\\])+/, '');
@@ -166,9 +182,25 @@ const server = http.createServer(function (req, res) {
     } catch (e) { /* تجاهل */ }
   }
 
-  // أي مسار تاني بيرجع للواجهة (SPA)
+  // مسارات الواجهة المعروفة بس هي اللي بترجّع الصفحة بحالة 200.
+  // أي مسار تاني بيرجّع نفس الواجهة بحالة 404 (والواجهة بتعرض صفحة «مش موجودة»)
+  // عشان مسارات زي /docs أو /.git/HEAD أو /IDEAS.md ما تبانش كأنها موجودة.
   if (path.extname(safeRel) === '') {
-    if (sendFile(req, res, path.join(PUBLIC_DIR, 'index.html'))) return;
+    const clean = safeRel.replace(/\/+$/, '') || '/';
+    if (isSpaRoute(clean)) {
+      if (sendFile(req, res, path.join(PUBLIC_DIR, 'index.html'))) return;
+    } else {
+      try {
+        const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'));
+        res.writeHead(404, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        res.end(html);
+        return;
+      } catch (e) { /* لو الملف مش موجود نكمل للـ404 العادي */ }
+    }
   }
 
   res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
