@@ -8,6 +8,8 @@ import {
   fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, arPhrase, arNoun
 } from './core.js';
+// ui/uiPlural: نفس أسماء i18n لكن مسمّاة كده عشان dashboardPage فيها const t = stats.totals
+import { t as ui, tPlural as uiPlural } from './i18n-keys.js';
 
 // أسماء مراحل مسار التوظيف مع صيغة العدد الصح: «3 مقابلات» / «مفيش طلبات»
 // [الجمع، المفرد، المثنى] — الرقم بيفضل رقم في كل الحالات
@@ -73,57 +75,57 @@ export async function dashboardPage() {
   const maxFunnel = Math.max.apply(null, stats.funnel.map(function (f) { return f.count; }).concat([1]));
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">لوحة التحكم</h1>' +
-      '<p class="muted mb-0">' + esc((state.user.company && state.user.company.name) || 'شركتك') + '</p></div>' +
-      '<div class="row"><a class="btn btn-outline btn-sm" href="/employer/company" data-link>صفحة الشركة</a>' +
-      '<a class="btn btn-primary btn-sm" href="/employer/jobs/new" data-link>' + icon('plus', 15) + ' وظيفة جديدة</a></div></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.dashboard')) + '</h1>' +
+      '<p class="muted mb-0">' + esc((state.user.company && state.user.company.name) || ui('emp.yourCompany')) + '</p></div>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/employer/company" data-link>' + esc(ui('emp.companyPage')) + '</a>' +
+      '<a class="btn btn-primary btn-sm" href="/employer/jobs/new" data-link>' + icon('plus', 15) + ' ' + esc(ui('emp.newJob')) + '</a></div></div>' +
 
     '<div class="kpis">' +
-      '<div class="stat"><div class="label">وظائف منشورة</div><div class="value">' + t.published + '</div>' +
-        '<div class="delta">' + arPhrase(t.jobs, 'إعلان في الإجمالي', 'إعلانين في الإجمالي', 'إعلانات في الإجمالي') + '</div></div>' +
-      '<div class="stat"><div class="label">إجمالي المتقدمين</div><div class="value">' + t.applicants + '</div>' +
-        '<div class="delta">+' + t.newThisWeek + ' هذا الأسبوع</div></div>' +
-      '<div class="stat"><div class="label">مقابلات</div><div class="value">' + t.interviews + '</div></div>' +
-      '<div class="stat"><div class="label">تعيينات</div><div class="value">' + t.hired + '</div></div>' +
-      '<div class="stat"><div class="label">مشاهدات الإعلانات</div><div class="value">' + t.views + '</div></div>' +
-      '<div class="stat"><div class="label">متوسط التوافق</div><div class="value">' + t.avgScore + '%</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.published')) + '</div><div class="value">' + t.published + '</div>' +
+        '<div class="delta">' + uiPlural('emp.kpi.jobsTotal', t.jobs) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.applicants')) + '</div><div class="value">' + t.applicants + '</div>' +
+        '<div class="delta">' + esc(ui('emp.kpi.thisWeek', { n: t.newThisWeek })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.interviews')) + '</div><div class="value">' + t.interviews + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.hired')) + '</div><div class="value">' + t.hired + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.views')) + '</div><div class="value">' + t.views + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.avgScore')) + '</div><div class="value">' + t.avgScore + '%</div></div>' +
     '</div>' +
 
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><div class="card-head"><h3 class="mb-0">مسار التوظيف</h3>' +
-        '<span class="muted small">من التقديم للتعيين</span></div>' +
+      '<div class="card"><div class="card-head"><h3 class="mb-0">' + esc(ui('emp.funnel.title')) + '</h3>' +
+        '<span class="muted small">' + esc(ui('emp.funnel.sub')) + '</span></div>' +
         '<div class="funnel">' + stats.funnel.map(function (f) {
           return '<div class="funnel-row"><span>' + esc(funnelPhrase(f)) + '</span>' +
             (f.count ? '<div class="funnel-bar" style="width:' + Math.max(6, Math.round((f.count / maxFunnel) * 100)) + '%"></div>'
                      : '<div class="funnel-bar" style="width:2px;background:var(--line)"></div>') +
             '<strong>' + funnelPercent(f, funnelBase(stats.funnel)) + '</strong></div>';
         }).join('') + '</div></div>' +
-      '<div class="card"><div class="card-head"><h3 class="mb-0">طلبات آخر 8 أسابيع</h3></div>' +
+      '<div class="card"><div class="card-head"><h3 class="mb-0">' + esc(ui('emp.weeks.title')) + '</h3></div>' +
         '<div class="spark">' + stats.weeks.map(function (w) {
           return '<div class="spark-bar" style="height:' + Math.max(4, Math.round((w.count / maxWeek) * 100)) + '%">' +
             '<span>' + w.count + '</span></div>';
         }).join('') + '</div>' +
-        '<div class="row-between small muted mt-3"><span>الأقدم</span><span>هذا الأسبوع</span></div>' +
+        '<div class="row-between small muted mt-3"><span>' + esc(ui('emp.weeks.oldest')) + '</span><span>' + esc(ui('emp.weeks.thisWeek')) + '</span></div>' +
       '</div>' +
     '</div>' +
 
-    '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">أداء الإعلانات</h3>' +
-      '<a class="small" href="/employer/jobs" data-link>كل الوظائف</a></div>' +
+    '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">' + esc(ui('emp.perf.title')) + '</h3>' +
+      '<a class="small" href="/employer/jobs" data-link>' + esc(ui('emp.perf.all')) + '</a></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr>' +
-        '<th>الوظيفة</th><th>الحالة</th><th>مشاهدات</th><th>متقدمين</th><th>قائمة مختصرة</th><th>تعيينات</th><th>تحويل</th><th>الإجراء</th>' +
+        '<th>' + esc(ui('emp.th.job')) + '</th><th>' + esc(ui('emp.th.status')) + '</th><th>' + esc(ui('emp.th.views')) + '</th><th>' + esc(ui('emp.th.applicants')) + '</th><th>' + esc(ui('emp.th.shortlisted')) + '</th><th>' + esc(ui('emp.th.hired')) + '</th><th>' + esc(ui('emp.th.rate')) + '</th><th>' + esc(ui('emp.th.action')) + '</th>' +
       '</tr></thead><tbody>' +
         (stats.byJob.length ? stats.byJob.map(function (j) {
           const rate = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
           return '<tr><td><strong>' + esc(j.title) + '</strong></td>' +
-            '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">منشورة</span>' : j.status === 'draft' ? '<span class="chip">مسودة</span>' : '<span class="chip chip-danger">مقفولة</span>') + '</td>' +
+            '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">' + esc(ui('emp.status.published')) + '</span>' : j.status === 'draft' ? '<span class="chip">' + esc(ui('emp.status.draft')) + '</span>' : '<span class="chip chip-danger">' + esc(ui('emp.status.closed')) + '</span>') + '</td>' +
             '<td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td>' +
             '<td>' + rate + '%</td>' +
-            '<td><a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>عرض المتقدمين</a></td></tr>';
-        }).join('') : '<tr><td colspan="8" class="muted">مفيش إعلانات بعد</td></tr>') +
+            '<td><a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(ui('emp.viewApplicants')) + '</a></td></tr>';
+        }).join('') : '<tr><td colspan="8" class="muted">' + esc(ui('emp.noJobs')) + '</td></tr>') +
       '</tbody></table></div></div>' +
 
-    '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">أفضل المتقدمين</h3>' +
-      '<a class="small" href="/employer/applicants" data-link>كل المتقدمين</a></div>' +
+    '<div class="card mt-2"><div class="card-head"><h3 class="mb-0">' + esc(ui('emp.top.title')) + '</h3>' +
+      '<a class="small" href="/employer/applicants" data-link>' + esc(ui('emp.top.all')) + '</a></div>' +
       '<div class="stack">' + (applicants.applicants.slice(0, 5).map(function (a) {
         return '<div class="row-between card" style="padding:12px">' +
           '<div class="row">' + avatar(a.applicant) + '<div><strong>' + esc(a.applicant.name) + '</strong>' +
@@ -131,54 +133,54 @@ export async function dashboardPage() {
           '<div class="row"><span class="score"><span class="score-num">' + (a.match ? a.match.total : 0) + '%</span>' +
           '<span class="score-bar"><i style="width:' + (a.match ? a.match.total : 0) + '%"></i></span></span>' +
           badge(a.status) + '</div></div>';
-      }).join('') || '<div class="empty">مفيش متقدمين لسه</div>') + '</div></div>';
+      }).join('') || '<div class="empty">' + esc(ui('emp.top.empty')) + '</div>') + '</div></div>';
 
   // ---------- مؤشرات إضافية: مقارنة بالشهر السابق، وقت الرد، إعلانات متراكمة، هدف شهري ----------
   const insights = await api('/employer/insights').catch(function () { return null; });
   if (!insights) return;
-  const deltaText = insights.applicants.delta >= 0
-    ? '+' + insights.applicants.delta + ' عن الشهر اللي فات'
-    : insights.applicants.delta + ' عن الشهر اللي فات';
+  const deltaText = ui('emp.ins.vsLastMonth', {
+    delta: (insights.applicants.delta >= 0 ? '+' : '') + insights.applicants.delta
+  });
   const goalHtml = insights.goal
-    ? '<div class="row-between mt-2"><span class="small">هدف الشهر: ' + insights.goal.monthlyHires + ' تعيين</span>' +
+    ? '<div class="row-between mt-2"><span class="small">' + esc(ui('emp.ins.goal', { n: insights.goal.monthlyHires })) + '</span>' +
       '<strong class="small">' + insights.hiredThisMonth + ' / ' + insights.goal.monthlyHires + '</strong></div>' +
       '<div class="score-bar" style="display:block"><i style="width:' +
         Math.min(100, Math.round((insights.hiredThisMonth / insights.goal.monthlyHires) * 100)) + '%"></i></div>'
-    : '<button class="btn btn-outline btn-sm mt-2" id="setGoal">حدد هدف شهري للتعيينات</button>';
+    : '<button class="btn btn-outline btn-sm mt-2" id="setGoal">' + esc(ui('emp.ins.setGoal')) + '</button>';
 
   main().insertAdjacentHTML('beforeend',
     '<div class="grid grid-3 mt-2" style="align-items:start">' +
-      '<div class="card"><h3 class="mb-1">متقدمين الشهر ده</h3>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('emp.ins.monthApplicants')) + '</h3>' +
         '<div class="value" style="font-size:1.6rem">' + insights.applicants.thisMonth + '</div>' +
         '<div class="small ' + (insights.applicants.delta >= 0 ? 'ok' : 'muted') + '">' + esc(deltaText) + '</div>' + goalHtml + '</div>' +
-      '<div class="card"><h3 class="mb-1">متوسط وقت الرد</h3>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('emp.ins.avgResponse')) + '</h3>' +
         '<div class="value" style="font-size:1.6rem">' +
-          (insights.avgResponseHours === null ? '—' : arPhrase(insights.avgResponseHours, 'ساعة', 'ساعتين', 'ساعات')) + '</div>' +
-        '<div class="small muted">محسوب على ' + arPhrase(insights.responseSampleSize, 'طلب اترد عليه', 'طلبين اترد عليهم', 'طلبات اترد عليها') + '</div></div>' +
-      '<div class="card"><h3 class="mb-1">إعلانات محتاجة متابعة</h3>' +
+          (insights.avgResponseHours === null ? '—' : uiPlural('emp.ins.hours', insights.avgResponseHours)) + '</div>' +
+        '<div class="small muted">' + esc(ui('emp.ins.basedOn', { n: uiPlural('emp.ins.responded', insights.responseSampleSize) })) + '</div></div>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('emp.ins.stale')) + '</h3>' +
         (insights.staleJobs.length
           ? '<ul class="small" style="margin:0;padding-inline-start:16px">' + insights.staleJobs.slice(0, 4).map(function (j) {
               return '<li><a href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(j.title) + '</a>' +
-                ' — ' + arPhrase(j.waiting, 'متقدم مستني', 'متقدمين مستنيين', 'متقدمين مستنيين') + '، أقدمهم ' + arPhrase(j.oldestDays, 'يوم', 'يومين', 'أيام') + '</li>';
+                ' — ' + uiPlural('emp.ins.staleWaiting', j.waiting) + esc(ui('emp.ins.staleOldest', { n: uiPlural('emp.ins.days', j.oldestDays) })) + '</li>';
             }).join('') + '</ul>'
-          : '<div class="small muted">كل الإعلانات متتابعة كويس.</div>') + '</div>' +
+          : '<div class="small muted">' + esc(ui('emp.ins.allGood')) + '</div>') + '</div>' +
     '</div>' +
-    '<div class="row mt-2"><a class="btn btn-outline btn-sm" href="/employer/report" data-link>' + icon('download', 15) + ' تقرير اللوحة (طباعة / PDF)</a></div>');
+    '<div class="row mt-2"><a class="btn btn-outline btn-sm" href="/employer/report" data-link>' + icon('download', 15) + ' ' + esc(ui('emp.report')) + '</a></div>');
 
   const goalBtn = document.getElementById('setGoal');
   if (goalBtn) {
     goalBtn.addEventListener('click', function () {
       openModal({
-        title: 'هدف شهري للتعيينات',
-        body: '<div class="field"><label>عدد التعيينات اللي مستهدفها الشهر ده</label>' +
+        title: ui('emp.goal.title'),
+        body: '<div class="field"><label>' + esc(ui('emp.goal.label')) + '</label>' +
           '<input class="input" type="number" min="1" max="100" id="goalInput" value="3" /></div>',
-        footer: '<button class="btn btn-primary" id="saveGoal">حفظ الهدف</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        footer: '<button class="btn btn-primary" id="saveGoal">' + esc(ui('emp.goal.save')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#saveGoal').addEventListener('click', async function () {
             try {
               await api('/employer/goal', { method: 'POST', body: { monthlyHires: Number(root.querySelector('#goalInput').value) } });
               close();
-              toast('اتحفظ الهدف', 'success');
+              toast(ui('emp.goal.saved'), 'success');
               dashboardPage();
             } catch (err) { toast(err.message, 'error'); }
           });

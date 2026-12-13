@@ -10,9 +10,10 @@
 #   ٤) الترجمة         → زرار EN مش راجع (بيتكتب من البوابة نفسها)
 #
 # الاستخدام:
-#   bash release.sh            → كل الفحوص (على ماكينة عادية: ~٣ دقايق)
-#   bash release.sh fast       → ٠+١+٢+٤ بالتوازي (~٧٠ ثانية)
-#   bash release.sh journey    → الرحلة لوحدها (~٩٠ ثانية) وبعدها الحكم النهائي
+#   bash release.sh fast       → ٠+١+٢+٤ بالتوازي (~٧٥ ثانية)
+#   bash release.sh journey    → الرحلة لوحدها (~٨٦ ثانية) وبعدها الحكم النهائي
+# (مفيش وضع «كل حاجة في استدعاء واحد»: بياخد ~١٦٠ ثانية والشل عند الوكيل بيقطع عند ١٢٠،
+#  فوجوده كان فخ — حد بينده ويتوه. لازم المرحلتين، ورقم التشغيل بيربطهم.)
 #
 # السبب: الشل عند الوكيل بيقطع عند ١٢٠ ثانية. فالرحلة بتشتغل لوحدها في استدعاء تاني،
 # وكل استدعاء بياخد رقم تشغيل (RUN_ID) — والحكم النهائي ما بيتقالش «كله تمام» غير لما
@@ -25,7 +26,7 @@ cd "$ROOT" || exit 1
 
 VERDICT=/tmp/rel-verdict.txt
 RUNID_FILE=/tmp/rel-run-id
-PART="${1:-all}"
+PART="${1:-}"
 
 LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة")
 
@@ -109,20 +110,10 @@ case "$PART" in
     phase journey 3126 scripts/journey.js "٣/٣ الرحلة"
     gate_translation
     ;;
-  all)
-    echo "— ٠/٤ زائر جديد، ١/٣ فحص 390، ٢/٣ إمكانية الوصول (بالتوازي) —"
-    phase fresh 3123 scripts/fresh-visit.js "٠/٤ زائر جديد" & P0=$!
-    phase audit 3124 scripts/audit390.js "١/٣ فحص 390" & P1=$!
-    phase a11y 3125 scripts/a11y.js "٢/٣ إمكانية الوصول" & P2=$!
-    wait "$P0" || true
-    wait "$P1" || true
-    wait "$P2" || true
-    echo "— ٣/٣ الرحلة الكاملة —"
-    phase journey 3126 scripts/journey.js "٣/٣ الرحلة"
-    gate_translation
-    ;;
   *)
-    echo "استخدام: bash release.sh [fast|journey|all]"
+    echo "استخدام: bash release.sh fast   (٧٥ ثانية)  أو  bash release.sh journey   (٨٦ ثانية)"
+    echo "مفيش وضع «كل حاجة مرة واحدة»: الشل بيقطع عند ١٢٠ ثانية، والمرحلتين مترابطين برقم تشغيل."
+    trap - EXIT
     exit 2
     ;;
 esac
