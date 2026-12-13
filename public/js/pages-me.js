@@ -6,7 +6,7 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, LABELS, toast, openModal, confirmDialog, navigate,
-  loading, formData
+  loading, formData, askPushPermission
 } from './core.js';
 
 const main = function () { return document.getElementById('main'); };
@@ -1293,6 +1293,18 @@ export async function settingsPage() {
       '</div>' +
       '<button class="btn btn-primary btn-sm mt-2" id="saveHide">حفظ الإخفاء</button>' +
     '</div>' +
+    '<div class="grid grid-2 mt-2">' +
+      '<div class="card"><h2 class="mb-1">التحقق بخطوتين</h2>' +
+        '<p class="muted small">كود ٦ أرقام من تطبيق مصادقة (جوجل أو أي تطبيق TOTP) بيتطلب مع كلمة المرور كل مرة.</p>' +
+        '<div id="twoFaBox"><p class="muted small">جارٍ التحميل…</p></div>' +
+      '</div>' +
+      '<div class="card"><h2 class="mb-1">إشعارات الموبايل</h2>' +
+        '<p class="muted small">لما يوصلك إشعار جديد، يظهر كتنبيه على شاشة الموبايل حتى لو الموقع مقفول (المتصفح لازم يكون مثبّت أو مسموح له).</p>' +
+        '<p class="small" id="pushState">جارٍ الفحص…</p>' +
+        '<button class="btn btn-primary btn-sm" id="enablePush">تفعيل إشعارات المتصفح</button>' +
+        '<button class="btn btn-outline btn-sm hidden" id="testPush">إرسال إشعار تجريبي</button>' +
+      '</div>' +
+    '</div>' +
     '<div class="card mt-2"><h2 class="mb-1">الخصوصية</h2>' +
       '<p class="muted small">تقدر تصدّر بياناتك أو تحذف حسابك من صفحة <a href="/me/profile" data-link>ملفي الشخصي</a>.</p>' +
       '<div class="row"><a class="btn btn-outline btn-sm" href="/privacy" data-link>سياسة الخصوصية</a>' +
@@ -1308,6 +1320,91 @@ export async function settingsPage() {
       await api('/me/notification-settings', { method: 'PATCH', body: body });
       toast('اتحفظت الإعدادات', 'success');
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  // ---------- التحقق بخطوتين (بند ٢٤) ----------
+  const twoFaBox = document.getElementById('twoFaBox');
+  async function renderTwoFa() {
+    try {
+      const info = await api('/me/2fa');
+      if (info.enabled) {
+        twoFaBox.innerHTML =
+          '<p class="small"><span class="badge badge-green">مفعّل</span> ' +
+          'أكواد استرجاع متبقية: ' + info.recoveryLeft + '</p>' +
+          '<div class="field"><label>لإيقافه اكتب كود حالي أو كود استرجاع</label>' +
+            '<input class="input" id="twoFaDisableCode" maxlength="8" placeholder="123456" /></div>' +
+          '<button class="btn btn-outline btn-sm" id="twoFaDisable">إيقاف التحقق بخطوتين</button>';
+        document.getElementById('twoFaDisable').addEventListener('click', async function () {
+          const code = document.getElementById('twoFaDisableCode').value;
+          try {
+            await api('/me/2fa/disable', { method: 'POST', body: { code: code } });
+            toast('اتوقف التحقق بخطوتين', 'success');
+            renderTwoFa();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      } else {
+        twoFaBox.innerHTML = '<button class="btn btn-primary btn-sm" id="twoFaStart">فعّل التحقق بخطوتين</button>';
+        document.getElementById('twoFaStart').addEventListener('click', async function () {
+          try {
+            const res = await api('/me/2fa/setup', { method: 'POST', body: {} });
+            twoFaBox.innerHTML =
+              '<p class="small muted">١) افتح تطبيق المصادقة واختار "إضافة حساب".</p>' +
+              '<p class="small">السر: <code style="user-select:all">' + esc(res.secret) + '</code></p>' +
+              '<p class="small muted">أو افتح الرابط ده من الموبايل: ' +
+                '<a href="' + esc(res.otpauth) + '">otpauth</a></p>' +
+              '<div class="field"><label>٢) اكتب الكود اللي ظهر في التطبيق</label>' +
+                '<input class="input" id="twoFaEnableCode" maxlength="8" inputmode="numeric" placeholder="123456" /></div>' +
+              '<button class="btn btn-primary btn-sm" id="twoFaConfirm">تأكيد التفعيل</button>';
+            document.getElementById('twoFaConfirm').addEventListener('click', async function () {
+              const code = document.getElementById('twoFaEnableCode').value;
+              try {
+                const done = await api('/me/2fa/enable', { method: 'POST', body: { code: code } });
+                twoFaBox.innerHTML = '<p class="small"><span class="badge badge-green">تم التفعيل</span></p>' +
+                  '<p class="small">احفظ أكواد الاسترجاع دي في مكان آمن، كل كود بيشتغل مرة واحدة:</p>' +
+                  '<p class="small"><code style="user-select:all">' + done.recoveryCodes.join(' · ') + '</code></p>';
+              } catch (err) { toast(err.message, 'error'); }
+            });
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      }
+    } catch (err) {
+      twoFaBox.innerHTML = '<p class="small error-text">' + esc(err.message) + '</p>';
+    }
+  }
+  renderTwoFa();
+
+  // ---------- إشعارات الموبايل (بند ٢٠٠) ----------
+  const pushState = document.getElementById('pushState');
+  const enablePush = document.getElementById('enablePush');
+  const testPush = document.getElementById('testPush');
+  function renderPush() {
+    if (typeof Notification === 'undefined') {
+      pushState.textContent = 'المتصفح ده مش بيدعم إشعارات النظام.';
+      enablePush.classList.add('hidden');
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      pushState.textContent = 'الإشعارات مفعّلة على الجهاز ده.';
+      enablePush.classList.add('hidden');
+      testPush.classList.remove('hidden');
+    } else if (Notification.permission === 'denied') {
+      pushState.textContent = 'الإشعارات مرفوضة. فعّلها من إعدادات الموقع في المتصفح.';
+      enablePush.classList.add('hidden');
+    } else {
+      pushState.textContent = 'الإشعارات مش مفعّلة لسه.';
+    }
+  }
+  renderPush();
+  enablePush.addEventListener('click', async function () {
+    const res = await askPushPermission();
+    renderPush();
+    if (res === 'granted') toast('تم تفعيل الإشعارات', 'success');
+    else if (res === 'denied') toast('المتصفح رفض الإذن', 'error');
+  });
+  testPush.addEventListener('click', async function () {
+    const mod = await import('./core.js');
+    const sent = await mod.notifyMobile('وظفني', 'ده إشعار تجريبي — كده هتوصلك تحديثات الطلبات.', '/me/notifications');
+    toast(sent ? 'اتبعت الإشعار' : 'مش قادر أبعت إشعار', sent ? 'success' : 'error');
   });
 
   const installBtn = document.getElementById('installApp');

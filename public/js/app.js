@@ -4,8 +4,9 @@
 
 import {
   state, api, icon, avatar, esc, toast, navigate, route, bootRouter,
-  resolveRoute, currentPath, el, fmtRelative
+  resolveRoute, currentPath, el, fmtRelative, notifyMobile
 } from './core.js';
+import { initLang, toggleLang, applyI18n, isEnglish } from './i18n.js';
 import * as pub from './pages-public.js';
 import * as me from './pages-me.js';
 import * as emp from './pages-employer.js';
@@ -193,9 +194,20 @@ route('/admin/manage', adm.managePage);
 
 // ---------- بدء التشغيل ----------
 async function boot() {
+  initLang();
   applyTheme(state.theme);
   applyDisplay();
   document.getElementById('year').textContent = new Date().getFullYear();
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) {
+    langBtn.textContent = isEnglish() ? 'ع' : 'EN';
+    langBtn.title = isEnglish() ? 'العربية' : 'English';
+    langBtn.addEventListener('click', function () {
+      const next = toggleLang();
+      langBtn.textContent = next === 'en' ? 'ع' : 'EN';
+      setTimeout(function () { applyI18n(); }, 60);
+    });
+  }
   document.getElementById('themeToggle').addEventListener('click', function () {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     applyTheme(state.theme);
@@ -228,6 +240,7 @@ async function boot() {
   if (state.user) api('/me/run-alerts', { method: 'POST' }).catch(function () {});
   bootRouter();
   resolveRoute();
+  if (isEnglish()) setTimeout(function () { applyI18n(); }, 80);
 
   // تحديث الإشعارات كل دقيقة
   setInterval(refreshNotifications, 60000);
@@ -253,7 +266,10 @@ export function initLiveNotifications() {
       }
       if (data.latest && data.latest.length && state.unread > before) {
         const top = data.latest[0];
-        if (top && top.text) toast(top.text, 'success');
+        if (top && top.text) {
+          toast(top.text, 'success');
+          notifyMobile('وظفني', top.text, top.link || '/me/notifications');
+        }
       }
     };
     liveSource.onerror = function () {

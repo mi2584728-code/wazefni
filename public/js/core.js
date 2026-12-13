@@ -11,15 +11,39 @@ export const state = {
 
 // ---------- الاتصال بالسيرفر ----------
 
+// لغة الواجهة الحالية
+export function uiLang() {
+  try {
+    if (document.documentElement.getAttribute('dir') === 'ltr') return 'en';
+    return localStorage.getItem('wz_lang') === 'en' ? 'en' : 'ar';
+  } catch (e) { return 'ar'; }
+}
+
+// توكن الحماية من CSRF: بيتحط في كوكي من السيرفر وبينبع مع كل طلب معدّل
+export function csrfToken() {
+  const m = document.cookie.match(/(?:^|;\s*)wz_csrf=([a-f0-9]{32})/);
+  return m ? m[1] : '';
+}
+
 export async function api(path, options) {
   const opts = options || {};
   const init = {
     method: opts.method || 'GET',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken(), 'X-Lang': uiLang() },
     credentials: 'same-origin'
   };
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
-  const res = await fetch('/api' + path, init);
+  let res = await fetch('/api' + path, init);
+  // لو رمز الحماية انتهى: نجيبه من جديد ونجرب مرة واحدة
+  if (res.status === 403) {
+    let peek = null;
+    try { peek = await res.clone().json(); } catch (e) { peek = null; }
+    if (peek && peek.csrf) {
+      await fetch('/api/health', { credentials: 'same-origin' });
+      init.headers['X-CSRF-Token'] = csrfToken();
+      res = await fetch('/api' + path, init);
+    }
+  }
   let data = null;
   const text = await res.text();
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = { message: text }; }
@@ -30,6 +54,41 @@ export async function api(path, options) {
     throw err;
   }
   return data;
+}
+
+// ---------- إشعارات الموبايل (بند ٢٠٠) ----------
+
+// بيسأل إذن الإشعارات مرة واحدة وبيرجّع الحالة
+export async function askPushPermission() {
+  if (typeof Notification === 'undefined') return 'unsupported';
+  if (Notification.permission === 'granted') return 'granted';
+  if (Notification.permission === 'denied') return 'denied';
+  try { return await Notification.requestPermission(); } catch (e) { return 'error'; }
+}
+
+// بيبعت إشعار نظام (بانر على الموبايل) لو الإذن متاح
+export async function notifyMobile(title, body, url) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+  const opts = {
+    body: body || '',
+    icon: '/img/logo.svg',
+    badge: '/img/logo.svg',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: 'wz-notif',
+    data: { url: url || '/' }
+  };
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, opts);
+        return true;
+      }
+    }
+    new Notification(title, opts);
+    return true;
+  } catch (e) { return false; }
 }
 
 // ---------- أدوات نصية ----------

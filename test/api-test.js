@@ -14,23 +14,32 @@ function ok(cond, name, extra) {
 }
 
 function cookieJar() {
-  let cookie = '';
+  const jar = {};
+  function absorb(res) {
+    const raw = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+    const list = raw.length ? raw : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);
+    list.forEach(function (c) {
+      const pair = String(c).split(';')[0];
+      const eq = pair.indexOf('=');
+      if (eq > 0) jar[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+    });
+  }
   return {
-    get() { return cookie; },
-    set(res) {
-      const raw = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
-      raw.forEach(function (c) { if (c.indexOf('wz_sid=') === 0) cookie = c.split(';')[0]; });
-      if (!raw.length) {
-        const single = res.headers.get('set-cookie');
-        if (single && single.indexOf('wz_sid=') === 0) cookie = single.split(';')[0];
-      }
-    }
+    get() { return Object.keys(jar).map(function (k) { return k + '=' + jar[k]; }).join('; '); },
+    csrf() { return jar.wz_csrf || ''; },
+    set(res) { absorb(res); }
   };
 }
 
 async function call(jar, method, path, body) {
   const headers = { 'Content-Type': 'application/json' };
+  // لازم توكن CSRF قبل أي طلب معدّل: بنجيبه من طلب GET لو مش موجود
+  if (jar && method && method !== 'GET' && !jar.csrf()) {
+    const warm = await fetch(BASE + '/api/health');
+    jar.set(warm);
+  }
   if (jar && jar.get()) headers.Cookie = jar.get();
+  if (jar && jar.csrf()) headers['X-CSRF-Token'] = jar.csrf();
   const res = await fetch(BASE + '/api' + path, {
     method: method || 'GET',
     headers: headers,
@@ -939,6 +948,92 @@ async function main() {
   ok(r.status === 201, 'تسجيل إحالة بكود', r.status);
   r = await call(seeker, 'GET', '/me/referrals');
   ok(r.data.invited >= 1 && r.data.points >= 50, 'نقاط الإحالة بتتحدث', JSON.stringify({ invited: r.data.invited, points: r.data.points }));
+
+  // ---------- batch12: 2FA / CSRF / تشفير / لغتين / مولّد بيانات / SQLite ----------
+  const totp = require('../lib/totp');
+  const fs = require('fs');
+
+  // CSRF: طلب معدّل من غير توكن بيترفض
+  const rawRes = await fetch(BASE + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'ahmed@example.com', password: 'demo1234' })
+  });
+  ok(rawRes.status === 403, 'CSRF: طلب من غير توكن بيترفض', rawRes.status);
+
+  // CSRF: نفس الطلب بتوكن بيعدي
+  const csrfProbe = await fetch(BASE + '/api/health');
+  const csrfCookie = (csrfProbe.headers.get('set-cookie') || '').match(/wz_csrf=([a-f0-9]{32})/);
+  const withToken = await fetch(BASE + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfCookie ? csrfCookie[1] : '', Cookie: 'wz_csrf=' + (csrfCookie ? csrfCookie[1] : '') },
+    body: JSON.stringify({ email: 'ahmed@example.com', password: 'demo1234' })
+  });
+  ok(withToken.status === 200, 'CSRF: طلب بالتوكن بيعدي', withToken.status);
+
+  // 2FA: تفعيل كامل ثم دخول بالكود
+  const fa = cookieJar();
+  await call(fa, 'POST', '/auth/login', { email: 'dina@example.com', password: 'demo1234' });
+  let r2 = await call(fa, 'GET', '/me/2fa');
+  ok(r2.status === 200 && r2.data.enabled === false, '2FA: مقفول في الأول', r2.status);
+  r2 = await call(fa, 'POST', '/me/2fa/setup', {});
+  ok(r2.status === 200 && /^[A-Z2-7]{16,}$/.test(r2.data.secret || ''), '2FA: توليد سر Base32', r2.status);
+  const secret = r2.data.secret;
+  ok((r2.data.otpauth || '').indexOf('otpauth://totp/') === 0, '2FA: رابط otpauth للتطبيق');
+  const badCode = await call(fa, 'POST', '/me/2fa/enable', { code: '000000' });
+  ok(badCode.status === 400, '2FA: كود غلط مرفوض', badCode.status);
+  r2 = await call(fa, 'POST', '/me/2fa/enable', { code: totp.codeFor(secret) });
+  ok(r2.status === 200 && r2.data.enabled === true, '2FA: التفعيل بكود صحيح', r2.status);
+  ok(Array.isArray(r2.data.recoveryCodes) && r2.data.recoveryCodes.length === 6, '2FA: ٦ أكواد استرجاع');
+  const recovery = r2.data.recoveryCodes[0];
+
+  const fa2 = cookieJar();
+  r2 = await call(fa2, 'POST', '/auth/login', { email: 'dina@example.com', password: 'demo1234' });
+  ok(r2.status === 200 && r2.data.twoFactorRequired === true && !!r2.data.ticket, '2FA: الدخول بيطلب الكود', r2.status);
+  const ticket = r2.data.ticket;
+  const wrong2 = await call(fa2, 'POST', '/auth/2fa', { ticket: ticket, code: '111111' });
+  ok(wrong2.status === 401, '2FA: كود غلط في الدخول مرفوض', wrong2.status);
+  r2 = await call(fa2, 'POST', '/auth/2fa', { ticket: ticket, code: totp.codeFor(secret) });
+  ok(r2.status === 200 && r2.data.user && r2.data.user.email === 'dina@example.com', '2FA: الدخول بالكود بينجح', r2.status);
+
+  const fa3 = cookieJar();
+  r2 = await call(fa3, 'POST', '/auth/login', { email: 'dina@example.com', password: 'demo1234' });
+  r2 = await call(fa3, 'POST', '/auth/2fa', { ticket: r2.data.ticket, code: recovery });
+  ok(r2.status === 200 && r2.data.recoveryUsed === true, '2FA: كود الاسترجاع بيشتغل مرة واحدة', r2.status);
+  r2 = await call(fa, 'POST', '/me/2fa/disable', { code: totp.codeFor(secret) });
+  ok(r2.status === 200 && r2.data.enabled === false, '2FA: الإيقاف بكود صحيح', r2.status);
+
+  // تشفير قاعدة البيانات على القرص
+  try {
+    const raw = fs.readFileSync(require('path').join(__dirname, '..', 'data', 'db.json'), 'utf8');
+    ok(raw.indexOf('WZENC1:') === 0, 'التخزين مشفّر (AES-256-GCM)');
+    ok(raw.indexOf('ahmed@example.com') === -1 && raw.indexOf('scrypt') === -1, 'مفيش بريد أو كلمات مرور في الملف الخام');
+  } catch (e) {
+    ok(false, 'التخزين مشفّر (AES-256-GCM)', e.message);
+  }
+
+  // بيانات باللغتين
+  const enJobs = await (await fetch(BASE + '/api/jobs?limit=30&lang=en')).json();
+  const seededEn = enJobs.jobs.filter(function (j) { return j.titleEn; })[0];
+  ok(!!seededEn, 'الوظائف المزروعة ليها عنوان إنجليزي');
+  const arJob = await (await fetch(BASE + '/api/jobs/' + (seededEn ? seededEn.id : 'job-100'))).json();
+  const enJob = await (await fetch(BASE + '/api/jobs/' + (seededEn ? seededEn.id : 'job-100') + '?lang=en')).json();
+  ok(!!(seededEn && enJob.job && enJob.job.title === seededEn.titleEn && arJob.job.title !== enJob.job.title),
+    'lang=en بيرجع العنوان والوصف الإنجليزي', (enJob.job || {}).title);
+  const enCompanies = await (await fetch(BASE + '/api/companies?limit=1&lang=en')).json();
+  ok(!!(enCompanies.companies[0] && /^[A-Za-z]/.test(enCompanies.companies[0].name)), 'lang=en بيرجع اسم الشركة الإنجليزي', enCompanies.companies[0] && enCompanies.companies[0].name);
+
+  // مولّد البيانات الكبير + محرك التخزين
+  const admin2 = cookieJar();
+  await call(admin2, 'POST', '/auth/demo', { role: 'admin' });
+  const beforeGen = await call(admin2, 'GET', '/admin/stats');
+  r2 = await call(admin2, 'POST', '/admin/generate', { seekers: 5, jobs: 3, applications: 10, seed: 7 });
+  ok(r2.status === 201 && r2.data.added.seekers === 5 && r2.data.added.jobs === 3 && r2.data.added.applications === 10, 'مولّد البيانات بيضيف الكميات المطلوبة', JSON.stringify(r2.data && r2.data.added));
+  const afterGen = await call(admin2, 'GET', '/admin/stats');
+  ok(afterGen.data.users > beforeGen.data.users, 'المولّد بيزود إجمالي المستخدمين');
+  r2 = await call(admin2, 'GET', '/admin/storage');
+  ok(r2.status === 200 && (r2.data.engine === 'json' || r2.data.engine === 'sqlite') && r2.data.sqliteAvailable === true, 'حالة محرك التخزين (SQLite متاح)', JSON.stringify(r2.data));
+  const genJobs = await (await fetch(BASE + '/api/jobs?limit=50&lang=en')).json();
+  ok(genJobs.jobs.some(function (j) { return j.id.indexOf('job-gen-') === 0; }), 'الوظائف المولّدة ظاهرة في البحث');
 
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {

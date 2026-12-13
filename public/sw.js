@@ -54,3 +54,21 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
+
+// ---------- إشعارات الموبايل (بند ٢٠٠) ----------
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (c.url.indexOf(self.location.origin) === 0 && 'focus' in c) {
+          c.navigate(target);
+          return c.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    })
+  );
+});

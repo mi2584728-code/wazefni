@@ -378,6 +378,41 @@ async function main() {
   ok(sseOk, 'إشعارات فورية SSE في المتصفح');
   await ssePage.close();
 
+  // ---------- الواجهة الإنجليزية (بند ٤٠١) ----------
+  await go('/');
+  await page.click('#langBtn');
+  await sleep(900);
+  const en = await page.evaluate(function () {
+    return {
+      dir: document.documentElement.dir,
+      lang: document.documentElement.lang,
+      text: document.body.innerText,
+      arabicNodes: (function () {
+        let n = 0;
+        const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = w.nextNode())) {
+          const t = (node.nodeValue || '').trim();
+          if (t && /[\u0600-\u06FF]/.test(t) && !/^(ع|العربية)$/.test(t)) n++;
+        }
+        return n;
+      })()
+    };
+  });
+  ok(en.dir === 'ltr' && en.lang === 'en', 'التبديل للإنجليزي بيقلب الاتجاه', en.dir + '/' + en.lang);
+  ok(en.text.indexOf('Jobs') !== -1 && en.text.indexOf('Sign in') !== -1, 'القوائم الأساسية بالإنجليزي');
+  ok(en.text.indexOf('Find a job') !== -1 || en.text.indexOf('Search jobs') !== -1 || en.text.indexOf('Browse') !== -1, 'عنوان الصفحة الرئيسية بالإنجليزي');
+  ok(en.arabicNodes <= 12, 'الصفحة الرئيسية شبه خالية من العربي في وضع الإنجليزي', String(en.arabicNodes));
+  await shot('en-home');
+  await go('/jobs');
+  const enJobs = await page.evaluate(function () { return document.body.innerText; });
+  ok(enJobs.indexOf('Cairo') !== -1 || enJobs.indexOf('Remote') !== -1, 'المدن بالإنجليزي في وضع الإنجليزي');
+  await shot('en-jobs');
+  await page.click('#langBtn');
+  await sleep(800);
+  const backAr = await page.evaluate(function () { return document.documentElement.dir; });
+  ok(backAr === 'rtl', 'الرجوع للعربي بيرجّع الاتجاه', backAr);
+
   await browser.close();
 
   console.log('\nأخطاء الكونسول: ' + consoleErrors.length);

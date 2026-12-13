@@ -948,6 +948,13 @@ export async function loginPage() {
           '<div id="loginError"></div>' +
           '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
         '</form>' +
+        '<form id="twoFaForm" class="hidden mt-2">' +
+          '<p class="small muted">حسابك مفعّل عليه التحقق بخطوتين. اكتب الكود اللي في تطبيق المصادقة (أو كود استرجاع).</p>' +
+          '<div class="field"><label for="twoFaCode">الكود</label>' +
+            '<input class="input" id="twoFaCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" required /></div>' +
+          '<div id="twoFaError"></div>' +
+          '<button class="btn btn-primary btn-block" type="submit">تأكيد الدخول</button>' +
+        '</form>' +
         '<div class="divider"></div>' +
         '<p class="small muted mb-1">أو جرّب بحساب جاهز:</p>' +
         '<div class="row">' +
@@ -959,11 +966,34 @@ export async function loginPage() {
       '</div>' +
     '</div>';
 
+  let twoFaTicket = '';
+
+  document.getElementById('twoFaForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const code = document.getElementById('twoFaCode').value;
+    try {
+      const res = await api('/auth/2fa', { method: 'POST', body: { ticket: twoFaTicket, code: code } });
+      state.user = res.user;
+      window.__wz.refreshHeader();
+      toast('أهلاً ' + res.user.name, 'success');
+      navigate(next || (res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications'));
+    } catch (err) {
+      document.getElementById('twoFaError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
+    }
+  });
+
   document.getElementById('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const data = formData(e.target);
     try {
       const res = await api('/auth/login', { method: 'POST', body: data });
+      if (res.twoFactorRequired) {
+        twoFaTicket = res.ticket;
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('twoFaForm').classList.remove('hidden');
+        document.getElementById('twoFaCode').focus();
+        return;
+      }
       state.user = res.user;
       window.__wz.refreshHeader();
       toast('أهلاً ' + res.user.name, 'success');
