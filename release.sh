@@ -48,11 +48,13 @@ check_phase() { # $1=اللافتة
 }
 
 echo "== وظفني: بوابة الريليز =="
-echo "— بشغّل ١/٣ فحص 390، ٢/٣ إمكانية الوصول، ٣/٣ الرحلة (بالتوازي) —"
+echo "— ٠/٤ زائر جديد، وبعده ١/٣ فحص 390، ٢/٣ إمكانية الوصول، ٣/٣ الرحلة (بالتوازي) —"
 
+phase fresh 3123 scripts/fresh-visit.js "٠/٤ زائر جديد" & P0=$!
 phase audit 3124 scripts/audit390.js "١/٣ فحص 390" & P1=$!
 phase a11y 3125 scripts/a11y.js "٢/٣ إمكانية الوصول" & P2=$!
 phase journey 3126 scripts/journey.js "٣/٣ الرحلة" & P3=$!
+wait "$P0" || true; check_phase "٠/٤ زائر جديد"
 wait "$P1" || true; check_phase "١/٣ فحص 390"
 wait "$P2" || true; check_phase "٢/٣ إمكانية الوصول"
 wait "$P3" || true; check_phase "٣/٣ الرحلة"

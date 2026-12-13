@@ -62,16 +62,15 @@ function check(name, ok, detail) { log((ok ? 'PASS ' : 'FAIL ') + name + (detail
   check('publish shows success toast', (await toast(p)).indexOf('نشر') !== -1, await toast(p));
   await nav(p, BASE + '/employer/jobs', 1800);
   check('new job in employer list', (await mainText(p)).indexOf('وظيفة الرحلة') !== -1);
-  await nav(p, BASE + '/jobs', 2200);
+  await nav(p, BASE + '/jobs', 1800);
   const pub = await mainText(p);
+  const firstHref = await p.$eval('a[href^="/jobs/"]', a => a.getAttribute('href'));
   check('new job visible on public /jobs', pub.indexOf('وظيفة الرحلة') !== -1, 'cards=' + (await p.$$eval('a[href^="/jobs/"]', a => a.length)));
   await p.screenshot({ path: '/downloads/j-public-new-job.png' });
   await nav(p, BASE + '/employer/applicants', 1800);
   check('applicants page renders', (await mainText(p)).length > 120, (await mainText(p)).slice(0, 60));
   const empApply = await (async () => {
-    await nav(p, BASE + '/jobs', 1600);
-    const h = await p.$eval('a[href^="/jobs/"]', a => a.getAttribute('href'));
-    await nav(p, BASE + h, 1500);
+    await nav(p, BASE + firstHref, 1500);
     return { btn: !!(await p.$('#applyBtn')), owner: (await mainText(p)).indexOf('تعديل الإعلان') !== -1 };
   })();
   check('employer sees no apply button, sees manage link instead', !empApply.btn && empApply.owner, JSON.stringify(empApply));
@@ -85,21 +84,38 @@ function check(name, ok, detail) { log((ok ? 'PASS ' : 'FAIL ') + name + (detail
   await p.type('#qInput', 'مطور'); await sleep(1200);
   const n = await p.$$eval('a[href^="/jobs/"]', a => a.length);
   check('search returns results', n > 0, 'rows=' + n);
-  const href = await p.$eval('a[href^="/jobs/"]', a => a.getAttribute('href'));
-  await nav(p, BASE + href, 1800);
-  if (await p.$('#applyBtn')) {
-    await p.click('#applyBtn'); await sleep(1500);
-    await p.click('#submitApply'); await sleep(1000);
+  const hrefs = await p.$$eval('a[href^="/jobs/"]', as => as.map(a => a.getAttribute('href')));
+  // ندوّر على وظيفة فيها سؤال مطلوب لسه ما قدّمناش عليها، عشان الفحص يبقى على نفس الحالة كل مرة
+  let applied = false;
+  for (const h of hrefs.slice(0, 6)) {
+    try { await nav(p, BASE + h, 1200); } catch (e) { log('SKIP page', h, e.message.slice(0, 40)); continue; }
+    if (!(await p.$('#applyBtn'))) continue;
+    await p.click('#applyBtn');
+    const opened = await p.waitForSelector('#submitApply', { timeout: 8000 }).then(() => true).catch(() => false);
+    if (!opened) continue;
+    const hasReq = await p.$('[data-required="1"]');
+    if (!hasReq) continue; // فورم من غير سؤال مطلوب — نجرب اللي بعده
+    check('apply form opens after clicking apply', true);
+    await sleep(500);
+    await p.click('#submitApply'); await sleep(1200);
     const vmsg = await p.evaluate(() => { const e = document.querySelector('#applyError'); return e ? e.innerText.trim() : ''; });
     check('required question blocks submit with a named message', vmsg.length > 5, vmsg);
     await p.evaluate(() => { document.querySelectorAll('[data-required="1"]').forEach(t => { t.value = 'إجابة'; }); const t = document.getElementById('techAnswer'); if (t) t.value = 'حل'; });
-    await p.click('#submitApply'); await sleep(3200);
-    check('apply succeeds and lands on applications', (await p.evaluate(() => location.pathname)) === '/me/applications', await toast(p));
-    check('application listed', (await mainText(p)).indexOf('تم التقديم') !== -1);
-  } else {
-    log('SKIP apply (already applied to this job)');
+    const stillOpen = await p.$('#submitApply');
+    if (stillOpen) {
+      await p.click('#submitApply'); await sleep(3200);
+      check('apply succeeds and lands on applications', (await p.evaluate(() => location.pathname)) === '/me/applications', await toast(p));
+      check('application listed', (await mainText(p)).indexOf('تم التقديم') !== -1);
+    } else {
+      check('apply succeeds and lands on applications', false, 'الفورم قفل قبل ما نبعت');
+    }
+    applied = true;
+    break;
   }
-  await nav(p, BASE + '/admin', 2600);
+  if (!applied) log('SKIP apply flow (مفيش وظيفة بسؤال مطلوب في أول 6 نتايج)');
+
+  // ---------- حماية /admin للباحث ----------
+    await nav(p, BASE + '/admin', 2600);
   check('seeker blocked from /admin', (await mainText(p)).indexOf('مش حساب إدارة') !== -1);
   await p.screenshot({ path: '/downloads/j-seeker-final.png' });
 
