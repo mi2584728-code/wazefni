@@ -9,6 +9,7 @@
 #   ٣) journey.js      → الرحلة الكاملة بكليك (باحث + صاحب عمل + الحدود)
 #   ٤) الترجمة         → زرار EN مش راجع (بيتكتب من البوابة نفسها)
 #   ٥) plural-check.js → كل مفتاح جمع بيتقاس على ٠ ١ ٢ ٣ ٩ ١١ ١٠٠ (مش رقم واحد)
+#   ٦) digit-audit.js  → صفر أرقام عربي-هندية وصفر عنصر مختلط في كل صفحة (القرار: لاتيني دايمًا)
 #
 # الاستخدام:
 #   bash release.sh fast       → ٠+١+٢+٤ بالتوازي (~٧٥ ثانية)
@@ -29,7 +30,7 @@ VERDICT=/tmp/rel-verdict.txt
 RUNID_FILE=/tmp/rel-run-id
 PART="${1:-}"
 
-LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة" "٥ صيغ العدد")
+LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة" "٥ صيغ العدد" "٦ الأرقام")
 
 if [ "$PART" = "journey" ]; then
   RUNID=$(cat "$RUNID_FILE" 2>/dev/null || true)
@@ -102,10 +103,12 @@ case "$PART" in
     phase audit 3124 scripts/audit390.js "١/٣ فحص 390" & P1=$!
     phase a11y 3125 scripts/a11y.js "٢/٣ إمكانية الوصول" & P2=$!
     phase plural 3127 scripts/plural-check.js "٥ صيغ العدد" & P3=$!
+    phase digits 3128 scripts/digit-audit.js "٦ الأرقام" & P4=$!
     wait "$P0" || true
     wait "$P1" || true
     wait "$P2" || true
     wait "$P3" || true
+    wait "$P4" || true
     gate_translation
     ;;
   journey)
