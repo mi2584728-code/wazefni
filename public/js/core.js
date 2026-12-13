@@ -113,6 +113,19 @@ export function fmtDate(iso) {
   return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
 }
 
+// أرقام لاتينية في كل حاجة: التاريخ والوقت والعدّادات بنفس شكل الأسعار
+export function fmtDayShort(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
+}
+
+export function fmtTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
 export function fmtDateTime(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -161,6 +174,8 @@ export const LABELS = {
     applied: 'تم التقديم', screening: 'مراجعة أولية', shortlisted: 'قائمة مختصرة',
     interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التعيين', rejected: 'مرفوض', withdrawn: 'مسحوب'
   },
+  // طريقة المقابلة (online/onsite) — عشان مايطلعش كود إنجليزي جوه جملة عربية
+  ivMode: { online: 'أونلاين', onsite: 'من المكتب' },
   // مصدر التقديم — القيم الداخلية (job-page, bulk, embed...) لازم تظهر بالعربي دايماً
   source: {
     'job-page': 'من صفحة الوظيفة', bulk: 'تقديم جماعي', shared: 'بحث مشترك',

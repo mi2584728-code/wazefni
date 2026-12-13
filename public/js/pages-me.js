@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
-  fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
+  fmtRelative, fmtSalary, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, askPushPermission
 } from './core.js';
 
@@ -1757,28 +1757,31 @@ export async function interviewsPage() {
     return '<div class="card">' +
       '<div class="row-between">' +
         '<div class="row"><div class="chip chip-brand" style="min-width:64px;text-align:center">' +
-          when.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + '</div>' +
+          fmtDayShort(i.when) + '</div>' +
           '<div><strong>' + esc(i.job ? i.job.title : '') + '</strong>' +
           '<div class="muted small">' + esc(i.with ? i.with.name : '') + ' · ' +
-            when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (i.durationMin || 30) + ' دقيقة</div></div></div>' +
+            fmtTime(i.when) + ' · ' + (i.durationMin || 30) + ' دقيقة · ' + esc(LABELS.ivMode[i.mode] || LABELS.ivMode.onsite) + '</div></div></div>' +
         '<div class="row">' + (i.status === 'scheduled' ? '<span class="chip chip-brand">مجدولة</span>' :
           i.status === 'confirmed' ? '<span class="chip chip-ok">مؤكدة</span>' :
           i.status === 'declined' ? '<span class="chip chip-danger">اعتذر</span>' :
           i.status === 'cancelled' ? '<span class="chip chip-danger">ملغية</span>' : '<span class="chip">خلصت</span>') + '</div>' +
       '</div>' +
-      '<div class="row mt-2">' +
+      '<div class="row mt-2" style="flex-wrap:wrap;gap:6px">' +
         (i.mode === 'online' && i.link ? '<a class="btn btn-primary btn-sm" href="' + esc(i.link) + '" target="_blank" rel="noopener">رابط المقابلة</a>' : '') +
         (i.mode === 'onsite' && i.location ? '<span class="chip">' + esc(i.location) + '</span>' : '') +
-        '<button class="btn btn-outline btn-sm" data-detail="' + esc(i.id) + '">تفاصيل وتقييم</button>' +
-        '<a class="btn btn-outline btn-sm" href="/api/interviews/' + esc(i.id) + '/ics">أضف للتقويم</a>' +
         (i.status === 'scheduled' ? '<button class="btn btn-primary btn-sm" data-confirm="' + esc(i.id) + '">تأكيد الحضور</button>' : '') +
+        '<button class="btn btn-outline btn-sm" data-detail="' + esc(i.id) + '">تفاصيل وتقييم</button>' +
         (i.status === 'confirmed' ? '<span class="chip chip-ok">أكدت الحضور</span>' : '') +
         (i.status === 'declined' ? '<span class="chip chip-danger">اعتذرت</span>' : '') +
-        (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">إعادة جدولة</button>' +
-          '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
-        '<button class="btn btn-ghost btn-sm" data-copyiv="' + esc(i.id) + '">انسخ التفاصيل</button>' +
+        '<button class="btn btn-ghost btn-sm" data-moreiv="' + esc(i.id) + '">المزيد ▾</button>' +
+      '</div>' +
+      '<div class="row mt-1 hidden" data-moreiv-panel="' + esc(i.id) + '" style="flex-wrap:wrap;gap:6px">' +
+        '<a class="btn btn-outline btn-sm" href="/api/interviews/' + esc(i.id) + '/ics">أضف للتقويم</a>' +
+        '<button class="btn btn-outline btn-sm" data-copyiv="' + esc(i.id) + '">انسخ التفاصيل</button>' +
         ((i.status === 'scheduled' || i.status === 'confirmed') && !i.changeRequested
           ? '<button class="btn btn-outline btn-sm" data-change="' + esc(i.id) + '">طلب تغيير الميعاد</button>' : '') +
+        (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">إعادة جدولة</button>' +
+          '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
       '</div>' +
       (left && (i.status === 'scheduled' || i.status === 'confirmed') ? '<div class="small muted mt-1">' + esc(left) + ' على المقابلة</div>' : '') +
       (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">طلبت تغيير الميعاد — مستني رد صاحب العمل</div>' : '') +
@@ -1788,8 +1791,7 @@ export async function interviewsPage() {
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">مقابلاتي</h1>' +
       '<p class="muted mb-0">' + upcoming.length + ' مقابلة جاية — كل مواعيدك في مكان واحد.</p></div>' +
-      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/me/interviews/ical">تصدير iCal</a>' +
-      '<button class="btn btn-ghost btn-sm" id="remindBtn">شغّل التذكيرات</button></div></div>' +
+      '</div>' +
     (function () {
       const soon = upcoming.filter(function (i) { return new Date(i.when).getTime() - now < 24 * 3600000; })[0];
       if (!soon) return '';
@@ -1798,12 +1800,15 @@ export async function interviewsPage() {
       return '<div class="card mb-2" style="background:var(--brand-100)"><strong>' +
         (sameDay ? 'عندك مقابلة النهاردة' : 'عندك مقابلة بكرة') + '</strong>' +
         '<div class="small">' + esc(soon.job ? soon.job.title : '') + ' · ' +
-        when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(soon.with ? soon.with.name : '') + '</div></div>';
+        fmtTime(soon.when) + ' · ' + esc(soon.with ? soon.with.name : '') + '</div></div>';
     })() +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="ivFilters">' +
       '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">الجاية (' + upcoming.length + ')</button>' +
       '<button type="button" class="chip chip-click" data-ivfilter="past">السابقة (' + past.filter(function (i) { return i.status !== 'cancelled'; }).length + ')</button>' +
       '<button type="button" class="chip chip-click" data-ivfilter="cancelled">ملغية واعتذارات (' + past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length + ')</button>' +
+      '<span style="flex:1"></span>' +
+      '<a class="btn btn-ghost btn-sm" href="/api/me/interviews/ical">تصدير iCal</a>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="remindBtn">شغّل التذكيرات</button>' +
     '</div>' +
     '<div id="ivUpcoming">' + (upcoming.length ? '<div class="stack">' + upcoming.map(card).join('') + '</div>'
       : '<div class="empty"><div class="icon">📅</div><h3>مفيش مقابلات مجدولة</h3><p>لما صاحب العمل يحدد مقابلة هتظهر هنا مع التذكير.</p></div>') + '</div>' +
@@ -1816,6 +1821,17 @@ export async function interviewsPage() {
       const res = await api('/me/run-interview-reminders', { method: 'POST' });
       toast(res.created ? 'اتعمل ' + res.created + ' تذكير' : 'مفيش تذكيرات جديدة دلوقتي', 'success');
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  // «المزيد» بيفتح الأزرار الثانوية تحت الكارت بدل ما يزنقوا الصف
+  main().querySelectorAll('[data-moreiv]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = b.getAttribute('data-moreiv');
+      const panel = main().querySelector('[data-moreiv-panel="' + id + '"]');
+      if (!panel) return;
+      const open = panel.classList.toggle('hidden');
+      b.textContent = open ? 'المزيد ▾' : 'أقل ▴';
+    });
   });
 
   // فلتر المقابلات
@@ -1846,9 +1862,9 @@ export async function interviewsPage() {
       if (!iv) return;
       const when = new Date(iv.when);
       const text = 'مقابلة: ' + (iv.job ? iv.job.title : '') + '\n' +
-        'الميعاد: ' + when.toLocaleString('ar-EG') + '\n' +
+        'الميعاد: ' + fmtDateTime(iv.when) + '\n' +
         'المدة: ' + (iv.durationMin || 30) + ' دقيقة\n' +
-        'النوع: ' + (iv.mode === 'online' ? 'أونلاين' : 'من المكتب') + '\n' +
+        'النوع: ' + (LABELS.ivMode[iv.mode] || LABELS.ivMode.onsite) + '\n' +
         (iv.mode === 'online' ? 'اللينك: ' + (iv.link || '') : 'المكان: ' + (iv.location || '')) + '\n' +
         'مع: ' + (iv.with ? iv.with.name : '');
       try { await navigator.clipboard.writeText(text); toast('اتنسخت تفاصيل المقابلة', 'success'); }

@@ -1105,7 +1105,7 @@ export async function interviewsPage() {
     return '<div class="card" style="padding:14px" data-ivjob="' + esc((i.job && i.job.id) || '') + '" data-ivname="' + esc((i.with && i.with.name) || '') + '">' +
       '<div class="row-between mb-1"><strong>' + esc((i.with && i.with.name) || 'متقدم') + '</strong>' + statusChip + '</div>' +
       '<div class="small muted mb-1">' + esc((i.job && i.job.title) || '') + '</div>' +
-      '<div class="small">' + icon('clock', 14) + ' ' + esc(fmtDateTime(i.when)) + ' · ' + esc(LABELS.mode[i.mode] || i.mode || 'من المكتب') + '</div>' +
+      '<div class="small">' + icon('clock', 14) + ' ' + esc(fmtDateTime(i.when)) + ' · ' + esc(LABELS.ivMode[i.mode] || LABELS.ivMode.onsite) + '</div>' +
       (i.location ? '<div class="small muted">' + esc(i.location) + '</div>' : '') +
       (i.notes ? '<p class="small mt-1 mb-0">' + esc(i.notes) + '</p>' : '') +
       '<div class="row mt-2" style="flex-wrap:wrap;gap:8px">' +
