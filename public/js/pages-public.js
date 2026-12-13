@@ -446,9 +446,11 @@ export async function jobsPage() {
       .catch(function () {});
   });
   document.getElementById('clearFilters').addEventListener('click', function () {
-    FILTER_KEYS.forEach(function (k) { filters[k] = ''; });
-    filters.sort = 'newest';
-    filters.page = '1';
+    const empty = {};
+    FILTER_KEYS.forEach(function (k) { empty[k] = ''; });
+    empty.sort = 'newest';
+    empty.page = '1';
+    writeFilters(empty);
     jobsPage();
   });
   document.getElementById('saveSearchBtn').addEventListener('click', function () {
