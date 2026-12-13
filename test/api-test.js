@@ -1024,7 +1024,7 @@ async function main() {
 
   // مولّد البيانات الكبير + محرك التخزين
   const admin2 = cookieJar();
-  await call(admin2, 'POST', '/auth/demo', { role: 'admin' });
+  await call(admin2, 'POST', '/auth/login', { email: 'admin@wazefni.app', password: 'demo1234' });
   const beforeGen = await call(admin2, 'GET', '/admin/stats');
   r2 = await call(admin2, 'POST', '/admin/generate', { seekers: 5, jobs: 3, applications: 10, seed: 7 });
   ok(r2.status === 201 && r2.data.added.seekers === 5 && r2.data.added.jobs === 3 && r2.data.added.applications === 10, 'مولّد البيانات بيضيف الكميات المطلوبة', JSON.stringify(r2.data && r2.data.added));
