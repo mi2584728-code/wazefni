@@ -91,7 +91,19 @@ async function main() {
   const adminUsers = await get('/admin/users', e);
   ok(adminUsers.status === 200, 'الإدارة بتقرأ قائمة المستخدمين بعد الدخول', adminUsers.status);
 
-  // ٦) مفتاح التشفير مش منشور في الريبو
+  // ٦) تقنيع بيانات المستخدمين في لوحة الإدارة
+  const usersRes = await get('/admin/users', e);
+  const usersBody = await usersRes.json();
+  const first = (usersBody.users || [])[0] || {};
+  ok(usersRes.status === 200 && !!first.name, 'قائمة المستخدمين شغالة للإدارة', usersRes.status);
+  ok(/\*\*\*/.test(first.email || ''), 'الإيميل مقنّع في قائمة المستخدمين', first.email);
+  const withPhone = (usersBody.users || []).filter(function (u) { return u.phone; })[0];
+  ok(!withPhone || /\*\*\*\*/.test(withPhone.phone), 'التليفون مقنّع في قائمة المستخدمين', withPhone && withPhone.phone);
+  const csvRes = await get('/admin/export/users', e);
+  const csv = await csvRes.text();
+  ok(csvRes.status === 200 && csv.indexOf('***') !== -1, 'ملف التصدير بيطلع بالبيانات المقنّعة');
+
+  // ٧) مفتاح التشفير مش منشور في الريبو
   const gh = await fetch('https://api.github.com/repos/mi2584728-code/wazefni/contents/data');
   ok(gh.status === 404, 'مجلد data (ومفتاح التشفير) مش موجود في الريبو', gh.status);
 
