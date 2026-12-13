@@ -104,17 +104,18 @@ async function main() {
   }
   const only = null;
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 900 });
-  await page.evaluateOnNewDocument(function () { window.__WZ_NO_SSE = true; window.__WZ_NO_SW = true; });
-
   let netCount = 0;
-  page.on('request', function (r) {
-    if (r.url().indexOf('/api/') !== -1 && r.method() !== 'GET') netCount++;
-    if (r.url().indexOf('/api/') !== -1) netCount++;
-  });
   const consoleErrors = [];
-  page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160)); });
+  let page;
+  async function freshPage() {
+    try { if (page) await page.close(); } catch (e) {}
+    page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.evaluateOnNewDocument(function () { window.__WZ_NO_SSE = true; window.__WZ_NO_SW = true; });
+    page.on('request', function (r) { if (r.url().indexOf('/api/') !== -1) netCount++; });
+    page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160)); });
+  }
+  await freshPage();
 
   async function ready() {
     await page.waitForFunction(function () {
@@ -124,13 +125,17 @@ async function main() {
   }
 
   async function goto(url) {
-    try {
-      await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
-    } catch (e) {
-      await sleep(400);
-      await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
+        await ready();
+        return true;
+      } catch (e) {
+        await sleep(500);
+        if (attempt === 1) { try { await freshPage(); } catch (err) {} }
+      }
     }
-    await ready();
+    return false;
   }
 
   async function loginAs(role) {
@@ -157,8 +162,8 @@ async function main() {
       await loginAs(role);
       currentRole = role || 'none';
     }
-    await goto(spec.url);
-    const items = await page.evaluate(COLLECT);
+    await goto(spec.url).catch(function () { return false; });
+    const items = await page.evaluate(COLLECT).catch(function () { return []; });
     const dir = path.join(OUT_DIR, slug(spec.url.replace(/\//g, '_') || 'home'));
     fs.mkdirSync(dir, { recursive: true });
 
@@ -204,7 +209,7 @@ async function main() {
             return (e.type || e.tagName) + ':' + (e.type === 'checkbox' || e.type === 'radio' ? e.checked : String(e.value).slice(0, 12));
           }).join('|')
         };
-      }, item.i);
+      }, item.i).catch(function () { return null; });
       if (!before) { skipped++; if (process.env.DEBUG_SKIP) console.log('\n  تخطّي: ' + item.tag + ' "' + item.text + '" occ=' + item.occ); continue; }
 
       netCount = 0;
@@ -223,7 +228,7 @@ async function main() {
         }
         el.click();
         return true;
-      }, item.i);
+      }, item.i).catch(function () { return false; });
       if (!clicked) { skipped++; if (process.env.DEBUG_SKIP) console.log('\n  مش قادر يدوس: ' + item.tag + ' "' + item.text + '"'); continue; }
       await sleep(650);
 
@@ -243,7 +248,7 @@ async function main() {
             return (e.type || e.tagName) + ':' + (e.type === 'checkbox' || e.type === 'radio' ? e.checked : String(e.value).slice(0, 12));
           }).join('|')
         };
-      });
+      }).catch(function () { return { url: null, html: -1, root: null, panels: null, ls: null, inputs: null, modal: 0, toast: 0 }; });
 
       let result = 'noop';
       if (after.url !== before.url) result = 'navigated';
