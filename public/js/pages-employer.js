@@ -6,7 +6,7 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
-  loading, formData
+  loading, formData, arPhrase, arNoun
 } from './core.js';
 
 const main = function () { return document.getElementById('main'); };
@@ -51,7 +51,7 @@ export async function dashboardPage() {
 
     '<div class="kpis">' +
       '<div class="stat"><div class="label">وظائف منشورة</div><div class="value">' + t.published + '</div>' +
-        '<div class="delta">' + t.jobs + ' إعلان إجمالي</div></div>' +
+        '<div class="delta">' + arPhrase(t.jobs, 'إعلان في الإجمالي', 'إعلانين في الإجمالي', 'إعلانات في الإجمالي') + '</div></div>' +
       '<div class="stat"><div class="label">إجمالي المتقدمين</div><div class="value">' + t.applicants + '</div>' +
         '<div class="delta">+' + t.newThisWeek + ' هذا الأسبوع</div></div>' +
       '<div class="stat"><div class="label">مقابلات</div><div class="value">' + t.interviews + '</div></div>' +
@@ -123,13 +123,13 @@ export async function dashboardPage() {
         '<div class="small ' + (insights.applicants.delta >= 0 ? 'ok' : 'muted') + '">' + esc(deltaText) + '</div>' + goalHtml + '</div>' +
       '<div class="card"><h3 class="mb-1">متوسط وقت الرد</h3>' +
         '<div class="value" style="font-size:1.6rem">' +
-          (insights.avgResponseHours === null ? '—' : insights.avgResponseHours + ' ساعة') + '</div>' +
-        '<div class="small muted">محسوب على ' + insights.responseSampleSize + ' طلب اترد عليهم</div></div>' +
+          (insights.avgResponseHours === null ? '—' : arPhrase(insights.avgResponseHours, 'ساعة', 'ساعتين', 'ساعات')) + '</div>' +
+        '<div class="small muted">محسوب على ' + arPhrase(insights.responseSampleSize, 'طلب اترد عليه', 'طلبين اترد عليهم', 'طلبات اترد عليها') + '</div></div>' +
       '<div class="card"><h3 class="mb-1">إعلانات محتاجة متابعة</h3>' +
         (insights.staleJobs.length
           ? '<ul class="small" style="margin:0;padding-inline-start:16px">' + insights.staleJobs.slice(0, 4).map(function (j) {
               return '<li><a href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(j.title) + '</a>' +
-                ' — ' + j.waiting + ' متقدم مستني، أقدمهم ' + j.oldestDays + ' يوم</li>';
+                ' — ' + arPhrase(j.waiting, 'متقدم مستني', 'متقدمين مستنيين', 'متقدمين مستنيين') + '، أقدمهم ' + arPhrase(j.oldestDays, 'يوم', 'يومين', 'أيام') + '</li>';
             }).join('') + '</ul>'
           : '<div class="small muted">كل الإعلانات متتابعة كويس.</div>') + '</div>' +
     '</div>' +
@@ -228,7 +228,7 @@ export async function jobsPage() {
         '</div>' +
         '<div class="row">' +
           (j.status === 'published' ? '<span class="chip chip-brand">منشورة</span>' : j.status === 'draft' ? '<span class="chip">مسودة</span>' : '<span class="chip chip-danger">مقفولة</span>') +
-          '<span class="chip">' + j.applicants + ' متقدم</span>' +
+          '<span class="chip">' + arPhrase(j.applicants, 'متقدم', 'متقدمين', 'متقدمين') + '</span>' +
           '<span class="chip">' + j.views + ' مشاهدة</span>' +
         '</div></div>' +
         '<div class="divider"></div>' +
@@ -523,7 +523,7 @@ export async function applicantsPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">المتقدمون</h1>' +
-      '<p class="muted mb-0" id="appCount">' + appsData.total + ' متقدم — مرتبين بدرجة التوافق.</p></div>' +
+      '<p class="muted mb-0" id="appCount">' + arPhrase(appsData.total, 'متقدم', 'متقدمين', 'متقدمين') + ' — مرتبين بدرجة التوافق.</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="viewToggle">لوحة بالسحب</button>' +
       '<a class="btn btn-outline btn-sm" id="exportApplicants" href="/api/employer/applicants/export' + (jobId ? '?jobId=' + encodeURIComponent(jobId) : '') + '">' + icon('download', 16) + ' تصدير الفرز (CSV)</a></div></div>' +
     '<div class="card mb-2"><div class="row">' +
@@ -577,7 +577,7 @@ export async function applicantsPage(ctx) {
 
   function render() {
     const list = applyFilters();
-    document.getElementById('appCount').textContent = list.length + ' متقدم';
+    document.getElementById('appCount').textContent = arPhrase(list.length, 'متقدم', 'متقدمين', 'متقدمين');
     const box = document.getElementById('appTable');
     if (!list.length) {
       box.innerHTML = '<div class="empty"><h3>مفيش متقدمين بالفلاتر دي</h3></div>';
@@ -669,7 +669,7 @@ export async function applicantsPage(ctx) {
       method: 'POST',
       body: { ids: Array.from(selected), status: status, reason: reasonEl ? reasonEl.value : '' }
     });
-    toast('تم تحديث ' + res.updated + ' طلب' + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
+    toast('تم تحديث ' + arPhrase(res.updated, 'طلب', 'طلبين', 'طلبات') + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
     selected = new Set();
     applicantsPage(ctx);
   });
@@ -746,7 +746,7 @@ function openApplicant(app, onChanged) {
     '<div class="row-between mb-2">' +
       '<div class="row">' + avatar(a, 'lg') + '<div><h2 class="mb-0">' + esc(a.name) + '</h2>' +
       '<div class="muted">' + esc(a.title || '') + ' · ' + esc(a.city || '') + '</div>' +
-      '<div class="row mt-1">' + badge(app.status) + '<span class="chip">' + (a.years || 0) + ' سنة خبرة</span>' +
+      '<div class="row mt-1">' + badge(app.status) + '<span class="chip">' + arPhrase(a.years || 0, 'سنة خبرة', 'سنتين خبرة', 'سنوات خبرة') + '</span>' +
       '<span class="chip">' + esc(LABELS.education[a.educationLevel] || '') + '</span></div></div></div>' +
       '<div class="text-center"><div class="score-num" style="font-size:1.8rem">' + m.total + '%</div>' +
       '<div class="muted small">توافق</div></div>' +
@@ -1046,9 +1046,9 @@ export async function teamPage() {
     '<div class="card mt-2"><h3 class="mb-1">زمن الوصول للتعيين</h3>' +
       (hire.averageDays === null
         ? '<p class="muted small">لسه مفيش تعيينات محسوبة — أول ما تعيّن حد هيتحسب المتوسط.</p>'
-        : '<div class="row-between"><span class="muted small">متوسط الأيام من التقديم للتعيين</span><strong>' + hire.averageDays + ' يوم</strong></div>' +
+        : '<div class="row-between"><span class="muted small">متوسط الأيام من التقديم للتعيين</span><strong>' + arPhrase(hire.averageDays, 'يوم', 'يومين', 'أيام') + '</strong></div>' +
           '<div class="grid grid-3 mt-2" style="gap:10px">' + hire.byStage.filter(function (s) { return s.avgDays !== null; }).map(function (s) {
-            return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' + s.avgDays + ' يوم</div></div>';
+            return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' + arPhrase(s.avgDays, 'يوم', 'يومين', 'أيام') + '</div></div>';
           }).join('') + '</div>') +
     '</div>';
 
@@ -1159,7 +1159,7 @@ export async function interviewsPage() {
       c.classList.toggle('hidden', !(okName && okJob));
       if (okName && okJob) shown++;
     });
-    document.getElementById('ivCount').textContent = shown + ' مقابلة ظاهرة';
+    document.getElementById('ivCount').textContent = arPhrase(shown, 'مقابلة ظاهرة', 'مقابلتين ظاهرين', 'مقابلات ظاهرة');
   }
   document.getElementById('ivSearch').addEventListener('input', filterIv);
   document.getElementById('ivJob').addEventListener('change', filterIv);
@@ -1320,7 +1320,7 @@ export async function offersPage() {
       const left = daysLeft(o.expiresAt);
       const isOpen = o.status === 'sent' || o.status === 'pending';
       const expiry = isOpen && left !== null
-        ? (left === 0 ? '<span class="chip chip-danger">انتهى</span>' : '<span class="small muted">باقي ' + left + ' يوم</span>')
+        ? (left === 0 ? '<span class="chip chip-danger">انتهى</span>' : '<span class="small muted">باقي ' + arPhrase(left, 'يوم', 'يومين', 'أيام') + '</span>')
         : (o.respondedAt ? '<span class="small muted">' + esc(fmtRelative(o.respondedAt)) + '</span>' : '<span class="small muted">—</span>');
       return '<tr><td data-label="المتقدم"><strong>' + esc(o.seekerName || 'متقدم') + '</strong></td>' +
         '<td class="small" data-label="الوظيفة">' + esc((o.job && o.job.title) || '') + '</td>' +
@@ -1560,7 +1560,7 @@ export async function applicantPage(ctx) {
       '</div>' +
       '<p class="small muted mt-1 mb-0">فترة تجربة ' + (myOffer.probationMonths || 3) + ' شهور' +
         (myOffer.benefits ? ' · ' + esc(myOffer.benefits) : '') +
-        (myOffer.status === 'sent' ? ' · باقي ' + daysLeft(myOffer.expiresAt) + ' يوم على انتهاء العرض' : '') + '</p>' +
+        (myOffer.status === 'sent' ? ' · باقي ' + arPhrase(daysLeft(myOffer.expiresAt), 'يوم', 'يومين', 'أيام') + ' على انتهاء العرض' : '') + '</p>' +
       (myOffer.status === 'sent' ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="cancelOfferBtn" style="color:var(--danger)">إلغاء العرض</button>' +
         '<span class="small muted">المتقدم لسه ما ردش.</span></div>' : '') +
     '</div>' : '') +
@@ -1779,7 +1779,7 @@ export async function comparePage(ctx) {
   main().innerHTML =
     '<div class="row-between mb-2"><div>' +
       '<a class="small muted" data-link href="/employer/applicants">&larr; كل المتقدمين</a>' +
-      '<h1 class="mb-0">مقارنة ' + cands.length + ' متقدمين</h1>' +
+      '<h1 class="mb-0">مقارنة ' + arPhrase(cands.length, 'متقدم', 'متقدمين', 'متقدمين') + '</h1>' +
       '<p class="muted mb-0">الأعلى في كل معيار معلَّم بالأخضر. الأفضل إجمالاً: <strong>' +
         esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong></p>' +
     '</div><div class="row">' +
@@ -1822,7 +1822,7 @@ export async function comparePage(ctx) {
 
       '<tr><td class="small muted">سنين الخبرة</td>' + cands.map(function (c) {
         const a = c.applicant || {};
-        return '<td>' + (a.years || 0) + ' سنة</td>';
+        return '<td>' + arPhrase(a.years || 0, 'سنة', 'سنتين', 'سنوات') + '</td>';
       }).join('') + '</tr>' +
 
       '<tr><td class="small muted">المدينة</td>' + cands.map(function (c) {

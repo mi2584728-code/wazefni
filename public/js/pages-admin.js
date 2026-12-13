@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, badge, fmtDate, fmtDateTime, fmtRelative,
-  LABELS, toast, openModal, confirmDialog, navigate, formData
+  LABELS, toast, openModal, confirmDialog, navigate, formData, arPhrase
 } from './core.js';
 
 const main = function () { return document.getElementById('main'); };
@@ -88,7 +88,7 @@ export async function adminPage() {
             body: { text: root.querySelector('#bcText').value, role: root.querySelector('#bcRole').value }
           });
           close();
-          toast('تم إرسال الإشعار لـ ' + res.sent + ' مستخدم', 'success');
+          toast('تم إرسال الإشعار لـ ' + arPhrase(res.sent, 'مستخدم', 'مستخدمين', 'مستخدمين'), 'success');
         });
       }
     });

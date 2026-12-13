@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
-  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData
+  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun
 } from './core.js';
 
 const main = function () { return document.getElementById('main'); };
@@ -31,7 +31,7 @@ function jobCard(j, opts) {
     '<div class="job-foot">' +
       '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
       '<span class="row" style="gap:8px">' +
-        '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + (j.applicants || 0) + ' متقدم</span>' +
+        '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + arPhrase(j.applicants || 0, 'متقدم', 'متقدمين', 'متقدمين') + '</span>' +
         (o.compare ? '<span class="chip chip-click" data-compare="' + esc(j.id) + '">قارن</span>' : '') +
       '</span>' +
     '</div>' +
@@ -57,7 +57,7 @@ function similarCard(j) {
     }).join('') + '</div>' : '') +
     '<div class="job-foot">' +
       '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
-      '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + (j.applicants || 0) + ' متقدم</span>' +
+      '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + arPhrase(j.applicants || 0, 'متقدم', 'متقدمين', 'متقدمين') + '</span>' +
     '</div>' +
   '</a>';
 }
@@ -86,9 +86,9 @@ export async function homePage() {
         '<button class="btn btn-primary btn-lg" type="submit">ابحث</button>' +
       '</form>' +
       '<div class="hero-stats">' +
-        '<div><strong>' + stats.jobs + '</strong><span>وظيفة متاحة</span></div>' +
-        '<div><strong>' + stats.companies + '</strong><span>شركة مسجلة</span></div>' +
-        '<div><strong>' + stats.applications + '</strong><span>طلب تم تقديمه</span></div>' +
+        '<div><strong>' + stats.jobs + '</strong><span>' + arNoun(stats.jobs, 'وظيفة متاحة', 'وظيفتان متاحتان', 'وظائف متاحة') + '</span></div>' +
+        '<div><strong>' + stats.companies + '</strong><span>' + arNoun(stats.companies, 'شركة مسجلة', 'شركتان مسجلتان', 'شركات مسجلة') + '</span></div>' +
+        '<div><strong>' + stats.applications + '</strong><span>' + arNoun(stats.applications, 'طلب مقدَّم', 'طلبان مقدَّمان', 'طلبات مقدَّمة') + '</span></div>' +
         '<div><strong>' + stats.hired + '</strong><span>تعيين ناجح</span></div>' +
       '</div>' +
     '</section>' +
@@ -100,7 +100,7 @@ export async function homePage() {
         meta.depts.slice(0, 8).map(function (d) {
           return '<a class="cat" href="/jobs?dept=' + encodeURIComponent(d.value) + '" data-link>' +
             '<strong>' + esc(LABELS.dept[d.value] || d.value) + '</strong>' +
-            '<span>' + d.count + ' وظيفة</span></a>';
+            '<span>' + arPhrase(d.count, 'وظيفة', 'وظيفتين', 'وظائف') + '</span></a>';
         }).join('') +
       '</div>' +
     '</section>' +
@@ -269,7 +269,7 @@ export async function jobsPage() {
     Object.keys(filters).forEach(function (k) { if (filters[k]) params.set(k, filters[k]); });
     params.set('limit', '8');
     const data = await api('/jobs?' + params.toString());
-    document.getElementById('resultCount').textContent = data.total + ' وظيفة مطابقة';
+    document.getElementById('resultCount').textContent = arPhrase(data.total, 'وظيفة مطابقة', 'وظيفتين مطابقتين', 'وظائف مطابقة');
     const list = document.getElementById('jobList');
     list.innerHTML = data.jobs.length
       ? data.jobs.map(function (j) {
@@ -388,7 +388,7 @@ export async function jobsPage() {
     if (!state.user) return navigate('/login?next=/jobs');
     if (!compareIds.length) return toast('اختار وظيفة واحدة على الأقل', 'error');
     openModal({
-      title: 'تقديم على ' + compareIds.length + ' وظيفة',
+      title: 'تقديم على ' + arPhrase(compareIds.length, 'وظيفة', 'وظيفتين', 'وظائف'),
       body: '<p class="small muted">هيتم إرسال طلبك على الوظائف المختارة برسالة تعريفية واحدة. الوظائف اللي قدمت عليها قبل كده هتتخطى.</p>' +
         '<div class="field"><label>رسالة تعريفية (اختياري)</label><textarea class="textarea" id="bulkCover" rows="4"></textarea></div>',
       footer: '<button class="btn btn-primary" id="bulkSend">إرسال الطلبات</button><button class="btn btn-ghost" data-close>إلغاء</button>',
@@ -400,7 +400,7 @@ export async function jobsPage() {
               body: { jobIds: compareIds.slice(), coverLetter: root.querySelector('#bulkCover').value, source: 'bulk' }
             });
             close();
-            toast('تم إرسال ' + res.created + ' طلب' + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
+            toast('تم إرسال ' + arPhrase(res.created, 'طلب', 'طلبين', 'طلبات') + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
             compareIds = [];
             refreshCompare();
             navigate('/me/applications');
@@ -541,7 +541,7 @@ export async function jobPage(ctx) {
       '<div class="divider"></div>' +
       '<div class="grid grid-3" style="gap:10px">' +
         '<div class="stat"><div class="label">آخر ميعاد للتقديم</div><div class="value" style="font-size:1.1rem">' + fmtDate(job.deadline) + '</div><div class="delta">فاضل ' + job.daysLeft + ' يوم</div></div>' +
-        '<div class="stat"><div class="label">سنوات الخبرة</div><div class="value" style="font-size:1.1rem">' + (job.minYears ? job.minYears + ' سنة' : 'بدون شرط') + '</div></div>' +
+        '<div class="stat"><div class="label">سنوات الخبرة</div><div class="value" style="font-size:1.1rem">' + (job.minYears ? arPhrase(job.minYears, 'سنة', 'سنتين', 'سنوات') : 'بدون شرط') + '</div></div>' +
         '<div class="stat"><div class="label">المؤهل</div><div class="value" style="font-size:1.1rem">' + esc(LABELS.education[job.education] || job.education) + '</div></div>' +
       '</div>' +
       (job.salaryMin || job.salaryMax
@@ -868,7 +868,7 @@ export async function companiesPage() {
           '<div class="row">' + jobLogo(c) + '<div><strong>' + esc(c.name) + '</strong>' +
           '<div class="muted small">' + esc(c.industry) + '</div></div></div>' +
           '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
-          '<div class="row"><span class="chip chip-brand">' + c.jobs + ' وظيفة</span>' +
+          '<div class="row"><span class="chip chip-brand">' + arPhrase(c.jobs, 'وظيفة', 'وظيفتين', 'وظائف') + '</span>' +
           (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</div></a>';
       }).join('') +
     '</div>';
@@ -908,7 +908,7 @@ export async function companyPage(ctx) {
         '<div class="stat"><div class="label">متابعين</div><div class="value" style="font-size:1.15rem">' + (c.followers || 0) + '</div></div>' +
       '</div>' +
       '<p class="mt-2">' + esc(about) + '</p>' +
-      '<div class="row"><span class="chip chip-brand">' + data.jobs.length + ' وظيفة متاحة</span>' +
+      '<div class="row"><span class="chip chip-brand">' + arPhrase(data.jobs.length, 'وظيفة متاحة', 'وظيفتين متاحتين', 'وظائف متاحة') + '</span>' +
       (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
       '<span class="chip">' + (c.followers || 0) + ' متابع</span>' +
       (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">الموقع</a>' : '') +
@@ -961,7 +961,7 @@ export async function companyPage(ctx) {
           ? '<div class="card"><h3 class="mt-0">شركات قريبة</h3>' + data.similar.map(function (x) {
               return '<a class="row-between" style="padding:8px 0;border-top:1px solid var(--line)" data-link href="/companies/' + esc(x.id) + '">' +
                 '<div><strong class="small">' + esc(x.name) + '</strong>' +
-                '<div class="muted small">' + x.why.map(esc).join(' · ') + (x.openJobs ? ' · ' + x.openJobs + ' وظيفة' : '') + '</div></div>' +
+                '<div class="muted small">' + x.why.map(esc).join(' · ') + (x.openJobs ? ' · ' + arPhrase(x.openJobs, 'وظيفة', 'وظيفتين', 'وظائف') : '') + '</div></div>' +
                 (x.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</a>';
             }).join('') + '</div>'
           : '') +
@@ -1226,7 +1226,7 @@ export async function publicProfilePage(ctx) {
           '<div class="muted">' + esc(p.title || '') + ' · ' + esc(p.city || '') + '</div>' +
           '<div class="row mt-1">' +
             (p.openToWork ? '<span class="chip chip-brand">متاح للعمل</span>' : '<span class="chip">مش متاح حالياً</span>') +
-            '<span class="chip">' + p.years + ' سنة خبرة</span>' +
+            '<span class="chip">' + arPhrase(p.years, 'سنة خبرة', 'سنتين خبرة', 'سنوات خبرة') + '</span>' +
             '<span class="chip">اكتمال الملف ' + p.completeness + '%</span>' +
           '</div>' +
         '</div>' +
@@ -1363,7 +1363,7 @@ export async function sharedSearchPage(ctx) {
   }
   main().innerHTML =
     '<h1>' + esc(data.name) + '</h1>' +
-    '<p class="muted">بحث مشترك — ' + data.total + ' وظيفة مطابقة دلوقتي.</p>' +
+    '<p class="muted">بحث مشترك — ' + arPhrase(data.total, 'وظيفة مطابقة دلوقتي', 'وظيفتين مطابقتين دلوقتي', 'وظائف مطابقة دلوقتي') + '.</p>' +
     '<div class="stack mt-2">' +
       (data.jobs.length ? data.jobs.map(function (j) {
         return '<a class="job-card card-hover" href="/jobs/' + esc(j.id) + '" data-link>' +
@@ -1389,14 +1389,14 @@ export async function salariesPage() {
       '<div class="card mt-1" id="cityList">' + data.cities.map(function (c) {
       return '<a class="row-between" data-link href="/jobs?city=' + encodeURIComponent(c.city) + '" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit">' +
         '<div style="min-width:120px"><strong>' + esc(c.city) + '</strong>' +
-        '<div class="muted small">' + c.jobs + ' إعلان</div></div>' +
+        '<div class="muted small">' + arPhrase(c.jobs, 'إعلان', 'إعلانين', 'إعلانات') + '</div></div>' +
         '<div style="flex:1;margin:0 12px"><div class="score-bar" style="display:block"><i style="width:' +
           Math.round((c.average / max) * 100) + '%"></i></div></div>' +
         '<strong class="small">' + fmtMoney(c.average) + '</strong></a>';
     }).join('') + '</div>' : '<div class="empty">مفيش بيانات كفاية لسه</div>') +
     (data.remote ? '<div class="card mt-2"><div class="row-between">' +
       '<div><strong>وظائف عن بعد</strong><div class="muted small">مش مدينة — دي وظائف مفتوحة لأي مكان، منفصلة عن مقارنة المدن</div></div>' +
-      '<strong class="small">' + fmtMoney(data.remote.average) + ' · ' + data.remote.jobs + ' إعلان</strong></div></div>' : '') +
+      '<strong class="small">' + fmtMoney(data.remote.average) + ' · ' + arPhrase(data.remote.jobs, 'إعلان', 'إعلانين', 'إعلانات') + '</strong></div></div>' : '') +
     '<div class="card mt-2"><h2 class="mt-0">احسب راتبك المتوقع</h2>' +
       '<p class="small muted">أرقام حقيقية من إعلانات وظفني المنشورة. اختار المدينة وسنين خبرتك والمهارة، وشوف النطاق المتوقع.</p>' +
       '<div class="grid grid-3" style="gap:10px">' +
@@ -1431,7 +1431,7 @@ export async function salariesPage() {
           '<div class="stat" style="border-color:var(--brand)"><div class="label">المتوسط المتوقع</div><div class="value" style="font-size:1.2rem;color:var(--brand)">' + fmtMoney(r.mid) + '</div></div>' +
           '<div class="stat"><div class="label">الحد الأعلى المتوقع</div><div class="value" style="font-size:1.2rem">' + fmtMoney(r.high) + '</div></div>' +
         '</div>' +
-        '<p class="small muted mt-1">محسوبة من ' + r.sample + ' إعلان' + (city ? ' في ' + esc(city) : '') +
+        '<p class="small muted mt-1">محسوبة من ' + arPhrase(r.sample, 'إعلان', 'إعلانين', 'إعلانات') + (city ? ' في ' + esc(city) : '') +
           (skill ? ' بمهارة "' + esc(skill) + '"' : '') + ' · وسيط السوق ' + fmtMoney(r.median) +
           ' · معامل الخبرة ×' + r.factor + '</p>' +
         '<div class="row mt-1"><a class="btn btn-outline btn-sm" data-link href="/jobs?q=' + encodeURIComponent(skill || '') + '">شوف الوظائف المشابهة</a></div>';
@@ -1451,7 +1451,7 @@ export async function salariesPage() {
       const el = strongs[strongs.length - 1];
       return Number(String(el ? el.innerText : '').replace(/[^\d]/g, '')) || 0;
     };
-    const count = function (row) { return Number((row.innerText.match(/(\d+) إعلان/) || [0, 0])[1]) || 0; };
+    const count = function (row) { return Number((row.innerText.match(/(\d+)\s*(?:إعلان|إعلانين|إعلانات)/) || [0, 0])[1]) || 0; };
     rows.sort(function (a, b) {
       if (sortSel.value === 'jobs') return count(b) - count(a);
       return sortSel.value === 'low' ? val(a) - val(b) : val(b) - val(a);

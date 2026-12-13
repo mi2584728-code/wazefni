@@ -6,7 +6,7 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
-  loading, formData, askPushPermission
+  loading, formData, askPushPermission, arPhrase, arNoun
 } from './core.js';
 
 const main = function () { return document.getElementById('main'); };
@@ -48,7 +48,7 @@ export async function profilePage() {
           '<div class="muted small">' + esc(u.title || 'ضيف مسمى وظيفي') + '</div>' +
           '<div class="row" style="justify-content:center;margin-top:8px">' +
             '<span class="chip">' + esc(u.city || 'بدون مدينة') + '</span>' +
-            '<span class="chip">' + (u.years || 0) + ' سنة خبرة</span></div>' +
+            '<span class="chip">' + arPhrase(u.years || 0, 'سنة خبرة', 'سنتين خبرة', 'سنوات خبرة') + '</span></div>' +
           '<div class="divider"></div>' +
           '<div class="row-between small"><span class="muted">اكتمال الملف</span><strong>' + comp.percent + '%</strong></div>' +
           '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + comp.percent + '%"></i></div>' +
@@ -675,7 +675,7 @@ export async function applicationsPage() {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">طلباتي</h1>' +
-      '<p class="muted mb-0">' + data.applications.length + ' طلب — تابع كل خطوة.</p></div>' +
+      '<p class="muted mb-0">' + arPhrase(data.applications.length, 'طلب', 'طلبين', 'طلبات') + ' — تابع كل خطوة.</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="cmpApps">مقارنة طلبات</button>' +
       '<a class="btn btn-outline btn-sm" href="/api/me/applications/export">تصدير CSV</a>' +
       '<a class="btn btn-outline btn-sm" href="/me/activity" data-link>نشاطي</a>' +
@@ -890,8 +890,8 @@ export async function savedPage() {
 
         (list.length
           ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between" style="flex-wrap:wrap;gap:8px">' +
-              '<div><strong class="sum-line">' + list.length + ' بحث محفوظ · ' + active + ' منهم بتنبيه مفعّل</strong>' +
-              '<div class="sum-note">' + (fresh ? fresh + ' نتيجة جديدة من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
+              '<div><strong class="sum-line">' + arPhrase(list.length, 'بحث محفوظ', 'بحثين محفوظين', 'أبحاث محفوظة') + ' · ' + active + ' منهم بتنبيه مفعّل</strong>' +
+              '<div class="sum-note">' + (fresh ? arPhrase(fresh, 'نتيجة جديدة', 'نتيجتين جديدتين', 'نتائج جديدة') + ' من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
               '<div class="row" style="flex-wrap:wrap;gap:6px">' +
                 '<button class="btn btn-primary btn-sm" id="runAll">شغّل الكل</button>' +
                 '<button class="btn btn-outline btn-sm" id="pauseAll">' + (active ? 'وقّف كل التنبيهات' : 'شغّل كل التنبيهات') + '</button>' +
@@ -914,7 +914,7 @@ export async function savedPage() {
                   '<div class="chips mt-1">' + (chips.length
                     ? chips.map(function (c) { return '<span class="chip chip-lg">' + esc(c) + '</span>'; }).join('')
                     : '<span class="chip chip-lg">كل الوظائف</span>') + '</div>' +
-                  '<div class="sum-note">' + s.matches + ' نتيجة دلوقتي · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') +
+                  '<div class="sum-note">' + arPhrase(s.matches, 'نتيجة دلوقتي', 'نتيجتين دلوقتي', 'نتائج دلوقتي') + ' · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') +
                     (s.lastRunAt ? ' · آخر تشغيل ' + fmtRelative(s.lastRunAt) : ' · لسه ما اتشغّلش') + '</div>' +
                 '</div>' +
                 '<div class="row" style="flex-wrap:wrap;gap:6px">' +
@@ -963,7 +963,7 @@ export async function savedPage() {
     runAll.disabled = true;
     try {
       const res = await api('/saved-searches/run-all', { method: 'POST' });
-      toast('اتشغّل ' + res.searches.length + ' بحث — ' + res.total + ' نتيجة', 'success');
+      toast('اتشغّل ' + arPhrase(res.searches.length, 'بحث', 'بحثين', 'أبحاث') + ' — ' + arPhrase(res.total, 'نتيجة', 'نتيجتين', 'نتائج'), 'success');
       savedPage();
     } catch (e) {
       runAll.disabled = false;
@@ -1017,7 +1017,7 @@ export async function savedPage() {
           '<div id="shareOut" class="mt-1"></div>' +
           '<div class="card mt-2" style="background:var(--surface-2)"><strong class="small">آخر تشغيلات</strong>' +
             (log.length ? log.map(function (r) {
-              return '<div class="row-between small"><span class="muted">' + fmtDateTime(r.at) + '</span><strong>' + r.count + ' نتيجة</strong></div>';
+              return '<div class="row-between small"><span class="muted">' + fmtDateTime(r.at) + '</span><strong>' + arPhrase(r.count, 'نتيجة', 'نتيجتين', 'نتائج') + '</strong></div>';
             }).join('') : '<div class="small muted">لسه ما اتشغّلش</div>') +
           '</div>',
         footer: '<button class="btn btn-ghost" data-close>تمام</button>',
@@ -1163,7 +1163,7 @@ export async function messagesPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">الرسائل' +
-      ((data.unreadAll || 0) ? ' <span class="chip chip-brand">' + data.unreadAll + ' رسالة غير مقروءة</span>' : '') + '</h1>' +
+      ((data.unreadAll || 0) ? '<span class="chip chip-brand">' + arPhrase(data.unreadAll, 'رسالة غير مقروءة', 'رسالتين غير مقروءتين', 'رسائل غير مقروءة') + '</span>' : '') + '</h1>' +
       '<p class="muted mb-0">' + data.threads.length + ' محادثة' + (archived ? ' مؤرشفة' : '') + ' — كل تواصلك مع أصحاب العمل في مكان واحد.</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? 'المحادثات النشطة' : 'المؤرشفة') + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>إعدادات الإشعارات</a></div></div>' +
@@ -1249,7 +1249,7 @@ export async function messagesPage(ctx) {
   if (readAllBtn) readAllBtn.addEventListener('click', async function () {
     try {
       const res = await api('/threads/read-all', { method: 'POST' });
-      toast('اتعلّم ' + res.marked + ' رسالة إنها مقروءة', 'success');
+      toast('اتعلّم ' + arPhrase(res.marked, 'رسالة', 'رسالتين', 'رسائل') + ' إنها مقروءة', 'success');
       messagesPage(ctx);
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -1386,7 +1386,7 @@ export async function messagesPage(ctx) {
       b.classList.toggle('hidden', !hit);
       if (hit) hits++;
     });
-    if (inCount) inCount.textContent = q ? hits + ' رسالة فيها «' + inChat.value.trim() + '»' : '';
+    if (inCount) inCount.textContent = q ? arPhrase(hits, 'رسالة فيها', 'رسالتين فيهم', 'رسائل فيها') + ' «' + inChat.value.trim() + '»' : '';
   });
 
   // اقتبس / انسخ نص الرسالة
@@ -1767,7 +1767,7 @@ export async function notificationsPage() {
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">الإشعارات' +
       ((data.unread || 0) ? ' <span class="chip chip-brand">' + data.unread + ' غير مقروء</span>' : '') + '</h1>' +
-      '<p class="muted mb-0">' + (data.total || 0) + ' إشعار' + (type ? ' من نوع ' + esc(TYPE_LABELS[type] || type) : '') + (unread ? ' — غير المقروء بس' : '') + '</p></div>' +
+      '<p class="muted mb-0">' + arPhrase(data.total || 0, 'إشعار', 'إشعارين', 'إشعارات') + (type ? ' من نوع ' + esc(TYPE_LABELS[type] || type) : '') + (unread ? ' · غير المقروء بس' : '') + '</p></div>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px">' +
         (data.unread ? '<button class="btn btn-outline btn-sm" id="markAll">تعليم الكل كمقروء</button>' : '') +
         '<button class="btn btn-ghost btn-sm" id="clearRead">حذف المقروء</button>' +
@@ -1803,7 +1803,7 @@ export async function notificationsPage() {
   document.getElementById('clearRead').addEventListener('click', async function () {
     try {
       const res = await api('/notifications/clear-read', { method: 'POST' });
-      toast('اتحذف ' + res.deleted + ' إشعار مقروء', 'success');
+      toast('اتحذف ' + arPhrase(res.deleted, 'إشعار مقروء', 'إشعارين مقروءين', 'إشعارات مقروءة'), 'success');
       notificationsPage();
     } catch (e) { toast(e.message, 'error'); }
   });
@@ -1836,11 +1836,11 @@ export async function interviewsPage() {
     const diff = new Date(iso).getTime() - Date.now();
     if (diff <= 0) return '';
     const mins = Math.round(diff / 60000);
-    if (mins < 60) return 'بعد ' + mins + ' دقيقة';
+    if (mins < 60) return 'بعد ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
     const hours = Math.round(diff / 3600000);
-    if (hours < 24) return 'فاضل ' + hours + ' ساعة';
+    if (hours < 24) return 'فاضل ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
     const days = Math.round(hours / 24);
-    return days === 1 ? 'بكرة' : 'فاضل ' + days + ' أيام';
+    return days === 1 ? 'بكرة' : 'فاضل ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
   }
   function card(i) {
     const when = new Date(i.when);
@@ -1881,7 +1881,7 @@ export async function interviewsPage() {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">مقابلاتي</h1>' +
-      '<p class="muted mb-0">' + upcoming.length + ' مقابلة جاية — كل مواعيدك في مكان واحد.</p></div>' +
+      '<p class="muted mb-0">' + arPhrase(upcoming.length, 'مقابلة جاية', 'مقابلتين جايين', 'مقابلات جاية') + ' — كل مواعيدك في مكان واحد.</p></div>' +
       '</div>' +
     (function () {
       const soon = upcoming.filter(function (i) { return new Date(i.when).getTime() - now < 24 * 3600000; })[0];
@@ -2177,7 +2177,7 @@ export async function offersPage() {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">عروض العمل</h1>' +
-      '<p class="muted mb-0">' + pending.length + ' عرض مستني ردك.</p></div>' +
+      '<p class="muted mb-0">' + arPhrase(pending.length, 'عرض مستني ردك', 'عرضين مستنيين ردك', 'عروض مستنية ردك') + '.</p></div>' +
       '<button class="btn btn-ghost btn-sm" id="offerReminders">شغّل تنبيهات العروض</button></div>' +
     (pending.length ? '<div class="stack">' + pending.map(card).join('') + '</div>'
       : '<div class="empty"><div class="icon">📄</div><h3>مفيش عروض مستنية</h3><p>لما صاحب عمل يبعتلك عرض هتلاقيه هنا.</p></div>') +
@@ -2186,7 +2186,7 @@ export async function offersPage() {
   document.getElementById('offerReminders').addEventListener('click', async function () {
     try {
       const res = await api('/me/run-offer-reminders', { method: 'POST' });
-      toast(res.created ? 'اتعمل ' + res.created + ' تنبيه' : 'مفيش تنبيهات جديدة', 'success');
+      toast(res.created ? 'اتعمل ' + arPhrase(res.created, 'تنبيه', 'تنبيهين', 'تنبيهات') : 'مفيش تنبيهات جديدة', 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 

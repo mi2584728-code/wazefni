@@ -104,6 +104,26 @@ export function initials(name) {
   return parts.slice(0, 2).map(function (p) { return p.charAt(0); }).join('');
 }
 
+// مطابقة العدد للمعدود في العربي: 1 مفرد، 2 مثنى، 3–10 جمع، 11+ مفرد.
+function arPick(n, one, two, few) {
+  const v = Math.abs(Math.trunc(Number(n) || 0));
+  const m = v % 100;
+  if (m === 2) return two;
+  if (m >= 3 && m <= 10) return few;
+  return one;
+}
+
+// الكلمة بس (للعدّادات اللي الرقم فيها في عنصر لوحده)
+export function arNoun(n, one, two, few) {
+  return arPick(n, one, two, few);
+}
+
+// الرقم + الكلمة
+export function arPhrase(n, one, two, few) {
+  const v = Math.abs(Math.trunc(Number(n) || 0));
+  return v + ' ' + arPick(v, one, two, few);
+}
+
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
 export function fmtDate(iso) {
@@ -131,7 +151,7 @@ export function fmtDateTime(iso) {
   const d = new Date(iso);
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  return fmtDate(iso) + ' — ' + hh + ':' + mm;
+  return fmtDate(iso) + ' · ' + hh + ':' + mm;
 }
 
 export function fmtRelative(iso) {
@@ -139,12 +159,12 @@ export function fmtRelative(iso) {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diff / 60000);
   if (mins < 1) return 'الآن';
-  if (mins < 60) return 'من ' + mins + ' دقيقة';
+  if (mins < 60) return 'من ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
   const hours = Math.round(mins / 60);
-  if (hours < 24) return 'من ' + hours + ' ساعة';
+  if (hours < 24) return 'من ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
   const days = Math.round(hours / 24);
   if (days === 1) return 'امبارح';
-  if (days < 30) return 'من ' + days + ' يوم';
+  if (days < 30) return 'من ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
   return fmtDate(iso);
 }
 
