@@ -652,3 +652,13 @@ body[data-motion="reduced"] *::after {
   #main .tabs, #main .pill-tabs { flex-wrap: wrap; overflow-x: visible; max-width: 100%; box-sizing: border-box; }
   #main .pill-tabs a, #main .pill-tabs button { flex: 0 1 auto; }
 }
+
+/* سجل التغييرات: صف عنوان اليوم */
+.day-row td {
+  background: var(--surface-2);
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
