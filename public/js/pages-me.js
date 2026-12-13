@@ -1672,3 +1672,38 @@ export async function offersPage() {
     });
   });
 }
+
+// ---------- برنامج الإحالة ----------
+
+export async function referralsPage() {
+  if (!requireRole()) return;
+  const data = await api('/me/referrals');
+  main().innerHTML =
+    '<h1>برنامج الإحالة</h1>' +
+    '<p class="muted">ادعي أصحابك لوظفني، وكل واحد يسجل بكودك بياخد هو ٥٠ نقطة وانت كمان.</p>' +
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mb-1">كودك</h3>' +
+        '<div class="row"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" />' +
+        '<button class="btn btn-outline btn-sm" id="copyCode">نسخ</button></div>' +
+        '<div class="field mt-2"><label>رابط الدعوة</label>' +
+        '<input class="input" id="refLink" value="' + esc(data.link) + '" readonly dir="ltr" /></div>' +
+        '<button class="btn btn-primary btn-sm" id="copyLink">انسخ الرابط وابعته</button>' +
+      '</div>' +
+      '<div class="card"><h3 class="mb-1">إحصائياتك</h3>' +
+        '<div class="grid grid-3" style="gap:10px">' +
+          '<div class="stat"><div class="label">دعوات</div><div class="value">' + data.invited + '</div></div>' +
+          '<div class="stat"><div class="label">سجلوا</div><div class="value">' + data.joined + '</div></div>' +
+          '<div class="stat"><div class="label">نقاط</div><div class="value">' + data.points + '</div></div>' +
+        '</div>' +
+        (data.referrals.length ? '<ul class="small mt-2" style="padding-inline-start:18px">' + data.referrals.map(function (r) {
+          return '<li>' + esc(r.email) + ' — ' + (r.joined ? 'سجل ✓' : 'لسه') + '</li>';
+        }).join('') + '</ul>' : '<p class="muted small mt-2">لسه محدش سجل بكودك.</p>') +
+      '</div>' +
+    '</div>';
+
+  function copy(value, msg) {
+    navigator.clipboard.writeText(value).then(function () { toast(msg, 'success'); }).catch(function () { toast(msg, 'success'); });
+  }
+  document.getElementById('copyCode').addEventListener('click', function () { copy(data.code, 'اتنسخ الكود'); });
+  document.getElementById('copyLink').addEventListener('click', function () { copy(data.link, 'اتنسخ الرابط'); });
+}

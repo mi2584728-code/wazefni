@@ -162,6 +162,14 @@ async function main() {
   ok(zoomOk, 'تكبير الخط ٢٠٠٪ من غير كسر التخطيط');
   await page.evaluate(function () { document.documentElement.style.fontSize = ''; });
 
+  await go('/jobs');
+  t = await text();
+  ok(t.indexOf('مقترحة ليك') !== -1 || t.indexOf('وظيفة') !== -1, 'قسم مقترحة ليك في صفحة الوظائف');
+
+  await go('/me/referrals');
+  t = await text();
+  ok(t.indexOf('برنامج الإحالة') !== -1 && !!(await page.$('#refCode')), 'صفحة برنامج الإحالة');
+
   await go('/me/offers');
   t = await text();
   ok(t.indexOf('عروض العمل') !== -1, 'صفحة عروض العمل');

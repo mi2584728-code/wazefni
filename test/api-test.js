@@ -886,6 +886,60 @@ async function main() {
   const sw = await fetch(BASE + '/sw.js');
   ok(sw.status === 200, 'service worker متاح', sw.status);
 
+  // ---------- دفعة ١١: التكاملات والمزايا الذكية ----------
+  r = await call(employer, 'POST', '/jobs', { title: 'وظيفة تكاملات', city: 'القاهرة', description: 'وصف', status: 'published', skills: ['react', 'javascript'], benefits: ['تأمين طبي', 'مواصلات'], salaryMin: 15000, salaryMax: 25000 });
+  const intJobId = r.data.job.id;
+  ok(r.status === 201 && (r.data.job.benefits || []).length === 2, 'مزايا الوظيفة محفوظة', r.status);
+
+  r = await call(anon, 'GET', '/public/jobs/' + intJobId);
+  ok(r.status === 200 && r.data.job.title === 'وظيفة تكاملات', 'الوظيفة متاحة للنموذج المضمّن', r.status);
+  r = await call(anon, 'POST', '/public/apply', { jobId: intJobId, name: 'متقدم مضمّن', email: 'embed' + Date.now() + '@x.com', phone: '01000000000', city: 'القاهرة', coverLetter: 'من موقع الشركة' });
+  ok(r.status === 201 && r.data.ok, 'تقديم من نموذج مضمّن', r.status);
+  r = await call(employer, 'GET', '/employer/embed-code');
+  ok(r.status === 200 && r.data.jobs.some(function (j) { return j.iframe.indexOf('<iframe') === 0; }), 'كود تضمين النموذج', r.status);
+
+  r = await call(employer, 'PUT', '/employer/integrations', { webhookUrl: 'https://example.com/wazefni-hook', rotateSecret: true });
+  ok(r.status === 200 && r.data.webhookUrl === 'https://example.com/wazefni-hook' && r.data.webhookSecretSet, 'إعداد Webhook وسر التوقيع', r.status);
+  r = await call(employer, 'PUT', '/employer/integrations', { webhookUrl: 'http://insecure.example.com' });
+  ok(r.status === 400, 'Webhook بيرفض HTTP غير آمن', r.status);
+
+  r = await call(employer, 'PUT', '/employer/integrations', { generateKey: true });
+  const apiKey = r.data.apiKey;
+  ok(r.status === 200 && apiKey && apiKey.indexOf('wz_') === 0, 'توليد مفتاح API', r.status);
+  const apiRes = await fetch(BASE + '/api/public/v1/jobs', { headers: { 'X-API-Key': apiKey } });
+  const apiJson = await apiRes.json();
+  ok(apiRes.status === 200 && Array.isArray(apiJson.jobs), 'API عام بمفتاح الشركة', apiRes.status);
+  const badApi = await fetch(BASE + '/api/public/v1/jobs', { headers: { 'X-API-Key': 'wz_wrong' } });
+  ok(badApi.status === 401, 'API بيرفض مفتاح غلط', badApi.status);
+
+  r = await call(seeker, 'GET', '/me/recommended-jobs');
+  ok(r.status === 200 && Array.isArray(r.data.jobs) && (r.data.jobs.length === 0 || !!r.data.jobs[0].reason), 'توصيات وظائف للباحث', r.status);
+
+  r = await call(seeker, 'POST', '/me/cv/parse', { text: 'مطور واجهات بخبرة 3 سنوات في react و javascript و sql، ساكن في القاهرة، بكالوريوس حاسبات، email: test@x.com' });
+  ok(r.status === 200 && r.data.parsed.skills.indexOf('react') !== -1 && r.data.parsed.city === 'القاهرة', 'تحليل السيرة لاستخراج المهارات', JSON.stringify(r.data.parsed.skills));
+  r = await call(seeker, 'POST', '/me/cv/import', { parsed: r.data.parsed });
+  ok(r.status === 200 && r.data.skills.indexOf('react') !== -1, 'استيراد نتائج التحليل للملف', r.status);
+
+  r = await call(employer, 'POST', '/employer/jobs/' + intJobId + '/quiz', { skill: 'react' });
+  ok(r.status === 200 && r.data.quiz.questions >= 3, 'ربط اختبار تقني مؤتمت بالإعلان', r.status);
+  r = await call(seeker, 'POST', '/jobs/' + intJobId + '/apply', { coverLetter: 'للاختبار التقني' });
+  ok(r.status === 201, 'التقديم على وظيفة فيها اختبار');
+  r = await call(seeker, 'GET', '/skills/test/react');
+  const quizQs = r.data.questions;
+  r = await call(seeker, 'POST', '/jobs/' + intJobId + '/quiz/submit', { answers: quizQs.map(function () { return 0; }) });
+  ok(r.status === 200 && typeof r.data.result.score === 'number', 'تصحيح الاختبار التقني تلقائيًا', r.status);
+
+  r = await call(anon, 'GET', '/jobs/' + intJobId + '/benefits');
+  ok(r.status === 200 && r.data.salary.average > 0 && typeof r.data.estimate.net === 'number', 'لوحة الرواتب والمزايا للوظيفة', r.status);
+
+  r = await call(seeker, 'GET', '/me/referrals');
+  const refCode = r.data.code;
+  ok(r.status === 200 && !!refCode && r.data.link.indexOf('ref=') !== -1, 'كود ورابط الإحالة', r.status);
+  r = await call(anon, 'POST', '/referrals/track', { code: refCode, email: 'friend@x.com' });
+  ok(r.status === 201, 'تسجيل إحالة بكود', r.status);
+  r = await call(seeker, 'GET', '/me/referrals');
+  ok(r.data.invited >= 1 && r.data.points >= 50, 'نقاط الإحالة بتتحدث', JSON.stringify({ invited: r.data.invited, points: r.data.points }));
+
   console.log('\nالنتيجة: ' + pass + ' ناجح، ' + fail + ' فاشل');
   if (failures.length) {
     console.log('\nالفاشلة:');

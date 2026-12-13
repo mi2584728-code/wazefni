@@ -453,7 +453,24 @@ export async function jobsPage() {
   });
 
   await load();
+// توصيات مخصصة (بند ٤٩٠)
+  if (state.user && state.user.role === 'seeker') {
+    api('/me/recommended-jobs').then(function (res) {
+      if (!res.jobs || !res.jobs.length) return;
+      main().insertAdjacentHTML('afterbegin',
+        '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between mb-1">' +
+          '<strong>مقترحة ليك</strong><span class="muted small">مبنية على مهاراتك وسلوكك</span></div>' +
+          '<div class="stack">' + res.jobs.slice(0, 4).map(function (j) {
+            return '<a class="job-card" href="/jobs/' + esc(j.id) + '" data-link>' +
+              '<div class="row-between"><div><strong class="small">' + esc(j.title) + '</strong>' +
+              '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></div>' +
+              '<span class="chip chip-brand">' + esc(j.reason) + '</span></div></a>';
+          }).join('') + '</div></div>');
+    }).catch(function () {});
+  }
+
 }
+
 
 // ---------- تفاصيل الوظيفة ----------
 
@@ -735,7 +752,59 @@ function openApplyModal(job) {
       });
     }
   });
+
+  // المزايا وتقدير الراتب (بند ٤٩٤) والاختبار التقني (بند ٤٩٣)
+  api('/jobs/' + job.id + '/benefits').then(function (res) {
+    if (!res || !res.salary.average) return;
+    main().insertAdjacentHTML('beforeend',
+      '<div class="card mt-2"><h3 class="mb-1">الراتب والمزايا</h3>' +
+        '<div class="grid grid-3" style="gap:10px">' +
+          '<div class="stat"><div class="label">إجمالي تقديري</div><div class="value" style="font-size:1rem">' + fmtMoney(res.salary.average) + '</div></div>' +
+          '<div class="stat"><div class="label">تأمين (11%)</div><div class="value" style="font-size:1rem">' + fmtMoney(res.estimate.insurance) + '</div></div>' +
+          '<div class="stat"><div class="label">صافي تقديري</div><div class="value" style="font-size:1rem">' + fmtMoney(res.estimate.net) + '</div></div>' +
+        '</div>' +
+        ((res.benefits || []).length ? '<div class="row mt-2">' + res.benefits.map(function (b) {
+          return '<span class="chip chip-brand">' + esc(b) + '</span>';
+        }).join('') + '</div>' : '') +
+        '<p class="small muted mt-1">' + esc(res.note) + '</p></div>');
+  }).catch(function () {});
+
+  if (job.myApplication && job.quiz) {
+    main().insertAdjacentHTML('beforeend',
+      '<div class="card mt-2"><h3 class="mb-1">اختبار تقني مؤتمت</h3>' +
+        '<p class="small muted">اختبار ' + esc(job.quiz.skill) + ' — ' + job.quiz.questions + ' أسئلة، التصحيح تلقائي.</p>' +
+        '<button class="btn btn-primary btn-sm" id="startQuiz">ابدأ الاختبار</button></div>');
+    document.getElementById('startQuiz').addEventListener('click', async function () {
+      const bank = await api('/skills/test/' + encodeURIComponent(job.quiz.skill));
+      const qs = bank.questions || [];
+      openModal({
+        title: 'اختبار ' + job.quiz.skill,
+        wide: true,
+        body: qs.map(function (q, i) {
+          return '<div class="field"><label>' + (i + 1) + '. ' + esc(q.q) + '</label>' +
+            q.options.map(function (opt, oi) {
+              return '<label class="check"><input type="radio" name="q' + i + '" value="' + oi + '" /> ' + esc(opt) + '</label>';
+            }).join('') + '</div>';
+        }).join(''),
+        footer: '<button class="btn btn-primary" id="submitQuiz">إرسال الاختبار</button><button class="btn btn-ghost" data-close>إغلاق</button>',
+        onMount: function (root, close) {
+          root.querySelector('#submitQuiz').addEventListener('click', async function () {
+            const answers = qs.map(function (q, i) {
+              const picked = root.querySelector('input[name=q' + i + ']:checked');
+              return picked ? Number(picked.value) : -1;
+            });
+            try {
+              const res = await api('/jobs/' + job.id + '/quiz/submit', { method: 'POST', body: { answers: answers } });
+              close();
+              toast('درجتك: ' + res.result.score + '% (' + res.result.correct + '/' + res.result.total + ')', 'success');
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
+  }
 }
+
 
 // ---------- الشركات ----------
 
@@ -1157,4 +1226,54 @@ export async function salariesPage() {
         '<strong class="small">' + fmtMoney(c.average) + '</strong></div>';
     }).join('') + '</div>' : '<div class="empty">مفيش بيانات كفاية لسه</div>') +
     '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>شوف الوظائف</a></div>';
+}
+
+// ---------- نموذج التقديم المضمّن في موقع الشركة ----------
+
+export async function embedPage(ctx) {
+  const id = ctx && ctx.params ? ctx.params.id : '';
+  let data = null;
+  try {
+    data = await api('/public/jobs/' + id);
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>الوظيفة مش متاحة</h2><p>' + esc(err.message) + '</p></div>';
+    return;
+  }
+  const j = data.job;
+  document.body.classList.add('embed-mode');
+  main().innerHTML =
+    '<div class="card">' +
+      '<h2 class="mb-1">' + esc(j.title) + '</h2>' +
+      '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + ' · ' +
+        esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</div>' +
+      '<p class="mt-2 small">' + esc(j.summary || (j.description || '').slice(0, 300)) + '</p>' +
+      '<div class="row mb-2">' + (j.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(s) + '</span>'; }).join('') + '</div>' +
+      '<form id="embedForm">' +
+        '<div class="grid grid-2">' +
+          '<div class="field"><label>الاسم *</label><input class="input" name="name" required /></div>' +
+          '<div class="field"><label>البريد الإلكتروني *</label><input class="input" type="email" name="email" dir="ltr" required /></div>' +
+          '<div class="field"><label>الموبايل</label><input class="input" name="phone" dir="ltr" /></div>' +
+          '<div class="field"><label>المدينة</label><input class="input" name="city" /></div>' +
+        '</div>' +
+        '<div class="field"><label>رسالة تعريفية</label><textarea class="textarea" name="coverLetter" rows="3"></textarea></div>' +
+        '<div id="embedMsg"></div>' +
+        '<button class="btn btn-primary btn-block" type="submit">قدّم على الوظيفة</button>' +
+      '</form>' +
+      '<p class="small muted mt-2">التقديم بيتم على وظفني — تقدر تعمل حساب بعدين وتتابع طلبك.</p>' +
+    '</div>';
+
+  document.getElementById('embedForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const body = formData(e.target);
+    body.jobId = j.id;
+    try {
+      const res = await api('/public/apply', { method: 'POST', body: body });
+      document.getElementById('embedMsg').innerHTML =
+        '<div class="card mb-2" style="background:var(--brand-100)"><strong>تم إرسال طلبك ✓</strong>' +
+        '<div class="small">صاحب العمل هيشوف طلبك. ' + (res.created ? 'تقدر تعمل حساب بنفس البريد وتتابع الطلب.' : '') + '</div></div>';
+      e.target.querySelector('button[type=submit]').disabled = true;
+    } catch (err) {
+      document.getElementById('embedMsg').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
+    }
+  });
 }

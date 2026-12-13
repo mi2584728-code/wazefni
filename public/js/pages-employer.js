@@ -944,6 +944,60 @@ export async function companyPage() {
       } catch (err) { toast(err.message, 'error'); }
     });
   });
+
+  // ---------- التكاملات: Webhook وAPI وتضمين النموذج (بنود ٤٧١-٤٧٣) ----------
+  const integrations = await api('/employer/integrations').catch(function () { return null; });
+  const embed = await api('/employer/embed-code').catch(function () { return { jobs: [] }; });
+  if (integrations) {
+    main().insertAdjacentHTML('beforeend',
+      '<div class="card mt-2" style="max-width:720px"><h3>التكاملات</h3>' +
+        '<div class="field"><label>Webhook لإشعار نظامك عند وصول طلب</label>' +
+          '<input class="input" id="webhookUrl" dir="ltr" placeholder="https://example.com/hooks/wazefni" value="' + esc(integrations.webhookUrl) + '" />' +
+          '<div class="hint">لازم HTTPS. ' + (integrations.webhookLast ? 'آخر إرسال: ' + esc(integrations.webhookLast.at.slice(0, 16).replace('T', ' ')) + ' — ' + esc(String(integrations.webhookLast.status || '')) : 'لسه مفيش إرسال.') + '</div></div>' +
+        '<div class="row"><button class="btn btn-primary btn-sm" id="saveWebhook">حفظ Webhook</button>' +
+          '<button class="btn btn-outline btn-sm" id="rotateSecret">توليد سر التوقيع</button></div>' +
+        '<div class="divider"></div>' +
+        '<div class="field"><label>مفتاح API للشركة</label>' +
+          '<input class="input" id="apiKey" dir="ltr" readonly value="' + esc(integrations.apiKey || 'لسه مفيش مفتاح') + '" /></div>' +
+        '<div class="row"><button class="btn btn-outline btn-sm" id="genKey">توليد مفتاح</button>' +
+          '<button class="btn btn-ghost btn-sm" id="revokeKey" style="color:var(--danger)">إلغاء المفتاح</button></div>' +
+        '<p class="small muted">الاستخدام: <code dir="ltr">GET /api/public/v1/jobs</code> مع هيدر <code dir="ltr">X-API-Key</code></p>' +
+        '<div class="divider"></div>' +
+        '<h4>تضمين نموذج التقديم في موقعك</h4>' +
+        (embed.jobs.length ? embed.jobs.slice(0, 3).map(function (j) {
+          return '<div class="field"><label>' + esc(j.title) + '</label>' +
+            '<textarea class="textarea" rows="2" readonly dir="ltr">' + esc(j.iframe) + '</textarea>' +
+            '<a class="small" href="' + esc(j.link) + '" target="_blank" rel="noopener">جرّب النموذج</a></div>';
+        }).join('') : '<p class="small muted">انشر وظيفة الأول عشان تحصل على كود التضمين.</p>') +
+      '</div>');
+
+    document.getElementById('saveWebhook').addEventListener('click', async function () {
+      try {
+        await api('/employer/integrations', { method: 'PUT', body: { webhookUrl: document.getElementById('webhookUrl').value } });
+        toast('اتحفظ Webhook', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    document.getElementById('rotateSecret').addEventListener('click', async function () {
+      try {
+        await api('/employer/integrations', { method: 'PUT', body: { rotateSecret: true } });
+        toast('اتولد سر التوقيع — احفظه عندك', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    document.getElementById('genKey').addEventListener('click', async function () {
+      try {
+        const res = await api('/employer/integrations', { method: 'PUT', body: { generateKey: true } });
+        document.getElementById('apiKey').value = res.apiKey;
+        toast('اتولد مفتاح API', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    document.getElementById('revokeKey').addEventListener('click', async function () {
+      try {
+        await api('/employer/integrations', { method: 'PUT', body: { revokeKey: true } });
+        document.getElementById('apiKey').value = 'لسه مفيش مفتاح';
+        toast('اتلغى المفتاح', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  }
 }
 
 // ---------- فريق التوظيف ----------
