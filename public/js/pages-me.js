@@ -727,6 +727,7 @@ export async function applicationsPage() {
             (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
             '<div class="row mt-1">' +
               '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">تفاصيل الطلب</button>' +
+              '<a class="btn btn-ghost btn-sm" data-link href="/me/applications/' + esc(a.id) + '">صفحة الطلب</a>' +
               '<button class="btn btn-ghost btn-sm" data-cmp="' + a.id + '">قارن</button>' +
               '<button class="btn btn-outline btn-sm" data-msg="' + a.id + '">مراسلة</button>' +
               (['hired', 'withdrawn'].indexOf(a.status) === -1
@@ -1846,4 +1847,87 @@ export async function referralsPage() {
   }
   document.getElementById('copyCode').addEventListener('click', function () { copy(data.code, 'اتنسخ الكود'); });
   document.getElementById('copyLink').addEventListener('click', function () { copy(data.link, 'اتنسخ الرابط'); });
+}
+
+// ============================================================
+// صفحة الطلب للباحث — لينك دائم لكل طلب فيه المسار والتفاصيل
+// ============================================================
+export async function applicationPage(ctx) {
+  if (!requireRole()) return;
+  const id = ctx.params.id;
+  let app;
+  try {
+    const res = await api('/applications/' + encodeURIComponent(id));
+    app = res.application;
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>مش لاقي الطلب ده</h2><p>' + esc(err.message || '') + '</p>' +
+      '<a class="btn btn-primary" data-link href="/me/applications">طلباتي</a></div>';
+    return;
+  }
+  const job = app.job || {};
+  const company = app.company || {};
+  const timeline = (app.timeline || []).slice().reverse();
+  const canWithdraw = ['hired', 'withdrawn'].indexOf(app.status) === -1;
+
+  main().innerHTML =
+    '<div class="row-between mb-2"><div>' +
+      '<a class="small muted" data-link href="/me/applications">&larr; كل طلباتي</a>' +
+      '<h1 class="mb-0">' + esc(job.title || 'طلب') + '</h1>' +
+      '<p class="muted mb-0">' + esc(company.name || '') + (job.city ? ' · ' + esc(job.city) : '') +
+        ' · قدمت ' + fmtRelative(app.createdAt) + '</p>' +
+    '</div><div class="row">' + badge(app.status) +
+      '<button class="btn btn-outline btn-sm" id="copyAppLink">نسخ لينك الطلب</button>' +
+      '<button class="btn btn-outline btn-sm" id="printApp">طباعة</button></div></div>' +
+
+    '<div class="grid grid-3 mb-2" style="gap:10px">' +
+      '<div class="stat"><div class="label">المرحلة الحالية</div><div class="value" style="font-size:1.05rem">' + esc(app.statusLabel || '') + '</div></div>' +
+      '<div class="stat"><div class="label">التوافق مع الإعلان</div><div class="value" style="font-size:1.05rem">' + ((app.match && app.match.total) || 0) + '%</div></div>' +
+      '<div class="stat"><div class="label">آخر تحديث</div><div class="value" style="font-size:1.05rem">' + fmtRelative(app.updatedAt || app.createdAt) + '</div></div>' +
+    '</div>' +
+
+    '<div class="grid grid-2 mb-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mt-0">مسار الطلب</h3>' +
+        (timeline.length ? '<ul class="timeline">' + timeline.map(function (t) {
+          return '<li><strong>' + esc(LABELS.stage[t.status] || t.status) + '</strong>' +
+            (t.note ? '<div class="small muted">' + esc(t.note) + '</div>' : '') +
+            '<span class="when">' + fmtDateTime(t.at) + '</span></li>';
+        }).join('') + '</ul>' : '<p class="small muted mb-0">مفيش تحديثات لسه.</p>') + '</div>' +
+
+      '<div class="card"><h3 class="mt-0">تفاصيل التقديم</h3>' +
+        '<p class="small mb-1">الوظيفة: <a data-link href="/jobs/' + esc(app.jobId) + '">' + esc(job.title || '') + '</a></p>' +
+        '<p class="small mb-1">الشركة: ' + esc(company.name || '—') + '</p>' +
+        '<p class="small mb-1">السيرة المرفقة: ' + (app.cvFile ? esc(app.cvFile) : 'بدون سيرة') + '</p>' +
+        '<p class="small mb-1">مصدر التقديم: ' + esc(app.source || 'صفحة الوظيفة') + '</p>' +
+        (app.match && app.match.matchedSkills && app.match.matchedSkills.length
+          ? '<p class="small mb-1">مهاراتك المتوافقة:</p><div class="chips">' + app.match.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') + '</div>'
+          : '') +
+        (app.match && app.match.missingSkills && app.match.missingSkills.length
+          ? '<p class="small mb-1 mt-2">مهارات ناقصة ممكن تتعلمها:</p><div class="chips">' + app.match.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') + '</div>'
+          : '') +
+        (canWithdraw ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="withdrawApp" style="color:var(--danger)">سحب الطلب</button></div>' : '') +
+      '</div>' +
+    '</div>' +
+
+    (app.coverLetter ? '<div class="card mb-2"><h3 class="mt-0">خطاب التقديم</h3><p class="mb-0" style="white-space:pre-wrap">' + esc(app.coverLetter) + '</p></div>' : '') +
+    ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">إجاباتك على الأسئلة</h3>' +
+      app.answers.map(function (a) {
+        return '<div class="mb-2"><p class="small muted mb-1">' + esc(a.question || a.q || '') + '</p><p class="mb-0">' + esc(a.answer || a.a || '') + '</p></div>';
+      }).join('') + '</div>' : '');
+
+  document.getElementById('printApp').addEventListener('click', function () { window.print(); });
+  document.getElementById('copyAppLink').addEventListener('click', async function () {
+    const url = location.origin + '/me/applications/' + app.id;
+    try { await navigator.clipboard.writeText(url); toast('اتنسخ لينك الطلب'); }
+    catch (e) { toast(url); }
+  });
+  const wd = document.getElementById('withdrawApp');
+  if (wd) wd.addEventListener('click', async function () {
+    const ok = await confirmDialog('سحب الطلب', 'هتسحب طلبك من الوظيفة دي. تكمل؟', 'سحب الطلب');
+    if (!ok) return;
+    try {
+      await api('/applications/' + encodeURIComponent(app.id) + '/withdraw', { method: 'POST', body: {} });
+      toast('اتسحب الطلب');
+      applicationPage(ctx);
+    } catch (err) { toast(err.message || 'مش عارف أسحب الطلب'); }
+  });
 }

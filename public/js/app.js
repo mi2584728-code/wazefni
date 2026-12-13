@@ -250,6 +250,7 @@ route('/register', pub.registerPage);
 route('/me/profile', me.profilePage);
 route('/me/cv', me.cvPage);
 route('/me/applications', me.applicationsPage);
+route('/me/applications/:id', me.applicationPage);
 route('/me/saved', me.savedPage);
 route('/me/activity', me.activityPage);
 route('/messages', me.messagesPage);
