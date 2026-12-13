@@ -176,10 +176,15 @@ export function fmtMoney(n) {
   return Number(n).toLocaleString('en-US') + ' ج.م';
 }
 
+// الراتب نص لاتيني جوه صفحة عربية: من غير عزل، المتصفح بيقلب ترتيب الطرفين
+// بصريًا فيطلع «35,000 - 25,000» وهو في الداتا «25,000 - 35,000».
+// U+2066 (LRI) و U+2069 (PDI) بيعزلوا الرقم كوحدة واحدة في أي سياق.
+const LRI = '\u2066';
+const PDI = '\u2069';
 export function fmtSalary(min, max) {
   if (!min && !max) return 'الراتب حسب الخبرة';
-  if (min && max) return Number(min).toLocaleString('en-US') + ' - ' + fmtMoney(max);
-  return fmtMoney(min || max);
+  if (min && max) return LRI + Number(min).toLocaleString('en-US') + ' - ' + Number(max).toLocaleString('en-US') + ' ج.م' + PDI;
+  return LRI + fmtMoney(min || max) + PDI;
 }
 
 export const LABELS = {

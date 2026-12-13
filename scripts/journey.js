@@ -78,6 +78,21 @@ function check(name, ok, detail) { log((ok ? 'PASS ' : 'FAIL ') + name + (detail
   } catch (e) { check('seeker /admin navigation', false, e.message.slice(0, 40)); }
   await p.screenshot({ path: '/downloads/j-seeker-final.png' });
 
+  // تنظيف: امسح الإعلان اللي الرحلة عملته عشان مايفضلش عنوان اختبار على الحي
+  try {
+    await login(p, 'noura@madatech.example');
+    const cleaned = await p.evaluate(async t => {
+      const tok = (document.cookie.match(/csrf=([^;]+)/) || [])[1] || '';
+      const d = await (await fetch('/api/employer/jobs')).json();
+      const mine = (d.jobs || []).filter(j => j.title === t || /^وظيفة الرحلة |^وظيفة فحص/.test(j.title));
+      for (const j of mine) {
+        await fetch('/api/jobs/' + j.id, { method: 'DELETE', headers: { 'X-CSRF-Token': tok } });
+      }
+      return mine.map(j => j.title);
+    }, title);
+    log('CLEANED:', JSON.stringify(cleaned));
+  } catch (e) { log('CLEANUP FAILED:', e.message.slice(0, 60)); }
+
   log('ERRORS:', JSON.stringify(errs.slice(0, 5)));
   log(fails.length ? 'FAILURES: ' + fails.join(' | ') : 'ALL JOURNEY CHECKS PASSED');
   await b.close();
