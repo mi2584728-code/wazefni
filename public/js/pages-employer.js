@@ -450,7 +450,9 @@ export async function jobEditorPage(ctx) {
     try {
       if (id) await api('/jobs/' + id, { method: 'PUT', body: data });
       else await api('/jobs', { method: 'POST', body: data });
-      toast(mode === 'published' ? 'تم نشر الوظيفة' : 'تم حفظ المسودة', 'success');
+      toast(id
+        ? (mode === 'published' ? 'اتحفظت التعديلات' : 'اتحفظت المسودة')
+        : (mode === 'published' ? 'تم نشر الوظيفة' : 'اتحفظت المسودة'), 'success');
       navigate('/employer/jobs');
     } catch (err) { toast(err.message, 'error'); }
   });
