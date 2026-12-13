@@ -57,12 +57,15 @@ const COLLECT = function () {
   const nodes = Array.prototype.slice.call(document.querySelectorAll(
     '#main button, #main a[href], #main [role="button"], #main select, #main input[type="checkbox"], ' +
     'header button, header a[href], #tabbar a[href]'
-  ));
+  )).filter(function (x) {
+    const r = x.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
   const seenSig = {};
   return nodes.map(function (el, i) {
     const rect = el.getBoundingClientRect();
     const text = (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
-    const sig = el.tagName.toLowerCase() + '|' + text.slice(0, 60) + '|' + (el.getAttribute('href') || '');
+    const sig = el.tagName.toLowerCase() + '|' + (el.getAttribute('href') || '') + '|' + text.slice(0, 25);
     seenSig[sig] = (seenSig[sig] || 0) + 1;
     return {
       i: i,
@@ -81,7 +84,7 @@ const COLLECT = function () {
         function (f) { return !String(f.value || '').trim(); }
       )
     };
-  }).filter(function (x) { return x.visible; });
+  });
 };
 
 function roleFor(url) {
@@ -121,7 +124,12 @@ async function main() {
   }
 
   async function goto(url) {
-    await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
+    try {
+      await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
+    } catch (e) {
+      await sleep(400);
+      await page.goto(BASE + url, { waitUntil: 'load', timeout: 45000 });
+    }
     await ready();
   }
 
@@ -156,8 +164,9 @@ async function main() {
 
     let skipped = 0;
     for (const item of items.slice(0, MAX_PER_PAGE)) {
-      const here = await page.evaluate(function () { return location.pathname; }).catch(function () { return null; });
-      if (here !== spec.url) await goto(spec.url);
+      // نفتح الصفحة من جديد قبل كل عنصر: الصفحة بتتعاد بنفس الشكل،
+      // فالبصمة بتطابق من غير مشاكل حتى لو العنصر اللي قبله غيّر الصفحة.
+      await goto(spec.url).catch(function () { return null; });
       const stamp = async function () {
         return page.evaluate(function (it) {
         const sel = '#main button, #main a[href], #main [role="button"], #main select, #main input[type="checkbox"], header button, header a[href], #tabbar a[href]';
@@ -165,23 +174,19 @@ async function main() {
           const r = x.getBoundingClientRect();
           return r.width > 0 && r.height > 0;
         });
-        let hit = null, n = 0;
-        for (let k = 0; k < nodes.length; k++) {
-          const el = nodes[k];
-          const text = (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-          const sig = el.tagName.toLowerCase() + '|' + text + '|' + (el.getAttribute('href') || '');
-          if (sig === it.sig) {
-            if (n === it.occ) { hit = el; break; }
-            n++;
-          }
-        }
         document.querySelectorAll('[data-audit-id]').forEach(function (e) { e.removeAttribute('data-audit-id'); });
+        const hit = nodes[it.i];
         if (hit) hit.setAttribute('data-audit-id', String(it.i));
         return !!hit;
-        }, { sig: item.sig, occ: item.occ, i: item.i });
+        }, { i: item.i });
       };
-      let stamped = await stamp();
-      for (let attempt = 0; !stamped && attempt < 3; attempt++) { await sleep(600); stamped = await stamp(); }
+      let stamped = false;
+      try {
+        stamped = await stamp();
+        for (let attempt = 0; !stamped && attempt < 3; attempt++) { await sleep(600); stamped = await stamp(); }
+      } catch (e) {
+        stamped = false;
+      }
       await page.keyboard.press('Escape').catch(function () {});
       const before = await page.evaluate(function (i) {
         const el = document.querySelector('[data-audit-id="' + i + '"]');
@@ -208,6 +213,14 @@ async function main() {
         const el = document.querySelector('[data-audit-id="' + i + '"]');
         if (!el) return false;
         el.scrollIntoView({ block: 'center' });
+        if (el.tagName === 'SELECT') {
+          const other = Array.prototype.slice.call(el.options).find(function (o) { return o.value !== el.value; });
+          if (other) {
+            el.value = other.value;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          }
+        }
         el.click();
         return true;
       }, item.i);
