@@ -5,8 +5,9 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
-  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel
+  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel, fmtNum
 } from './core.js';
+import { t, tPlural, getLang } from './i18n-keys.js';
 
 const main = function () { return document.getElementById('main'); };
 
@@ -965,8 +966,8 @@ export async function companiesPage() {
 
     const count = document.getElementById('companyCount');
     if (count) {
-      count.textContent = 'الظاهر ' + rows.length + ' من ' + arPhrase(all.length, 'شركة', 'شركتين', 'شركات') +
-        (state.hiringOnly ? ' · بتوظف دلوقتي بس' : '') + (q ? ' · بحث «' + state.q.trim() + '»' : '');
+      count.textContent = t('companies.count', { shown: fmtNum(rows.length), total: tPlural('companies.company', all.length) }) +
+        (state.hiringOnly ? ' · ' + t('companies.onlyHiring') : '') + (q ? ' · ' + t('companies.searchLabel', { q: state.q.trim() }) : '');
     }
 
     const box = document.getElementById('companyList');
@@ -974,13 +975,13 @@ export async function companiesPage() {
       return '<a class="card card-hover" href="/companies/' + esc(c.id) + '" data-link style="color:inherit">' +
         '<div class="row">' + jobLogo(c) + '<div><strong>' + esc(c.name) + '</strong>' +
         '<div class="muted small">' + esc(c.industry) + '</div></div>' +
-        (c.followed ? '<span class="chip chip-brand" style="margin-inline-start:auto">بتتابعها</span>' : '') + '</div>' +
+        (c.followed ? '<span class="chip chip-brand" style="margin-inline-start:auto">' + esc(t('companies.following')) + '</span>' : '') + '</div>' +
         '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
-        '<div class="row" style="flex-wrap:wrap"><span class="chip chip-brand">' + arPhrase(c.jobs || 0, 'وظيفة', 'وظيفتين', 'وظائف') + '</span>' +
-        (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
-        (c.lastJobAt ? '<span class="chip">آخر وظيفة نُشرت ' + esc(fmtRelative(c.lastJobAt)) + '</span>' : '') +
+        '<div class="row" style="flex-wrap:wrap"><span class="chip chip-brand">' + tPlural('companies.jobChip', c.jobs || 0) + '</span>' +
+        (c.verified ? '<span class="chip chip-info">' + esc(t('companies.verified')) + '</span>' : '') +
+        (c.lastJobAt ? '<span class="chip">' + esc(t('companies.lastJob', { when: fmtRelative(c.lastJobAt) })) + '</span>' : '') +
         '</div></a>';
-    }).join('') : '<div class="empty">مفيش شركة تطابق البحث<div class="mt-1"><button class="btn btn-outline btn-sm" id="clearCompanySearch">امسح البحث</button></div></div>';
+    }).join('') : '<div class="empty">' + esc(t('companies.empty')) + '<div class="mt-1"><button class="btn btn-outline btn-sm" id="clearCompanySearch">' + esc(t('companies.clearSearch')) + '</button></div></div>';
 
     const clr = document.getElementById('clearCompanySearch');
     if (clr) clr.addEventListener('click', function () {
@@ -992,15 +993,16 @@ export async function companiesPage() {
   }
 
   main().innerHTML =
-    '<h1>الشركات</h1>' +
-    '<p class="muted">' + arPhrase(all.length, 'شركة', 'شركتين', 'شركات') + ' · ' + arPhrase(totalJobs, 'وظيفة منشورة', 'وظيفتين منشورتين', 'وظائف منشورة') + '</p>' +
+    '<h1>' + esc(t('companies.title')) + '</h1>' +
+    '<p class="muted">' + tPlural('companies.company', all.length) + ' · ' + tPlural('companies.jobsPublished', totalJobs) + '</p>' +
+    (getLang() === 'en' ? '<p class="sum-note">' + esc(t('companies.contentNote')) + '</p>' : '') +
     '<div class="card mb-2" style="background:var(--surface-2)"><div class="row" style="flex-wrap:wrap;gap:6px">' +
-      '<input class="input" id="companyQ" placeholder="دوّر باسم الشركة أو المجال" style="max-width:240px" />' +
+      '<input class="input" id="companyQ" placeholder="' + esc(t('companies.searchPlaceholder')) + '" style="max-width:240px" />' +
       '<select class="select" id="companySort" style="max-width:180px">' +
-        '<option value="jobs">الأكثر وظائف</option>' +
-        '<option value="name">أبجدي</option>' +
+        '<option value="jobs">' + esc(t('companies.sortJobs')) + '</option>' +
+        '<option value="name">' + esc(t('companies.sortName')) + '</option>' +
       '</select>' +
-      '<button class="btn btn-outline btn-sm" id="hiringOnly">بتوظف دلوقتي</button>' +
+      '<button class="btn btn-outline btn-sm" id="hiringOnly">' + esc(t('companies.hiringNow')) + '</button>' +
     '</div><div class="sum-note mt-1" id="companyCount"></div></div>' +
     '<div class="grid grid-3" id="companyList"></div>';
 
