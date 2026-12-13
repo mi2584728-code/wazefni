@@ -86,7 +86,8 @@ async function main() {
 
   // ٥) الإدارة بتدخل ببريدها وكلمة مرورها
   const e = await jar();
-  r = await post('/auth/login', { email: 'admin@wazefni.app', password: 'demo1234' }, e);
+  const adminPw = process.env.ADMIN_PW || 'demo1234';
+  r = await post('/auth/login', { email: process.env.ADMIN_EMAIL || 'admin@wazefni.app', password: adminPw }, e);
   ok(r.status === 200 && r.data.user && r.data.user.role === 'admin', 'دخول الإدارة بالبريد وكلمة المرور', r.status);
   const adminUsers = await get('/admin/users', e);
   ok(adminUsers.status === 200, 'الإدارة بتقرأ قائمة المستخدمين بعد الدخول', adminUsers.status);
