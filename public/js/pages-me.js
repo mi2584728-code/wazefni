@@ -2375,10 +2375,13 @@ export async function offersPage() {
 
   function card(o) {
     const b = o.breakdown || {};
-    const chipClass = o.status === 'accepted' ? 'chip-brand' : o.status === 'declined' ? 'chip-danger' : 'chip-info';
+    const chipClass = o.status === 'accepted' ? 'chip-brand'
+      : (o.status === 'declined' || o.status === 'cancelled') ? 'chip-danger' : 'chip-info';
+    // أي حالة مش معروفة بتظهر بالعربي — ممنوع يتسرّب كود إنجليزي على الشاشة
     const chipText = o.status === 'sent' ? ui('me.of.stPending')
       : o.status === 'accepted' ? ui('me.of.stAccepted')
-      : o.status === 'declined' ? ui('me.of.stDeclined') : o.status;
+      : o.status === 'declined' ? ui('me.of.stDeclined')
+      : o.status === 'cancelled' ? ui('me.of.stCancelled') : ui('me.of.stOther');
     return '<div class="card">' +
       '<div class="row-between"><div><strong>' + esc(o.job ? o.job.title : '') + '</strong>' +
       '<div class="muted small">' + esc(o.company ? o.company.name : '') + ' · ' + esc(ui('me.of.salaryLabel')) + ' ' + money(o.salary) + '</div></div>' +

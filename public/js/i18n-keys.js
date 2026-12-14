@@ -1376,6 +1376,8 @@ export const STRINGS = {
   'me.of.stPending': { ar: 'مستني ردك', en: 'Awaiting your reply' },
   'me.of.stAccepted': { ar: 'مقبول', en: 'Accepted' },
   'me.of.stDeclined': { ar: 'مرفوض', en: 'Declined' },
+  'me.of.stCancelled': { ar: 'اتلغى', en: 'Cancelled' },
+  'me.of.stOther': { ar: 'حالة غير معروفة', en: 'Unknown status' },
   'me.of.salaryLabel': { ar: 'راتب', en: 'Salary' },
   'me.of.gross': { ar: 'الإجمالي', en: 'Gross' },
   'me.of.insurance': { ar: 'التأمين (11%)', en: 'Insurance (11%)' },
