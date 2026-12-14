@@ -1577,61 +1577,64 @@ export async function salariesPage() {
   const data = await api('/insights/salaries-by-city');
   const max = Math.max.apply(null, data.cities.map(function (c) { return c.average; }).concat([1]));
   main().innerHTML =
-    '<h1>الرواتب حسب المدينة</h1>' +
-    '<p class="muted">متوسط الرواتب المعروضة على وظفني في كل مدينة — مبني على الإعلانات المنشورة اللي فيها راتب.</p>' +
-    (data.cities.length ? '<div class="row-between mb-1"><p class="small muted mb-0">دوس على أي مدينة تشوف وظايفها.</p>' +
-      '<select class="select" id="citySort" style="max-width:170px"><option value="high">الأعلى راتباً</option><option value="low">الأقل راتباً</option><option value="jobs">الأكتر إعلانات</option></select></div>' +
+    '<h1>' + esc(t('pub.sal.title')) + '</h1>' +
+    '<p class="muted">' + esc(t('pub.sal.lead')) + '</p>' +
+    (data.cities.length ? '<div class="row-between mb-1"><p class="small muted mb-0">' + esc(t('pub.sal.hint')) + '</p>' +
+      '<select class="select" id="citySort" style="max-width:170px"><option value="high">' + esc(t('pub.sal.sortHigh')) + '</option><option value="low">' + esc(t('pub.sal.sortLow')) + '</option><option value="jobs">' + esc(t('pub.sal.sortJobs')) + '</option></select></div>' +
       '<div class="card mt-1" id="cityList">' + data.cities.map(function (c) {
-      return '<a class="row-between" data-link href="/jobs?city=' + encodeURIComponent(c.city) + '" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit">' +
+      return '<a class="row-between" data-jobs="' + Number(c.jobs || 0) + '" data-link href="/jobs?city=' + encodeURIComponent(c.city) + '" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit">' +
         '<div style="min-width:120px"><strong>' + esc(c.city) + '</strong>' +
-        '<div class="muted small">' + arPhrase(c.jobs, 'إعلان', 'إعلانين', 'إعلانات') + '</div></div>' +
+        '<div class="muted small">' + esc(arPhrase(c.jobs, t('pub.sal.adOne'), t('pub.sal.adTwo'), t('pub.sal.adMany'))) + '</div></div>' +
         '<div style="flex:1;margin:0 12px"><div class="score-bar" style="display:block"><i style="width:' +
           Math.round((c.average / max) * 100) + '%"></i></div></div>' +
         '<strong class="small">' + fmtMoney(c.average) + '</strong></a>';
-    }).join('') + '</div>' : '<div class="empty">مفيش بيانات كفاية لسه</div>') +
+    }).join('') + '</div>' : '<div class="empty">' + esc(t('pub.sal.noData')) + '</div>') +
     (data.remote ? '<div class="card mt-2"><div class="row-between">' +
-      '<div><strong>وظائف عن بعد</strong><div class="muted small">مش مدينة — دي وظائف مفتوحة لأي مكان، منفصلة عن مقارنة المدن</div></div>' +
-      '<strong class="small">' + fmtMoney(data.remote.average) + ' · ' + arPhrase(data.remote.jobs, 'إعلان', 'إعلانين', 'إعلانات') + '</strong></div></div>' : '') +
-    '<div class="card mt-2"><h2 class="mt-0">احسب راتبك المتوقع</h2>' +
-      '<p class="small muted">أرقام حقيقية من إعلانات وظفني المنشورة. اختار المدينة وسنين خبرتك والمهارة، وشوف النطاق المتوقع.</p>' +
+      '<div><strong>' + esc(t('pub.sal.remoteTitle')) + '</strong><div class="muted small">' + esc(t('pub.sal.remoteBody')) + '</div></div>' +
+      '<strong class="small">' + esc(fmtMoney(data.remote.average)) + ' · ' + esc(arPhrase(data.remote.jobs, t('pub.sal.adOne'), t('pub.sal.adTwo'), t('pub.sal.adMany'))) + '</strong></div></div>' : '') +
+    '<div class="card mt-2"><h2 class="mt-0">' + esc(t('pub.sal.calcTitle')) + '</h2>' +
+      '<p class="small muted">' + esc(t('pub.sal.calcBody')) + '</p>' +
       '<div class="grid grid-3" style="gap:10px">' +
-        '<div class="field"><label>المدينة</label><select class="select" id="estCity"><option value="">كل المدن</option>' +
+        '<div class="field"><label>' + esc(t('pub.co.city')) + '</label><select class="select" id="estCity"><option value="">' + esc(t('pub.home.allCities')) + '</option>' +
           data.cities.map(function (c) { return '<option value="' + esc(c.city) + '">' + esc(c.city) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label>سنين الخبرة</label><input class="input" id="estYears" type="number" min="0" max="40" value="3" /></div>' +
-        '<div class="field"><label>المهارة أو المسمى</label><input class="input" id="estSkill" placeholder="react، محاسب، تصميم..." /></div>' +
+        '<div class="field"><label>' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="number" min="0" max="40" value="3" /></div>' +
+        '<div class="field"><label>' + esc(t('pub.sal.skillLabel')) + '</label><input class="input" id="estSkill" placeholder="' + esc(t('pub.sal.skillPh')) + '" /></div>' +
       '</div>' +
-      '<button class="btn btn-primary mt-1" id="estBtn">احسب</button>' +
+      '<button class="btn btn-primary mt-1" id="estBtn">' + esc(t('pub.sal.calcBtn')) + '</button>' +
       '<div id="estResult" class="mt-2"></div>' +
     '</div>' +
-    '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>شوف الوظائف</a></div>';
+    '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.sal.seeJobs')) + '</a></div>';
 
   async function estimate() {
     const city = document.getElementById('estCity').value;
     const years = document.getElementById('estYears').value || 0;
     const skill = document.getElementById('estSkill').value.trim();
     const box = document.getElementById('estResult');
-    box.innerHTML = '<p class="muted small">بحسب...</p>';
+    box.innerHTML = '<p class="muted small">' + esc(t('pub.sal.calculating')) + '</p>';
     try {
       const q = '/insights/salary-estimate?years=' + encodeURIComponent(years) +
         (city ? '&city=' + encodeURIComponent(city) : '') +
         (skill ? '&skill=' + encodeURIComponent(skill) : '');
       const r = await api(q);
       if (!r.sample) {
-        box.innerHTML = '<div class="empty"><h3>مفيش بيانات كفاية</h3><p>جرّب تشيل فلتر المدينة أو المهارة.</p></div>';
+        box.innerHTML = '<div class="empty"><h3>' + esc(t('pub.sal.notEnoughTitle')) + '</h3><p>' + esc(t('pub.sal.notEnoughBody')) + '</p></div>';
         return;
       }
       box.innerHTML =
         '<div class="grid grid-3" style="gap:10px">' +
-          '<div class="stat"><div class="label">الحد الأدنى المتوقع</div><div class="value" style="font-size:1.2rem">' + fmtMoney(r.low) + '</div></div>' +
-          '<div class="stat" style="border-color:var(--brand)"><div class="label">المتوسط المتوقع</div><div class="value" style="font-size:1.2rem;color:var(--brand)">' + fmtMoney(r.mid) + '</div></div>' +
-          '<div class="stat"><div class="label">الحد الأعلى المتوقع</div><div class="value" style="font-size:1.2rem">' + fmtMoney(r.high) + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(t('pub.sal.lowLabel')) + '</div><div class="value" style="font-size:1.2rem">' + esc(fmtMoney(r.low)) + '</div></div>' +
+          '<div class="stat" style="border-color:var(--brand)"><div class="label">' + esc(t('pub.sal.midLabel')) + '</div><div class="value" style="font-size:1.2rem;color:var(--brand)">' + esc(fmtMoney(r.mid)) + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(t('pub.sal.highLabel')) + '</div><div class="value" style="font-size:1.2rem">' + esc(fmtMoney(r.high)) + '</div></div>' +
         '</div>' +
-        '<p class="small muted mt-1">محسوبة من ' + arPhrase(r.sample, 'إعلان', 'إعلانين', 'إعلانات') + (city ? ' في ' + esc(city) : '') +
-          (skill ? ' بمهارة "' + esc(skill) + '"' : '') + ' · وسيط السوق ' + fmtMoney(r.median) +
-          ' · معامل الخبرة ×' + r.factor + '</p>' +
-        '<div class="row mt-1"><a class="btn btn-outline btn-sm" data-link href="/jobs?q=' + encodeURIComponent(skill || '') + '">شوف الوظائف المشابهة</a></div>';
+        '<p class="small muted mt-1">' + esc(t('pub.sal.basedOn', {
+          list: arPhrase(r.sample, t('pub.sal.adOne'), t('pub.sal.adTwo'), t('pub.sal.adMany')),
+          city: city ? t('pub.sal.inCity', { city: city }) : '',
+          skill: skill ? t('pub.sal.withSkill', { skill: skill }) : '',
+          median: fmtMoney(r.median), factor: LRI + r.factor + PDI
+        })) + '</p>' +
+        '<div class="row mt-1"><a class="btn btn-outline btn-sm" data-link href="/jobs?q=' + encodeURIComponent(skill || '') + '">' + esc(t('pub.sal.seeSimilar')) + '</a></div>';
     } catch (err) {
-      box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(err.message || 'مش عارف أحسب') + '</p>';
+      box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(err.message || t('pub.sal.calcFailed')) + '</p>';
     }
   }
   document.getElementById('estBtn').addEventListener('click', estimate);
@@ -1646,13 +1649,13 @@ export async function salariesPage() {
       const el = strongs[strongs.length - 1];
       return Number(String(el ? el.innerText : '').replace(/[^\d]/g, '')) || 0;
     };
-    const count = function (row) { return Number((row.innerText.match(/(\d+)\s*(?:إعلان|إعلانين|إعلانات)/) || [0, 0])[1]) || 0; };
+    const count = function (row) { return Number(row.getAttribute('data-jobs')) || 0; };
     rows.sort(function (a, b) {
       if (sortSel.value === 'jobs') return count(b) - count(a);
       return sortSel.value === 'low' ? val(a) - val(b) : val(b) - val(a);
     });
     rows.forEach(function (r) { list.appendChild(r); });
-    toast('اتغير الترتيب');
+    toast(t('pub.sal.sorted'));
   });
 }
 
