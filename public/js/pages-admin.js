@@ -501,13 +501,26 @@ export async function managePage() {
       } catch (err) { toast(err.message, 'error'); }
     });
   });
+  // رفض الإعلان: سبب اختياري (افتراضيًا نص السياسة) بدل ملاحظة ثابتة مابتتغيرش
   main().querySelectorAll('[data-reject]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      try {
-        await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: ui('adm.mpRejectNote') } });
-        toast(ui('adm.mpRejected'), 'success');
-        managePage();
-      } catch (err) { toast(err.message, 'error'); }
+    b.addEventListener('click', function () {
+      openModal({
+        title: ui('adm.mpRejectTitle'),
+        body: '<div class="field"><label>' + esc(ui('adm.mpRejectWhy')) + '</label>' +
+          '<textarea class="textarea" id="rejectNote" rows="2">' + esc(ui('adm.mpRejectNote')) + '</textarea></div>',
+        footer: '<button class="btn btn-danger" id="doReject">' + esc(ui('adm.mpRejectDo')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
+        onMount: function (root, close) {
+          root.querySelector('#doReject').addEventListener('click', async function () {
+            const note = (root.querySelector('#rejectNote').value || '').trim() || ui('adm.mpRejectNote');
+            try {
+              await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: note } });
+              close();
+              toast(ui('adm.mpRejected'), 'success');
+              managePage();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
     });
   });
   main().querySelectorAll('[data-verify]').forEach(function (b) {
@@ -532,11 +545,16 @@ export async function managePage() {
   });
   main().querySelectorAll('[data-delcompany]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const ok = await confirmDialog(ui('adm.mpDelTitle'), ui('adm.mpDelBody'), ui('adm.mpDelete'));
+      // نص التأكيد بيقول اسم الشركة وعدد إعلاناتها — الشركة اللي ليها إعلانات مش زي واحدة فاضية
+      const row = b.closest('tr');
+      const name = row && row.querySelector('strong') ? row.querySelector('strong').textContent : '';
+      const jobs = row ? Number((row.children[2] || {}).textContent || 0) : 0;
+      const body = name ? ui('adm.mpDelBodyN', { name: name, n: jobs }) : ui('adm.mpDelBody');
+      const ok = await confirmDialog(ui('adm.mpDelTitle'), body, ui('adm.mpDelete'));
       if (!ok) return;
       try {
-        await api('/admin/companies/' + b.getAttribute('data-delcompany'), { method: 'DELETE' });
-        toast(ui('adm.mpCompanyDeleted'), 'success');
+        const res = await api('/admin/companies/' + b.getAttribute('data-delcompany'), { method: 'DELETE' });
+        toast(ui('adm.mpCompanyDeletedN', { n: (res && res.removedJobs) || 0 }), 'success');
         managePage();
       } catch (err) { toast(err.message, 'error'); }
     });

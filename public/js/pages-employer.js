@@ -301,6 +301,8 @@ export async function jobsPage() {
           '<span class="chip">' + uiPlural('emp.jobs.applicantChip', j.applicants) + '</span>' +
           '<span class="chip">' + esc(ui('emp.jobs.viewsChip', { n: j.views })) + '</span>' +
         '</div></div>' +
+        // سبب الرفض من الإدارة كان بيوصل كإشعار بس، والإعلان كان يرجع «مسودة» من غير تفسير
+        (j.reviewNote && j.status === 'draft' ? '<div class="small" style="color:var(--danger);margin-top:6px">' + esc(ui('emp.jobs.rejectedNote', { note: j.reviewNote })) + '</div>' : '') +
         '<div class="divider"></div>' +
         '<div class="row">' +
           '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(ui('emp.jobs.applicants')) + '</a>' +
