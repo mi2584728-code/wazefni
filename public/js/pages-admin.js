@@ -249,27 +249,27 @@ export async function adminJobsPage() {
   const jState = { q: '', status: '' };
 
   main().innerHTML =
-    '<h1>إدارة الإعلانات</h1>' + adminNav('/admin/jobs') +
+    '<h1>' + esc(ui('adm.jobsTitle')) + '</h1>' + adminNav('/admin/jobs') +
     '<div class="card mb-2" style="background:var(--surface-2)"><div class="row" style="flex-wrap:wrap;gap:6px">' +
-      '<input class="input" id="jobQ" placeholder="ابحث بعنوان الإعلان أو الشركة" style="max-width:260px" />' +
+      '<input class="input" id="jobQ" placeholder="' + esc(ui('adm.jobSearch')) + '" style="max-width:260px" />' +
       '<select class="select" id="jobStatus" style="max-width:160px">' +
-        '<option value="">كل الحالات</option><option value="published">منشور</option>' +
-        '<option value="draft">مسودة</option><option value="closed">مقفول</option></select>' +
+        '<option value="">' + esc(ui('adm.allJobStatuses')) + '</option><option value="published">' + esc(ui('adm.stPublished')) + '</option>' +
+        '<option value="draft">' + esc(ui('adm.stDraft')) + '</option><option value="closed">' + esc(ui('adm.stClosed')) + '</option></select>' +
     '</div><div class="sum-note mt-1" id="jobsCount"></div></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th>الإعلان</th><th>الشركة</th><th>الحالة</th><th>متقدمين</th><th>مشاهدات</th><th>تاريخ</th><th>إجراءات</th></tr></thead><tbody id="jobsBody">' +
+      '<thead><tr><th>' + esc(ui('adm.thJob')) + '</th><th>' + esc(ui('adm.thCompany')) + '</th><th>' + esc(ui('adm.thStatus')) + '</th><th>' + esc(ui('adm.thApplicants')) + '</th><th>' + esc(ui('adm.thViews')) + '</th><th>' + esc(ui('adm.thDate')) + '</th><th>' + esc(ui('adm.thActions')) + '</th></tr></thead><tbody id="jobsBody">' +
       '' + '</tbody></table></div></div>';
 
   function jobRow(j) {
     return '<tr><td><a href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong></a>' +
       '<div class="muted small">' + esc(j.city) + ' · ' + esc(LABELS.type[j.type]) + '</div></td>' +
       '<td class="small">' + esc(j.company ? j.company.name : '') + '</td>' +
-      '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">منشور</span>' :
-        j.status === 'draft' ? '<span class="chip">مسودة</span>' : '<span class="chip chip-danger">مقفول</span>') + '</td>' +
+      '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">' + esc(ui('adm.stPublished')) + '</span>' :
+        j.status === 'draft' ? '<span class="chip">' + esc(ui('adm.stDraft')) + '</span>' : '<span class="chip chip-danger">' + esc(ui('adm.stClosed')) + '</span>') + '</td>' +
       '<td>' + j.applicants + '</td><td>' + j.views + '</td>' +
       '<td class="small muted">' + fmtDate(j.createdAt) + '</td>' +
-      '<td class="row">' + (j.status !== 'published' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="approve">نشر</button>' : '') +
-      (j.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="close">إغلاق</button>' : '') +
+      '<td class="row">' + (j.status !== 'published' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="approve">' + esc(ui('adm.publish')) + '</button>' : '') +
+      (j.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="close">' + esc(ui('adm.closeJob')) + '</button>' : '') +
       '</td></tr>';
   }
 
@@ -281,14 +281,14 @@ export async function adminJobsPage() {
       return (String(j.title) + ' ' + String((j.company && j.company.name) || '')).toLowerCase().indexOf(q) !== -1;
     });
     document.getElementById('jobsBody').innerHTML = rows.map(function (j) { return jobRow(j); }).join('') ||
-      '<tr><td colspan="7" class="muted">مفيش إعلان يطابق الفلتر</td></tr>';
+      '<tr><td colspan="7" class="muted">' + esc(ui('adm.noJobMatch')) + '</td></tr>';
     const counts = { published: 0, draft: 0, closed: 0 };
     allJobs.forEach(function (j) { counts[j.status] = (counts[j.status] || 0) + 1; });
     const jb = document.getElementById('jobsCount');
-    jb.innerHTML = '<span>الظاهر ' + rows.length + ' من ' + allJobs.length + '</span>' +
-      ' · <button class="sum-chip" data-jstatus="published">منشور ' + counts.published + '</button>' +
-      ' · <button class="sum-chip" data-jstatus="draft">مسودة ' + counts.draft + '</button>' +
-      ' · <button class="sum-chip" data-jstatus="closed">مقفول ' + counts.closed + '</button>';
+    jb.innerHTML = '<span>' + esc(ui('adm.shownOf', { a: rows.length, b: allJobs.length })) + '</span>' +
+      ' · <button class="sum-chip" data-jstatus="published">' + esc(ui('adm.chipPublished', { n: counts.published })) + '</button>' +
+      ' · <button class="sum-chip" data-jstatus="draft">' + esc(ui('adm.chipDraft', { n: counts.draft })) + '</button>' +
+      ' · <button class="sum-chip" data-jstatus="closed">' + esc(ui('adm.chipClosed', { n: counts.closed })) + '</button>';
     jb.querySelectorAll('[data-jstatus]').forEach(function (b) {
       b.addEventListener('click', function () {
         jState.status = jState.status === b.getAttribute('data-jstatus') ? '' : b.getAttribute('data-jstatus');
@@ -305,7 +305,7 @@ export async function adminJobsPage() {
         await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
           method: 'POST', body: { action: b.getAttribute('data-act') }
         });
-        toast('تم تنفيذ الإجراء', 'success');
+        toast(ui('adm.actionDone'), 'success');
         adminJobsPage();
       });
     });
@@ -320,49 +320,22 @@ export async function adminJobsPage() {
       await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
         method: 'POST', body: { action: b.getAttribute('data-act') }
       });
-      toast('تم تنفيذ الإجراء', 'success');
+      toast(ui('adm.actionDone'), 'success');
       adminJobsPage();
     });
   });
 }
 
-const AUDIT_LABELS = {
-  register: 'تسجيل حساب', login: 'دخول', login_2fa: 'دخول بخطوتين', demo_login: 'دخول تجريبي',
-  password_change: 'تغيير كلمة السر', '2fa_enabled': 'تشغيل التحقق بخطوتين', '2fa_disabled': 'إيقاف التحقق بخطوتين',
-  profile_update: 'تحديث الملف', cv_upload: 'رفع سيرة ذاتية', generate_data: 'توليد بيانات',
-  job_create: 'إعلان جديد', job_update: 'تعديل إعلان', job_delete: 'حذف إعلان',
-  apply: 'تقديم على وظيفة', withdraw: 'سحب طلب', status_change: 'تغيير حالة طلب',
-  company_create: 'شركة جديدة', company_update: 'تعديل شركة', company_verify: 'توثيق شركة',
-  review: 'تقييم شركة', message: 'رسالة', report: 'بلاغ', admin_block: 'إيقاف مستخدم',
-  admin_unblock: 'إلغاء إيقاف', job_moderate: 'مراجعة إعلان', ticket_reply: 'رد على تذكرة',
-  role_update: 'تغيير صلاحية', seed: 'تهيئة بيانات',
-  admin_user_update: 'تعديل مستخدم', admin_role_set: 'تعيين صلاحية', block_user: 'إيقاف مستخدم',
-  account_delete: 'حذف حساب', avatar_upload: 'تغيير الصورة', cv_delete: 'حذف سيرة ذاتية',
-  application_update: 'تحديث طلب', bulk_apply: 'تقديم جماعي', bulk_update: 'تحديث جماعي',
-  company_review: 'مراجعة شركة', company_delete: 'حذف شركة', company_admin_update: 'تعديل شركة',
-  job_close_instead_of_delete: 'قفل إعلان', job_copy_company: 'نسخ إعلان لشركة', job_duplicate: 'تكرار إعلان',
-  job_question: 'سؤال على إعلان', job_answer: 'رد على سؤال', job_report: 'بلاغ على إعلان', job_review: 'تقييم إعلان',
-  job_status: 'تغيير حالة إعلان', job_view: 'مشاهدة إعلان',
-  interview_create: 'مقابلة جديدة', interview_update: 'تعديل مقابلة', interview_change_request: 'طلب تغيير مقابلة',
-  offer_send: 'إرسال عرض', offer_response: 'رد على عرض', offer_cancel: 'إلغاء عرض', offer_sign: 'توقيع عرض',
-  message_send: 'إرسال رسالة', message_delete: 'حذف رسالة', rate_experience: 'تقييم تجربة',
-  saved_search_create: 'بحث محفوظ جديد', skill_test: 'اختبار مهارة', team_add: 'إضافة عضو فريق',
-  ticket_create: 'تذكرة جديدة', backup_create: 'نسخة احتياطية', broadcast: 'إشعار عام',
-  feature_toggle: 'تشغيل/إيقاف ميزة', moderate_approve: 'قبول إعلان', moderate_close: 'قفل إعلان'
-};
 function auditLabel(action) {
-  return AUDIT_LABELS[action] || 'إجراء إداري';
+  const k = 'adm.act.' + action;
+  const v = ui(k);
+  return v === k ? ui('adm.actOther') : v;
 }
-const VALUE_LABELS = {
-  active: 'نشط', blocked: 'موقوف', published: 'منشور', draft: 'مسودة', closed: 'مقفول',
-  open: 'مفتوح', pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض',
-  applied: 'متقدم', reviewing: 'قيد المراجعة', interview: 'مقابلة', offer: 'عرض', hired: 'تم التوظيف',
-  withdrawn: 'مسحوب', true: 'تم', false: 'لم يتم'
-};
 function auditExtra(v) {
   if (v == null || v === '') return '—';
   const key = String(v).trim().toLowerCase();
-  if (VALUE_LABELS[key]) return VALUE_LABELS[key];
+  const label = ui('adm.val.' + key);
+  if (label !== 'adm.val.' + key) return label;
   return String(v);
 }
 
@@ -376,16 +349,16 @@ export async function auditPage() {
   all.forEach(function (a) { if (actions.indexOf(a.action) === -1) actions.push(a.action); });
 
   main().innerHTML =
-    '<h1>سجل التغييرات</h1>' + adminNav('/admin/audit') +
+    '<h1>' + esc(ui('adm.auditTitle')) + '</h1>' + adminNav('/admin/audit') +
     '<div class="card mb-2" style="background:var(--surface-2)"><div class="row" style="flex-wrap:wrap;gap:6px">' +
-      '<select class="select" id="auditAction" style="max-width:190px"><option value="">كل الإجراءات</option>' +
+      '<select class="select" id="auditAction" style="max-width:190px"><option value="">' + esc(ui('adm.allActions')) + '</option>' +
         actions.map(function (a) { return '<option value="' + esc(a) + '">' + esc(auditLabel(a)) + '</option>'; }).join('') +
       '</select>' +
-      '<input class="input" id="auditQ" placeholder="ابحث بالمستخدم أو التفاصيل" style="max-width:240px" />' +
-      '<button class="btn btn-ghost btn-sm" id="auditCsv">تصدير CSV</button>' +
+      '<input class="input" id="auditQ" placeholder="' + esc(ui('adm.auditSearch')) + '" style="max-width:240px" />' +
+      '<button class="btn btn-ghost btn-sm" id="auditCsv">' + esc(ui('adm.exportCsv')) + '</button>' +
     '</div><div class="sum-note mt-1" id="auditCount"></div></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الكيان</th><th>تفاصيل</th></tr></thead>' +
+      '<thead><tr><th>' + esc(ui('adm.thTime')) + '</th><th>' + esc(ui('adm.thActor')) + '</th><th>' + esc(ui('adm.thAction')) + '</th><th>' + esc(ui('adm.thEntity')) + '</th><th>' + esc(ui('adm.thDetails')) + '</th></tr></thead>' +
       '<tbody id="auditBody"></tbody></table></div></div>';
 
   function dayKey(iso) {
@@ -396,8 +369,8 @@ export async function auditPage() {
     const d = new Date(iso); const now = new Date();
     const diff = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) -
       new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-    if (diff === 0) return 'النهارده';
-    if (diff === 1) return 'امبارح';
+    if (diff === 0) return ui('adm.today');
+    if (diff === 1) return ui('adm.yesterday');
     return fmtDayShort(iso);
   }
 
@@ -426,34 +399,34 @@ export async function auditPage() {
         '<td class="small">' + esc(auditExtra(a.extra)) + '</td></tr>';
     });
     document.getElementById('auditBody').innerHTML = out ||
-      '<tr><td colspan="5" class="muted">مفيش سجل يطابق الفلتر</td></tr>';
-    document.getElementById('auditCount').textContent = 'الظاهر ' + list.length + ' من ' + all.length + ' في السجل';
+      '<tr><td colspan="5" class="muted">' + esc(ui('adm.noAuditMatch')) + '</td></tr>';
+    document.getElementById('auditCount').textContent = ui('adm.auditCount', { a: list.length, b: all.length });
   }
 
   function entityLabel(entity) {
     if (!entity) return '';
-    if (entity === 'user') return 'مستخدم';
-    if (entity === 'job') return 'إعلان';
-    if (entity === 'company') return 'شركة';
-    if (entity === 'application') return 'طلب';
-    if (entity === 'system') return 'النظام';
-    return 'سجل';
+    if (entity === 'user') return ui('adm.entUser');
+    if (entity === 'job') return ui('adm.entJob');
+    if (entity === 'company') return ui('adm.entCompany');
+    if (entity === 'application') return ui('adm.entApp');
+    if (entity === 'system') return ui('adm.entSystem');
+    return ui('adm.entLog');
   }
 
   document.getElementById('auditAction').addEventListener('change', function (e) { aState.action = e.target.value; paint(); });
   document.getElementById('auditQ').addEventListener('input', function (e) { aState.q = e.target.value; paint(); });
   document.getElementById('auditCsv').addEventListener('click', function () {
     const list = filtered();
-    const rowsCsv = [['الوقت', 'المستخدم', 'الإجراء', 'الكيان', 'تفاصيل']].concat(list.map(function (a) {
+    const rowsCsv = [[ui('adm.thTime'), ui('adm.thActor'), ui('adm.thAction'), ui('adm.thEntity'), ui('adm.thDetails')]].concat(list.map(function (a) {
       return [fmtDateTime(a.ts), a.actorName, auditLabel(a.action), entityLabel(a.entity), auditExtra(a.extra)];
     }));
     const body = rowsCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'سجل-التغييرات-وظفني.csv';
+    a.href = URL.createObjectURL(blob); a.download = ui('adm.auditCsvName');
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('اتصدّر ' + arPhrase(list.length, 'سطر', 'سطرين', 'سطور'), 'success');
+    toast(ui('adm.auditExported', { n: arPhrase(list.length, ui('adm.wordLine1'), ui('adm.wordLine2'), ui('adm.wordLineMany')) }), 'success');
   });
 
   paint();
