@@ -33,9 +33,9 @@ VERDICT=/tmp/rel-verdict.txt
 RUNID_FILE=/tmp/rel-run-id
 PART="${1:-}"
 
-LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة" "٥ صيغ العدد" "٦ الأرقام" "٧ اتجاه الأرقام" "٨ اتجاه الأرقام (باحث)")
+LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة" "٥ صيغ العدد" "٦ الأرقام" "٧ اتجاه الأرقام" "٨ اتجاه الأرقام (باحث)" "٩ تسريب الحالة")
 
-if [ "$PART" = "journey" ] || [ "$PART" = "bidi" ]; then
+if [ "$PART" = "journey" ] || [ "$PART" = "bidi" ] || [ "$PART" = "leak" ]; then
   RUNID=$(cat "$RUNID_FILE" 2>/dev/null || true)
   if [ -z "${RUNID:-}" ]; then RUNID=$(date +%s); echo "$RUNID" > "$RUNID_FILE"; fi
 else
@@ -62,6 +62,8 @@ final() {
   if [ "$missing" -gt 0 ]; then
     echo "== ناقص — مش مسموح بالريليز =="
     if [ "$PART" = "fast" ]; then echo "   كمّل بـ: bash release.sh journey"; fi
+    if [ "$PART" = "journey" ]; then echo "   كمّل بـ: bash release.sh bidi"; fi
+    if [ "$PART" = "bidi" ]; then echo "   كمّل بـ: bash release.sh leak"; fi
   elif [ "$bad" -gt 0 ]; then
     echo "== الريليز موقوف =="
   else
@@ -132,8 +134,33 @@ case "$PART" in
       phase bidiseeker 3130 scripts/bidi.js "٨ اتجاه الأرقام (باحث)" )
     gate_translation
     ;;
+  leak)
+    # ٩ تسريب الحالة: بيدوّر على قيم داخلية (cancelled, pending, sent…) ظاهرة على الشاشة.
+    # اتولد بعد باج حقيقي: كارت العرض الملغي في /me/offers كان بيعرض «cancelled» إنجليزي.
+    echo "— ٩ تسريب الحالة الداخلية (٤ أدوار، كل دور في بروسيس لوحده) —"
+    LDDIR=/tmp/rel-data-leak; rm -rf "$LDDIR"; mkdir -p "$LDDIR"
+    ( cd "$ROOT" && exec env PORT=3131 WZ_DATA_DIR="$LDDIR" node server.js > /tmp/rel-leak-server.log 2>&1 ) &
+    LSPID=$!
+    for _ in $(seq 1 60); do
+      if curl -s --max-time 2 "http://localhost:3131/api/health" | grep -q '"ok":true'; then break; fi
+      sleep 0.5
+    done
+    LOUT=""; LBAD=0; LSKIP=""
+    for LR in guest seeker employer admin; do
+      RES=$( cd "$ROOT" && ROLE="$LR" BASE="http://localhost:3131" node scripts/status-leak.js 2>&1 ); LRC=$?
+      if [ "$LRC" != "0" ]; then LBAD=$((LBAD+1)); LOUT="$LOUT $(echo "$RES" | grep '✗' | head -3 | tr '\n' ' ')"; fi
+      LSKIP="$LSKIP$(echo "$RES" | grep -o 'متخطّى[^—]*' | head -1)"
+    done
+    kill "$LSPID" 2>/dev/null; wait "$LSPID" 2>/dev/null
+    if [ "$LBAD" != "0" ]; then
+      line "٩ تسريب الحالة" "تسريب حالة داخلية: $LBAD دور فيهم قيم إنجليزية خام —$LOUT FAIL"
+    else
+      line "٩ تسريب الحالة" "تسريب الحالة: صفر قيمة داخلية ظاهرة على الشاشة في ٤ أدوار PASS"
+    fi
+    gate_translation
+    ;;
   *)
-    echo "استخدام: bash release.sh fast | journey | bidi"
+    echo "استخدام: bash release.sh fast | journey | bidi | leak"
     echo "مفيش وضع «كل حاجة مرة واحدة»: الشل بيقطع عند ١٢٠ ثانية، والمرحلتين مترابطين برقم تشغيل."
     trap - EXIT
     exit 2
