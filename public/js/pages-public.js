@@ -771,46 +771,46 @@ export async function jobPage(ctx) {
 
 function openApplyModal(job) {
   if (!state.user) return navigate('/login?next=/jobs/' + job.id);
-  if (state.user.role !== 'seeker') return toast('التقديم متاح لحسابات الباحثين عن عمل فقط', 'error');
+  if (state.user.role !== 'seeker') return toast(t('pub.apply.seekerOnly'), 'error');
   const questions = (job.questions || []).map(function (q) {
     return '<div class="field"><label>' + esc(q.text) + (q.required ? ' <span style="color:var(--danger)">*</span>' : '') + '</label>' +
       '<textarea class="textarea" name="q_' + esc(q.id) + '" data-q="' + esc(q.text) + '"' +
       (q.required ? ' data-required="1" aria-required="true"' : '') + ' rows="2"></textarea>' +
-      (q.required ? '<div class="hint">السؤال ده مطلوب.</div>' : '') + '</div>';
+      (q.required ? '<div class="hint">' + esc(t('pub.apply.questionRequired')) + '</div>' : '') + '</div>';
   }).join('');
   const hasCv = state.user.cvFile;
 
   openModal({
-    title: 'التقديم على: ' + job.title,
+    title: t('pub.apply.title', { job: job.title }),
     wide: true,
     body:
       '<div class="card mb-2" style="background:var(--surface-2)">' +
         '<div class="row-between"><div><strong>' + esc(state.user.name) + '</strong>' +
-        '<div class="muted small">' + esc(state.user.title || 'بدون مسمى وظيفي') + ' · ' + esc(state.user.city || '') + '</div></div>' +
-        '<span class="chip ' + (hasCv ? 'chip-brand' : 'chip-danger') + '">' + (hasCv ? 'سيرتك مرفقة: ' + LRI + esc(state.user.cvFile.name) + PDI : 'مفيش سيرة مرفوعة') + '</span></div>' +
-        (hasCv ? '' : '<p class="small muted mt-1 mb-0">تقدر ترفع سيرتك من <a href="/me/profile" data-link>ملفك الشخصي</a>، أو تكمل التقديم بملفك الحالي.</p>') +
+        '<div class="muted small">' + esc(state.user.title || t('pub.apply.noTitle')) + ' · ' + esc(state.user.city || '') + '</div></div>' +
+        '<span class="chip ' + (hasCv ? 'chip-brand' : 'chip-danger') + '">' + (hasCv ? esc(t('pub.apply.cvAttached', { name: LRI + esc(state.user.cvFile.name) + PDI })) : esc(t('pub.apply.noCv'))) + '</span></div>' +
+        (hasCv ? '' : '<p class="small muted mt-1 mb-0">' + esc(t('pub.apply.noCvHintPre')) + ' <a href="/me/profile" data-link>' + esc(t('pub.apply.noCvHintLink')) + '</a>' + esc(t('pub.apply.noCvHintPost')) + '</p>') +
       '</div>' +
-      '<div class="field"><label>رسالة تعريفية (اختياري)</label>' +
-        '<textarea class="textarea" id="coverLetter" placeholder="اكتب سطرين عن نفسك وليه مناسب للوظيفة..."></textarea>' +
-        '<div class="hint">نصيحة: اذكر مشروع قريب من متطلبات الوظيفة.</div></div>' +
+      '<div class="field"><label>' + esc(t('pub.apply.coverLabel')) + '</label>' +
+        '<textarea class="textarea" id="coverLetter" placeholder="' + esc(t('pub.apply.coverPh')) + '"></textarea>' +
+        '<div class="hint">' + esc(t('pub.apply.coverHint')) + '</div></div>' +
       (job.techTest && job.techTest.prompt
-        ? '<div class="field"><label>اختبار تقني' + (job.techTest.required ? ' *' : ' (اختياري)') + '</label>' +
+        ? '<div class="field"><label>' + esc(t('pub.apply.techLabel')) + (job.techTest.required ? ' *' : ' ' + esc(t('pub.apply.optional'))) + '</label>' +
           '<div class="card mb-1" style="background:var(--surface-2)"><span class="small">' + esc(job.techTest.prompt) + '</span></div>' +
-          '<textarea class="textarea" id="techAnswer" rows="4" placeholder="اكتب حلّك هنا..."></textarea></div>'
+          '<textarea class="textarea" id="techAnswer" rows="4" placeholder="' + esc(t('pub.apply.techPh')) + '"></textarea></div>'
         : '') +
       questions +
-      '<div class="field"><label>مرفقات إضافية (اختياري، حتى 3 ملفات)</label>' +
+      '<div class="field"><label>' + esc(t('pub.apply.filesLabel')) + '</label>' +
         '<input type="file" id="applyFiles" multiple hidden />' +
         '<div class="row" style="gap:8px;align-items:center">' +
-          '<button type="button" class="btn btn-outline btn-sm" id="pickFiles">ارفع ملف</button>' +
-          '<span class="small muted" id="filesName">مفيش ملفات مختارة</span>' +
-          '<button type="button" class="btn btn-ghost btn-sm" id="clearFiles" hidden>امسح</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="pickFiles">' + esc(t('pub.apply.pickFiles')) + '</button>' +
+          '<span class="small muted" id="filesName">' + esc(t('pub.apply.noFiles')) + '</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="clearFiles" hidden>' + esc(t('pub.apply.clearFiles')) + '</button>' +
         '</div></div>' +
       '<div id="applyPreview" class="card mb-2" style="background:var(--surface-2)">' +
-        '<strong class="small">معاينة قبل الإرسال</strong>' +
-        '<div class="small muted" id="previewText">اسمك + سيرتك + إجاباتك هتتبعت لصاحب العمل.</div></div>' +
+        '<strong class="small">' + esc(t('pub.apply.previewTitle')) + '</strong>' +
+        '<div class="small muted" id="previewText">' + esc(t('pub.apply.previewBody')) + '</div></div>' +
       '<div id="applyError"></div>',
-    footer: '<button class="btn btn-primary" id="submitApply">إرسال الطلب</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+    footer: '<button class="btn btn-primary" id="submitApply">' + esc(t('pub.apply.submit')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
     onMount: function (root, close) {
       const previewBox = root.querySelector('#previewText');
       function refreshPreview() {
@@ -819,11 +819,11 @@ function openApplyModal(job) {
         const answers = Array.from(root.querySelectorAll('[data-q]')).filter(function (t) { return t.value.trim(); });
         const files = root.querySelector('#applyFiles').files;
         const bits = [];
-        bits.push('الاسم: ' + state.user.name);
-        bits.push(hasCv ? 'السيرة: ' + LRI + state.user.cvFile.name + PDI : 'بدون سيرة مرفقة');
-        bits.push(cover ? 'رسالة تعريفية: ' + (cover.length > 90 ? cover.slice(0, 90) + '…' : cover) : 'بدون رسالة تعريفية');
-        bits.push('إجابات الأسئلة: ' + answers.length + ' من ' + (job.questions || []).length);
-        if (files && files.length) bits.push('مرفقات: ' + Array.from(files).map(function (x) { return LRI + x.name + PDI; }).join('، '));
+        bits.push(t('pub.apply.prevName', { name: state.user.name }));
+        bits.push(hasCv ? t('pub.apply.prevCv', { name: LRI + state.user.cvFile.name + PDI }) : t('pub.apply.prevNoCv'));
+        bits.push(cover ? t('pub.apply.prevCover', { text: (cover.length > 90 ? cover.slice(0, 90) + '…' : cover) }) : t('pub.apply.prevNoCover'));
+        bits.push(t('pub.apply.prevAnswers', { n: LRI + answers.length + PDI, total: LRI + (job.questions || []).length + PDI }));
+        if (files && files.length) bits.push(t('pub.apply.prevFiles', { list: Array.from(files).map(function (x) { return LRI + x.name + PDI; }).join('، ') }));
         previewBox.innerHTML = '<ul class="small" style="margin:6px 0 0;padding-inline-start:18px">' +
           bits.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
       }
@@ -844,7 +844,7 @@ function openApplyModal(job) {
           nameEl.textContent = Array.from(files).map(function (f) { return f.name; }).join('، ');
           clr.hidden = false;
         } else {
-          nameEl.textContent = 'مفيش ملفات مختارة';
+          nameEl.textContent = t('pub.apply.noFiles');
           clr.hidden = true;
         }
       }
@@ -862,9 +862,11 @@ function openApplyModal(job) {
         const tech = root.querySelector('#techAnswer');
         if (tech && !tech.value.trim()) { missing.push(tech); tech.classList.add('is-error'); tech.setAttribute('aria-invalid', 'true'); }
         if (missing.length) {
-          const names = missing.slice(0, 2).map(function (t) { return t.getAttribute('data-q') || 'الاختبار التقني'; });
+          const names = missing.slice(0, 2).map(function (el) { return el.getAttribute('data-q') || t('pub.apply.techName'); });
           errBox.innerHTML = '<div class="error-text">' +
-            (missing.length === 1 ? 'لسه محتاج تجاوب: ' + esc(names[0]) : 'لسه محتاج تجاوب على ' + missing.length + ' أسئلة مطلوبة: ' + esc(names.join(' · ')) + (missing.length > 2 ? ' …' : '')) +
+            (missing.length === 1
+              ? esc(t('pub.apply.missingOne', { name: names[0] }))
+              : esc(t('pub.apply.missingMany', { n: LRI + missing.length + PDI, names: names.join(' · ') })) + (missing.length > 2 ? ' …' : '')) +
             '</div>';
           missing[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
           missing[0].focus({ preventScroll: true });
@@ -872,7 +874,7 @@ function openApplyModal(job) {
         }
         errBox.innerHTML = '';
         btn.disabled = true;
-        btn.textContent = 'جاري الإرسال...';
+        btn.textContent = t('pub.apply.sending');
         const answers = Array.from(root.querySelectorAll('[data-q]')).map(function (t) {
           return { q: t.getAttribute('data-q'), a: t.value.trim() };
         }).filter(function (a) { return a.a; });
@@ -900,12 +902,12 @@ function openApplyModal(job) {
             }
           }
           close();
-          toast('تم إرسال طلبك — توافقك ' + res.match.total + '%', 'success');
+          toast(t('pub.apply.sent', { n: LRI + res.match.total + '%' + PDI }), 'success');
           navigate('/me/applications');
         } catch (e) {
           root.querySelector('#applyError').innerHTML = '<div class="error-text">' + esc(e.message) + '</div>';
           btn.disabled = false;
-          btn.textContent = 'إرسال الطلب';
+          btn.textContent = t('pub.apply.submit');
         }
       });
     }
