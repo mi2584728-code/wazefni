@@ -540,20 +540,18 @@ export async function jobPage(ctx) {
     const closed = /غير منشورة/.test(err.message || '');
     main().innerHTML = '<div class="empty" style="max-width:520px;margin:40px auto">' +
       '<div class="icon">' + (closed ? '🔒' : '🔍') + '</div>' +
-      '<h2>' + (closed ? 'الإعلان ده مقفول' : 'الوظيفة مش موجودة') + '</h2>' +
-      '<p>' + (closed
-        ? 'صاحب العمل قفل الإعلان، فمش بيقبل تقديمات جديدة. لو كنت قدّمت قبل كده، طلبك موجود في «طلباتي».'
-        : 'يمكن الرابط قديم أو الإعلان اتشال.') + '</p>' +
+      '<h2>' + esc(closed ? t('pub.job.closedTitle') : t('pub.job.notFoundTitle')) + '</h2>' +
+      '<p>' + esc(closed ? t('pub.job.closedBody') : t('pub.job.notFoundBody')) + '</p>' +
       '<div class="row" style="justify-content:center">' +
-        '<a class="btn btn-primary" href="/jobs" data-link>شوف وظائف تانية</a>' +
-        (closed ? '<a class="btn btn-outline" href="/me/applications" data-link>طلباتي</a>' : '') +
+        '<a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.job.otherJobs')) + '</a>' +
+        (closed ? '<a class="btn btn-outline" href="/me/applications" data-link>' + esc(t('me.ap.myApps')) + '</a>' : '') +
       '</div></div>';
     return;
   }
   const c = job.company || {};
 
   main().innerHTML =
-    '<a href="/jobs" data-link class="small">' + icon('arrow', 15) + ' رجوع للوظائف</a>' +
+    '<a href="/jobs" data-link class="small">' + icon('arrow', 15) + ' ' + esc(t('pub.job.backToJobs')) + '</a>' +
     '<div class="card mt-2">' +
       '<div class="job-hero">' + jobLogo(c, true) +
         '<div style="flex:1;min-width:220px">' +
@@ -568,81 +566,81 @@ export async function jobPage(ctx) {
             '<span class="chip chip-brand">' + esc(LABELS.mode[job.workMode] || job.workMode) + '</span>' +
             '<span class="chip">' + esc(LABELS.seniority[job.seniority] || job.seniority) + '</span>' +
             '<span class="chip">' + esc(LABELS.dept[job.dept] || job.dept) + '</span>' +
-            (job.featured ? '<span class="chip chip-accent">مميزة</span>' : '') +
+            (job.featured ? '<span class="chip chip-accent">' + esc(t('pub.job.featured')) + '</span>' : '') +
           '</div>' +
         '</div>' +
         '<div class="stack" style="min-width:200px">' +
           (job.myApplication
-            ? '<div class="card" style="padding:12px;background:var(--brand-100)"><strong>قدمت على الوظيفة دي</strong><div class="mt-1">' + badge(job.myApplication.status) + '</div><a class="btn btn-outline btn-sm mt-1" href="/me/applications" data-link>تابع طلبك</a></div>'
+            ? '<div class="card" style="padding:12px;background:var(--brand-100)"><strong>' + esc(t('pub.job.appliedCard')) + '</strong><div class="mt-1">' + badge(job.myApplication.status) + '</div><a class="btn btn-outline btn-sm mt-1" href="/me/applications" data-link>' + esc(t('pub.job.followApp')) + '</a></div>'
             : (state.user && state.user.role === 'seeker')
-              ? '<button class="btn btn-primary btn-lg" id="applyBtn">قدّم بضغطة</button>'
+              ? '<button class="btn btn-primary btn-lg" id="applyBtn">' + esc(t('pub.job.applyOneClick')) + '</button>'
               : state.user
-                ? '<div class="card" style="padding:12px;background:var(--surface-2)"><span class="small muted">التقديم متاح لحسابات الباحثين عن عمل. إنت داخل بحساب ' +
-                  (state.user.role === 'employer' ? 'صاحب عمل' : 'إدارة') + '.</span></div>'
-                : '<a class="btn btn-primary btn-lg" href="/login?next=/jobs/' + esc(job.id) + '" data-link>سجّل دخولك وقدّم</a>') +
-          '<button class="btn btn-outline" id="saveBtn">' + icon('bookmark', 16) + ' ' + (job.saved ? 'محفوظة' : 'حفظ الوظيفة') + '</button>' +
+                ? '<div class="card" style="padding:12px;background:var(--surface-2)"><span class="small muted">' + esc(t('pub.job.seekerOnly')) +
+                  esc(state.user.role === 'employer' ? t('pub.job.employerRole') : t('pub.job.adminRole')) + '.</span></div>'
+                : '<a class="btn btn-primary btn-lg" href="/login?next=/jobs/' + esc(job.id) + '" data-link>' + esc(t('pub.job.loginToApply')) + '</a>') +
+          '<button class="btn btn-outline" id="saveBtn">' + icon('bookmark', 16) + ' ' + esc(job.saved ? t('pub.job.savedBtn') : t('pub.job.saveBtn')) + '</button>' +
           '<button class="btn btn-outline btn-sm" id="alertBtn">' +
-            (job.alertCoveredBy ? 'تنبيه شغال: ' + esc(job.alertCoveredBy.name) : 'نبّهني على وظائف زي دي') + '</button>' +
+            esc(job.alertCoveredBy ? t('pub.job.alertActive', { name: job.alertCoveredBy.name }) : t('pub.job.alertCreate')) + '</button>' +
           '<div class="row">' +
-            '<button class="btn btn-outline btn-sm" id="shareBtn">نسخ الرابط</button>' +
-            '<a class="btn btn-outline btn-sm" id="waBtn" target="_blank" rel="noopener">واتساب</a>' +
-            '<button class="btn btn-outline btn-sm" id="printJob">طباعة</button>' +
-            '<button class="btn btn-ghost btn-sm" id="reportBtn">إبلاغ</button>' +
+            '<button class="btn btn-outline btn-sm" id="shareBtn">' + esc(t('pub.job.copyLink')) + '</button>' +
+            '<a class="btn btn-outline btn-sm" id="waBtn" target="_blank" rel="noopener">' + esc(t('pub.job.whatsapp')) + '</a>' +
+            '<button class="btn btn-outline btn-sm" id="printJob">' + esc(t('pub.job.print')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" id="reportBtn">' + esc(t('pub.job.report')) + '</button>' +
           '</div>' +
-          (job.isOwner ? '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/edit" data-link>تعديل الإعلان</a>' +
-            '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/applicants" data-link>المتقدمون (' + job.applicants + ')</a>' : '') +
+          (job.isOwner ? '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/edit" data-link>' + esc(t('pub.job.editJob')) + '</a>' +
+            '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/applicants" data-link>' + esc(t('pub.job.applicantsCount', { n: LRI + job.applicants + PDI })) + '</a>' : '') +
         '</div>' +
       '</div>' +
       '<div class="divider"></div>' +
       '<div class="grid grid-3" style="gap:10px">' +
-        '<div class="stat"><div class="label">آخر ميعاد للتقديم</div><div class="value" style="font-size:1.1rem">' + fmtDate(job.deadline) + '</div><div class="delta">فاضل ' + job.daysLeft + ' يوم</div></div>' +
-        '<div class="stat"><div class="label">سنوات الخبرة</div><div class="value" style="font-size:1.1rem">' + (job.minYears ? arPhrase(job.minYears, 'سنة', 'سنتين', 'سنوات') : 'بدون شرط') + '</div></div>' +
-        '<div class="stat"><div class="label">المؤهل</div><div class="value" style="font-size:1.1rem">' + esc(LABELS.education[job.education] || job.education) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.job.deadlineLabel')) + '</div><div class="value" style="font-size:1.1rem">' + fmtDate(job.deadline) + '</div><div class="delta">' + esc(t('pub.job.daysLeft', { n: LRI + job.daysLeft + PDI })) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.job.yearsLabel')) + '</div><div class="value" style="font-size:1.1rem">' + (job.minYears ? esc(tPlural('pub.job.yearsUnit', job.minYears)) : esc(t('pub.job.noYearsReq'))) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.job.educationLabel')) + '</div><div class="value" style="font-size:1.1rem">' + esc(LABELS.education[job.education] || job.education) + '</div></div>' +
       '</div>' +
       (job.salaryMin || job.salaryMax
         ? '<div class="card mt-2" style="background:var(--surface-2)"><div class="row-between">' +
-          '<div><strong>تقدير الراتب بعد الخصم</strong><div class="muted small">حساب تقريبي (تأمينات وضريبة ~22٪) مش عرض رسمي</div></div>' +
+          '<div><strong>' + esc(t('pub.job.netTitle')) + '</strong><div class="muted small">' + esc(t('pub.job.netHint')) + '</div></div>' +
           '<div class="text-end"><div class="salary" id="netSalary">—</div>' +
             '<div class="muted small" id="netSalaryBase">—</div>' +
             '<div class="muted small" id="marketRange">—</div></div></div></div>'
         : '') +
-      '<div class="row mt-2"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener" id="mapLink">موقع الشركة على الخريطة</a></div>' +
+      '<div class="row mt-2"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener" id="mapLink">' + esc(t('pub.job.mapLink')) + '</a></div>' +
     '</div>' +
 
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><h2>تفاصيل الوظيفة</h2><div class="prose">' + esc(job.description) + '</div></div>' +
+      '<div class="card"><h2>' + esc(t('pub.job.descTitle')) + '</h2><div class="prose">' + esc(job.description) + '</div></div>' +
       '<div class="stack">' +
-        '<div class="card"><h3>المهارات المطلوبة</h3><div class="job-tags">' +
+        '<div class="card"><h3>' + esc(t('pub.job.skillsTitle')) + '</h3><div class="job-tags">' +
           (job.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') +
         '</div></div>' +
-        '<div class="card"><h3>عن الشركة</h3><p class="muted">' + esc(c.about || '') + '</p>' +
+        '<div class="card"><h3>' + esc(t('pub.job.aboutCompany')) + '</h3><p class="muted">' + esc(c.about || '') + '</p>' +
           '<div class="row"><span class="chip">' + esc(c.industry || '') + '</span>' + (c.size ? '<span class="chip"><bdi dir="ltr">' + esc(c.size) + '</bdi></span>' : '') +
-          (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</div>' +
-          '<a class="btn btn-outline btn-sm mt-2" href="/companies/' + esc(c.id) + '" data-link>صفحة الشركة</a></div>' +
-        '<div class="card"><h3>إحصائيات</h3>' +
-          '<div class="row-between small"><span class="muted">عدد المتقدمين</span><strong>' + job.applicants + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">مشاهدات الإعلان</span><strong>' + job.views + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">تاريخ النشر</span><strong>' + fmtDate(job.createdAt) + '</strong></div>' +
+          (c.verified ? '<span class="chip chip-info">' + esc(t('pub.job.verified')) + '</span>' : '') + '</div>' +
+          '<a class="btn btn-outline btn-sm mt-2" href="/companies/' + esc(c.id) + '" data-link>' + esc(t('pub.job.companyPage')) + '</a></div>' +
+        '<div class="card"><h3>' + esc(t('pub.job.statsTitle')) + '</h3>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statApplicants')) + '</span><strong>' + job.applicants + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statViews')) + '</span><strong>' + job.views + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statPublished')) + '</span><strong>' + fmtDate(job.createdAt) + '</strong></div>' +
         '</div>' +
       '</div>' +
     '</div>' +
 
-    '<section class="section"><h2>أسئلة وأجوبة</h2>' +
+    '<section class="section"><h2>' + esc(t('pub.job.qaTitle')) + '</h2>' +
       '<div id="qaList" class="stack"></div>' +
       (state.user
-        ? '<form class="card mt-2" id="qaForm"><label>اسأل صاحب العمل</label>' +
-          '<textarea class="textarea" name="text" rows="2" maxlength="500" placeholder="مثال: الشغل عن بعد ولا من المكتب؟"></textarea>' +
-          '<button class="btn btn-outline btn-sm mt-1" type="submit">إرسال السؤال</button></form>'
-        : '<p class="small muted mt-2">سجّل دخولك عشان تسأل.</p>') +
+        ? '<form class="card mt-2" id="qaForm"><label>' + esc(t('pub.job.askLabel')) + '</label>' +
+          '<textarea class="textarea" name="text" rows="2" maxlength="500" placeholder="' + esc(t('pub.job.askPlaceholder')) + '"></textarea>' +
+          '<button class="btn btn-outline btn-sm mt-1" type="submit">' + esc(t('pub.job.sendQuestion')) + '</button></form>'
+        : '<p class="small muted mt-2">' + esc(t('pub.job.loginToAsk')) + '</p>') +
     '</section>' +
 
     '<section class="section"><div class="row-between mb-1">' +
-      '<h2 class="mb-0">وظائف مشابهة</h2>' +
-      (job.dept ? '<a class="btn btn-ghost btn-sm" data-link href="/jobs?dept=' + encodeURIComponent(job.dept) + '">شوف كل وظائف ' + esc(LABELS.dept[job.dept] || 'القسم ده') + '</a>' : '') +
+      '<h2 class="mb-0">' + esc(t('pub.job.similarTitle')) + '</h2>' +
+      (job.dept ? '<a class="btn btn-ghost btn-sm" data-link href="/jobs?dept=' + encodeURIComponent(job.dept) + '">' + esc(t('pub.job.seeAllDept', { dept: LABELS.dept[job.dept] || t('pub.job.deptFallback') })) + '</a>' : '') +
     '</div>' +
     (job.similar && job.similar.length
       ? '<div class="stack">' + job.similar.map(similarCard).join('') + '</div>'
-      : '<div class="empty">مفيش وظائف مشابهة للإعلان ده دلوقتي. <a data-link href="/jobs">شوف كل الوظائف</a></div>') +
+      : '<div class="empty">' + esc(t('pub.job.noSimilar')) + ' <a data-link href="/jobs">' + esc(t('pub.job.seeAllJobs')) + '</a></div>') +
     '</section>';
 
   if (state.user) api('/jobs/' + job.id + '/view', { method: 'POST' }).catch(function () {});
@@ -657,20 +655,20 @@ export async function jobPage(ctx) {
     // الرقم ده صافي متوسط النطاق — لازم يتقال عشان مايتقريش كأنه صافي الحد الأدنى
     const baseEl = document.getElementById('netSalaryBase');
     if (baseEl) {
-      baseEl.textContent = 'محسوب على متوسط النطاق ' + LRI + avg.toLocaleString('en-US') + ' ج.م' + PDI +
-        (min && max ? ' · لو على الحد الأدنى ' + LRI + netOf(min).toLocaleString('en-US') + PDI + ' ج.م' : '');
+      baseEl.textContent = t('pub.job.netBase', { avg: LRI + avg.toLocaleString('en-US') + ' ج.م' + PDI }) +
+        (min && max ? t('pub.job.netMin', { min: LRI + netOf(min).toLocaleString('en-US') + PDI }) : '');
     }
     api('/insights').then(function (ins) {
       const row = (ins.depts || []).filter(function (d) { return d.dept === job.dept; })[0];
       const marketEl = document.getElementById('marketRange');
       if (row && marketEl) {
-        marketEl.textContent = 'مدى السوق: ' + LRI + row.min.toLocaleString('en-US') + ' - ' + row.max.toLocaleString('en-US') + ' ج.م' + PDI;
+        marketEl.textContent = t('pub.job.marketRange', { range: LRI + row.min.toLocaleString('en-US') + ' - ' + row.max.toLocaleString('en-US') + ' ج.م' + PDI });
       }
     }).catch(function () {});
   }
   const mapLink = document.getElementById('mapLink');
   mapLink.href = 'https://www.google.com/maps/search/' + encodeURIComponent((c.name || '') + ' ' + (job.city || ''));
-  mapLink.textContent = 'موقع ' + (c.name || 'الشركة') + ' في ' + job.city;
+  mapLink.textContent = t('pub.job.mapText', { company: c.name || t('pub.job.companyFallback'), city: job.city || '' });
 
   const qaList = document.getElementById('qaList');
   async function loadQA() {
@@ -679,10 +677,10 @@ export async function jobPage(ctx) {
       ? data.questions.map(function (q) {
           return '<div class="card"><strong>' + esc(q.text) + '</strong>' +
             '<div class="muted small">' + esc(q.askerName) + ' · ' + fmtRelative(q.createdAt) + '</div>' +
-            (q.answer ? '<div class="mt-1" style="background:var(--brand-100);padding:8px;border-radius:8px"><strong>رد صاحب العمل:</strong> ' + esc(q.answer) + '</div>' : '<div class="small muted mt-1">لسه مفيش رد</div>') +
+            (q.answer ? '<div class="mt-1" style="background:var(--brand-100);padding:8px;border-radius:8px"><strong>' + esc(t('pub.job.qaAnswerPrefix')) + '</strong> ' + esc(q.answer) + '</div>' : '<div class="small muted mt-1">' + esc(t('pub.job.qaNoAnswer')) + '</div>') +
             '</div>';
         }).join('')
-      : '<div class="empty">مفيش أسئلة على الإعلان ده — كن أول واحد يسأل</div>';
+      : '<div class="empty">' + esc(t('pub.job.qaEmpty')) + '</div>';
   }
   await loadQA();
   const qaForm = document.getElementById('qaForm');
@@ -693,7 +691,7 @@ export async function jobPage(ctx) {
       if (!text) return;
       await api('/jobs/' + job.id + '/questions', { method: 'POST', body: { text: text } });
       e.target.reset();
-      toast('تم إرسال سؤالك', 'success');
+      toast(t('pub.job.questionSent'), 'success');
       loadQA();
     });
   }
@@ -707,13 +705,13 @@ export async function jobPage(ctx) {
       if (job.saved) {
         await api('/jobs/' + job.id + '/save', { method: 'DELETE' });
         job.saved = false;
-        toast('تم إزالة الوظيفة من المحفوظات');
+        toast(t('pub.job.unsavedToast'));
       } else {
         await api('/jobs/' + job.id + '/save', { method: 'POST' });
         job.saved = true;
-        toast('تم حفظ الوظيفة', 'success');
+        toast(t('pub.job.savedToast'), 'success');
       }
-      document.getElementById('saveBtn').innerHTML = icon('bookmark', 16) + ' ' + (job.saved ? 'محفوظة' : 'حفظ الوظيفة');
+      document.getElementById('saveBtn').innerHTML = icon('bookmark', 16) + ' ' + esc(job.saved ? t('pub.job.savedBtn') : t('pub.job.saveBtn'));
     } catch (e) { toast(e.message, 'error'); }
   });
 
@@ -723,13 +721,13 @@ export async function jobPage(ctx) {
   document.getElementById('reportBtn').addEventListener('click', function () {
     if (!state.user) return navigate('/login?next=/jobs/' + job.id);
     openModal({
-      title: 'الإبلاغ عن الإعلان',
-      body: '<div class="field"><label>السبب</label><select class="select" id="repReason">' +
-        ['معلومات مضللة', 'وظيفة وهمية', 'محتوى غير لائق', 'طلب فلوس من المتقدم', 'أخرى'].map(function (r) {
-          return '<option>' + r + '</option>';
+      title: t('pub.job.reportTitle'),
+      body: '<div class="field"><label>' + esc(t('pub.job.reportReason')) + '</label><select class="select" id="repReason">' +
+        [1, 2, 3, 4, 5].map(function (n) {
+          return '<option>' + esc(t('pub.job.reason' + n)) + '</option>';
         }).join('') + '</select></div>' +
-        '<div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea class="textarea" id="repNote" rows="3"></textarea></div>',
-      footer: '<button class="btn btn-danger" id="sendReport">إرسال الإبلاغ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        '<div class="field"><label>' + esc(t('pub.job.reportNote')) + '</label><textarea class="textarea" id="repNote" rows="3"></textarea></div>',
+      footer: '<button class="btn btn-danger" id="sendReport">' + esc(t('pub.job.reportSend')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#sendReport').addEventListener('click', async function () {
           await api('/jobs/' + job.id + '/report', {
@@ -737,7 +735,7 @@ export async function jobPage(ctx) {
             body: { reason: root.querySelector('#repReason').value, note: root.querySelector('#repNote').value }
           });
           close();
-          toast('تم إرسال الإبلاغ للإدارة', 'success');
+          toast(t('pub.job.reportSent'), 'success');
         });
       }
     });
@@ -745,9 +743,9 @@ export async function jobPage(ctx) {
   const alertBtn = document.getElementById('alertBtn');
   if (alertBtn) alertBtn.addEventListener('click', async function () {
     if (!state.user) return navigate('/login?next=/jobs/' + job.id);
-    if (state.user.role !== 'seeker') return toast('التنبيهات متاحة لحسابات الباحثين عن عمل', 'error');
+    if (state.user.role !== 'seeker') return toast(t('pub.job.alertsSeekerOnly'), 'error');
     if (job.alertCoveredBy) return navigate('/me/saved');
-    const name = ('وظائف زي ' + job.title + (job.city ? ' في ' + job.city : '')).slice(0, 80);
+    const name = t('pub.job.alertName', { title: job.title, city: job.city || '' }).slice(0, 80);
     try {
       await api('/saved-searches', {
         method: 'POST',
@@ -757,17 +755,17 @@ export async function jobPage(ctx) {
         }
       });
       job.alertCoveredBy = { name: name };
-      alertBtn.textContent = 'تنبيه شغال: ' + name;
-      toast('عملتلك تنبيه على وظائف زي دي — هتلاقيه في المحفوظات', 'success');
+      alertBtn.textContent = t('pub.job.alertActive', { name: name });
+      toast(t('pub.job.alertMade'), 'success');
     } catch (e) { toast(e.message, 'error'); }
   });
   document.getElementById('shareBtn').addEventListener('click', async function () {
     const url = location.origin + '/jobs/' + job.id;
     try {
       await navigator.clipboard.writeText(url);
-      toast('تم نسخ الرابط', 'success');
+      toast(t('pub.job.linkCopied'), 'success');
     } catch (e) {
-      openModal({ title: 'رابط الوظيفة', body: '<input class="input" value="' + esc(url) + '" readonly />' });
+      openModal({ title: t('pub.job.jobLinkTitle'), body: '<input class="input" value="' + esc(url) + '" readonly />' });
     }
   });
 }
