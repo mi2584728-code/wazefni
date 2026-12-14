@@ -1246,41 +1246,41 @@ export async function loginPage() {
   main().innerHTML =
     '<div style="max-width:460px;margin:30px auto">' +
       '<div class="card">' +
-        '<h1 class="mb-1">تسجيل الدخول</h1>' +
-        '<p class="muted">أهلاً بيك تاني في وظفني.</p>' +
+        '<h1 class="mb-1">' + esc(t('pub.auth.loginTitle')) + '</h1>' +
+        '<p class="muted">' + esc(t('pub.auth.loginLead')) + '</p>' +
         '<form id="loginForm">' +
-          '<div class="field"><label for="email">البريد الإلكتروني</label>' +
+          '<div class="field"><label for="email">' + esc(t('pub.auth.email')) + '</label>' +
             '<input class="input" id="email" name="email" type="email" autocomplete="email" required /></div>' +
-          '<div class="field"><label for="password">كلمة المرور</label>' +
+          '<div class="field"><label for="password">' + esc(t('pub.auth.password')) + '</label>' +
             '<input class="input" id="password" name="password" type="password" autocomplete="current-password" required /></div>' +
           '<div id="loginError"></div>' +
-          '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
+          '<button class="btn btn-primary btn-block" type="submit">' + esc(t('pub.auth.loginBtn')) + '</button>' +
         '</form>' +
         '<form id="twoFaForm" class="hidden mt-2">' +
-          '<p class="small muted">حسابك مفعّل عليه التحقق بخطوتين. اكتب الكود اللي في تطبيق المصادقة (أو كود استرجاع).</p>' +
-          '<div class="field"><label for="twoFaCode">الكود</label>' +
+          '<p class="small muted">' + esc(t('pub.auth.twoFaBody')) + '</p>' +
+          '<div class="field"><label for="twoFaCode">' + esc(t('pub.auth.code')) + '</label>' +
             '<input class="input" id="twoFaCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" required /></div>' +
           '<div id="twoFaError"></div>' +
-          '<button class="btn btn-primary btn-block" type="submit">تأكيد الدخول</button>' +
+          '<button class="btn btn-primary btn-block" type="submit">' + esc(t('pub.auth.twoFaBtn')) + '</button>' +
         '</form>' +
         '<div class="divider"></div>' +
-        '<p class="small muted mb-2">أو ادخل بضغطة واحدة بحساب عرض جاهز — كل زرار بيدخّلك فعلاً على الشاشة بتاعته:</p>' +
+        '<p class="small muted mb-2">' + esc(t('pub.auth.demoLead')) + '</p>' +
         '<div class="role-demo">' +
           '<button type="button" class="role-btn" data-demo="seeker">' +
-            '<span class="role-title">باحث عن عمل</span>' +
-            '<span class="role-note">الوظائف والبحث، ملفه وسيرته الذاتية، طلباته ومقابلاته، والرسائل</span>' +
+            '<span class="role-title">' + esc(t('pub.auth.roleSeeker')) + '</span>' +
+            '<span class="role-note">' + esc(t('pub.auth.roleSeekerNote')) + '</span>' +
           '</button>' +
           '<button type="button" class="role-btn" data-demo="employer">' +
-            '<span class="role-title">صاحب عمل</span>' +
-            '<span class="role-note">إعلاناته، المتقدمون وفرزهم، المقابلات، صفحة الشركة، وتقارير التوظيف</span>' +
+            '<span class="role-title">' + esc(t('pub.auth.roleEmployer')) + '</span>' +
+            '<span class="role-note">' + esc(t('pub.auth.roleEmployerNote')) + '</span>' +
           '</button>' +
           '<button type="button" class="role-btn" data-demo="admin">' +
-            '<span class="role-title">إدارة</span>' +
-            '<span class="role-note">كل المستخدمين والشركات والإعلانات، المراجعة والتذاكر وسجل التغييرات (بيانات التواصل مقنّعة)</span>' +
+            '<span class="role-title">' + esc(t('pub.auth.roleAdmin')) + '</span>' +
+            '<span class="role-note">' + esc(t('pub.auth.roleAdminNote')) + '</span>' +
           '</button>' +
         '</div>' +
-        '<p class="small muted mt-2">كل الأزرار دي حسابات عرض وهمية على بيانات تجريبية — مفيش بيانات حقيقية فيها.</p>' +
-        '<p class="small muted mt-2 mb-0">مفيش حساب؟ <a href="/register" data-link>سجّل الآن</a></p>' +
+        '<p class="small muted mt-2">' + esc(t('pub.auth.demoNote')) + '</p>' +
+        '<p class="small muted mt-2 mb-0">' + esc(t('pub.auth.noAccount')) + ' <a href="/register" data-link>' + esc(t('pub.auth.registerNow')) + '</a></p>' +
       '</div>' +
     '</div>';
 
@@ -1293,7 +1293,7 @@ export async function loginPage() {
       const res = await api('/auth/2fa', { method: 'POST', body: { ticket: twoFaTicket, code: code } });
       state.user = res.user;
       window.__wz.refreshHeader();
-      toast('أهلاً ' + res.user.name, 'success');
+      toast(t('pub.auth.welcome', { name: res.user.name }), 'success');
       navigate(next || (res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications'));
     } catch (err) {
       document.getElementById('twoFaError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
@@ -1314,7 +1314,7 @@ export async function loginPage() {
       }
       state.user = res.user;
       window.__wz.refreshHeader();
-      toast('أهلاً ' + res.user.name, 'success');
+      toast(t('pub.auth.welcome', { name: res.user.name }), 'success');
       const target = next || (res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications');
       navigate(target);
     } catch (err) {
@@ -1331,7 +1331,7 @@ export async function loginPage() {
         const res = await api('/auth/demo', { method: 'POST', body: { role: role } });
         state.user = res.user;
         window.__wz.refreshHeader();
-        toast('دخلت كـ ' + res.user.name, 'success');
+        toast(t('pub.auth.signedInAs', { name: res.user.name }), 'success');
         navigate(next || (res.user.role === 'employer' ? '/employer' : res.user.role === 'admin' ? '/admin' : '/me/applications'));
       } catch (err) {
         document.getElementById('loginError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
@@ -1346,36 +1346,36 @@ export async function registerPage() {
   main().innerHTML =
     '<div style="max-width:560px;margin:30px auto">' +
       '<div class="card">' +
-        '<h1 class="mb-1">حساب جديد</h1>' +
+        '<h1 class="mb-1">' + esc(t('pub.auth.registerTitle')) + '</h1>' +
         '<div class="card" style="background:var(--bg-soft);border:1px solid var(--line);padding:12px;margin-bottom:14px">' +
-          '<strong class="small">التسجيل مقفول في النسخة التجريبية.</strong>' +
-          '<p class="small muted mb-0">دي نسخة عرض على استضافة عامة، فمش بنستقبل حسابات جديدة. جرّب الحسابات الجاهزة من صفحة ' +
-            '<a href="/login" data-link>تسجيل الدخول</a> — باحث أو صاحب عمل، بضغطة واحدة.</p>' +
+          '<strong class="small">' + esc(t('pub.auth.closedTitle')) + '</strong>' +
+          '<p class="small muted mb-0">' + esc(t('pub.auth.closedBodyPre')) + ' ' +
+            '<a href="/login" data-link>' + esc(t('pub.auth.loginTitle')) + '</a>' + esc(t('pub.auth.closedBodyPost')) + '</p>' +
         '</div>' +
-        '<p class="muted">اختار نوع الحساب وابدأ في دقيقة.</p>' +
+        '<p class="muted">' + esc(t('pub.auth.chooseRole')) + '</p>' +
         '<form id="regForm">' +
           '<div class="row mb-2" id="roleToggle">' +
-            '<button type="button" class="btn btn-primary" data-role="seeker">باحث عن عمل</button>' +
-            '<button type="button" class="btn btn-outline" data-role="employer">صاحب عمل</button>' +
+            '<button type="button" class="btn btn-primary" data-role="seeker">' + esc(t('pub.auth.roleSeeker')) + '</button>' +
+            '<button type="button" class="btn btn-outline" data-role="employer">' + esc(t('pub.auth.roleEmployer')) + '</button>' +
           '</div>' +
           '<input type="hidden" name="role" value="seeker" />' +
-          '<div class="field"><label>الاسم بالكامل</label><input class="input" name="name" required /></div>' +
-          '<div class="field"><label>البريد الإلكتروني</label><input class="input" name="email" type="email" required /></div>' +
-          '<div class="field"><label>كلمة المرور</label><input class="input" name="password" type="password" minlength="6" required />' +
-            '<div class="hint">6 حروف على الأقل.</div></div>' +
-          '<div class="field"><label>المدينة</label><input class="input" name="city" /></div>' +
+          '<div class="field"><label>' + esc(t('pub.auth.fullName')) + '</label><input class="input" name="name" required /></div>' +
+          '<div class="field"><label>' + esc(t('pub.auth.email')) + '</label><input class="input" name="email" type="email" required /></div>' +
+          '<div class="field"><label>' + esc(t('pub.auth.password')) + '</label><input class="input" name="password" type="password" minlength="6" required />' +
+            '<div class="hint">' + esc(t('pub.auth.passwordHint')) + '</div></div>' +
+          '<div class="field"><label>' + esc(t('pub.co.city')) + '</label><input class="input" name="city" /></div>' +
           '<div id="employerFields" class="hidden">' +
-            '<div class="field"><label>اسم الشركة</label><input class="input" name="companyName" /></div>' +
-            '<div class="field"><label>مسمى وظيفتك</label><input class="input" name="jobTitle" /></div>' +
+            '<div class="field"><label>' + esc(t('pub.auth.companyName')) + '</label><input class="input" name="companyName" /></div>' +
+            '<div class="field"><label>' + esc(t('pub.auth.jobTitle')) + '</label><input class="input" name="jobTitle" /></div>' +
           '</div>' +
           '<label class="row small mb-2" style="gap:8px;align-items:flex-start;cursor:pointer">' +
             '<input type="checkbox" name="acceptTerms" id="acceptTerms" required style="margin-top:3px" />' +
-            '<span>أوافق على <a href="/terms" data-link>شروط الاستخدام</a> و<a href="/privacy" data-link>سياسة الخصوصية</a>، وبوافق على معالجة بياناتي لأغراض التوظيف.</span>' +
+            '<span>' + esc(t('pub.auth.agreePre')) + ' <a href="/terms" data-link>' + esc(t('pub.auth.termsLink')) + '</a>' + esc(t('pub.auth.agreeMid')) + ' <a href="/privacy" data-link>' + esc(t('pub.auth.privacyLink')) + '</a>' + esc(t('pub.auth.agreePost')) + '</span>' +
           '</label>' +
           '<div id="regError"></div>' +
-          '<button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>' +
+          '<button class="btn btn-primary btn-block" type="submit">' + esc(t('pub.auth.createBtn')) + '</button>' +
         '</form>' +
-        '<p class="small muted mt-2 mb-0">عندك حساب؟ <a href="/login" data-link>ادخل</a></p>' +
+        '<p class="small muted mt-2 mb-0">' + esc(t('pub.auth.hasAccount')) + ' <a href="/login" data-link>' + esc(t('pub.auth.signIn')) + '</a></p>' +
       '</div>' +
     '</div>';
 
@@ -1397,7 +1397,7 @@ export async function registerPage() {
       const res = await api('/auth/register', { method: 'POST', body: formData(e.target) });
       state.user = res.user;
       window.__wz.refreshHeader();
-      toast('تم إنشاء الحساب', 'success');
+      toast(t('pub.auth.created'), 'success');
       navigate(res.user.role === 'employer' ? '/employer' : '/me/profile');
     } catch (err) {
       document.getElementById('regError').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
