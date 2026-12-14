@@ -1158,6 +1158,7 @@ export async function companyPage(ctx) {
         return;
       }
       await api('/companies/' + c.id + '/follow', { method: 'POST' });
+      toast(t('pub.co.followed', { name: c.name || t('pub.co.theCompany') }), 'success');
       companyPage(ctx);
     } catch (err) { toast(err.message, 'error'); }
   });

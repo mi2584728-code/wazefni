@@ -520,6 +520,7 @@ export const STRINGS = {
   'pub.co.seeAll': { ar: 'شوف الكل', en: 'See all' },
   'pub.co.noJobs': { ar: 'مفيش وظائف منشورة حالياً', en: 'No jobs published right now' },
   'pub.co.unfollowed': { ar: 'بطّلت متابعة {name}', en: 'You unfollowed {name}' },
+  'pub.co.followed': { ar: 'بتتابع {name}', en: 'You follow {name}' },
   'pub.co.refollowed': { ar: 'رجعت تتابع {name}', en: 'You follow {name} again' },
   'pub.co.undo': { ar: 'تراجع', en: 'Undo' },
   'pub.co.theCompany': { ar: 'الشركة', en: 'the company' },
