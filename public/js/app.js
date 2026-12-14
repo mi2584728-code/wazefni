@@ -4,7 +4,7 @@
 
 import {
   state, api, icon, avatar, esc, toast, navigate, route, bootRouter,
-  resolveRoute, currentPath, el, fmtRelative, notifyMobile, watchTables
+  resolveRoute, currentPath, el, fmtRelative, notifyMobile, watchTables, notifHref
 } from './core.js';
 import { initLang, toggleLang, applyI18n, isEnglish } from './i18n.js';
 import { t } from './i18n-keys.js';
@@ -242,7 +242,8 @@ async function refreshNotifications() {
       '</div>' +
       (data.notifications.length
         ? data.notifications.map(function (n) {
-            return '<a class="notif-item ' + (n.read ? '' : 'unread') + '" href="#" data-notif="' + n.id + '">' +
+            const href = notifHref(n, state.user && state.user.role) || '/me/notifications';
+            return '<a class="notif-item ' + (n.read ? '' : 'unread') + '" href="' + esc(href) + '" data-link data-notif="' + n.id + '">' +
               esc(n.text) + '<span class="when">' + fmtRelative(n.createdAt) + '</span></a>';
           }).join('')
         : '<div style="padding:24px;text-align:center" class="muted">' + esc(t('chrome.noNotifs')) + '</div>') +
@@ -257,10 +258,10 @@ async function refreshNotifications() {
     const notifAll = document.getElementById('notifAll');
     if (notifAll) notifAll.addEventListener('click', function () { panel.hidden = true; });
     panel.querySelectorAll('[data-notif]').forEach(function (a) {
-      a.addEventListener('click', async function (e) {
-        e.preventDefault();
+      a.addEventListener('click', async function () {
+        // بنعلّمها مقروءة وبنسيب التنقل يحصل (كان بيمنع التنقل ويسجّل مقروء وبس)
         const id = a.getAttribute('data-notif');
-        await api('/notifications/' + id + '/read', { method: 'POST' });
+        try { await api('/notifications/' + id + '/read', { method: 'POST' }); } catch (e) {}
         refreshNotifications();
       });
     });

@@ -6,7 +6,7 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, fmtMoney, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
-  loading, formData, askPushPermission, arPhrase, arNoun
+  loading, formData, askPushPermission, arPhrase, arNoun, notifHref
 } from './core.js';
 // ui/uiPlural/uiNoun: نفس أسماء i18n لكن مسمّاة كده عشان الصفحات فيها متغيّرات اسمها t
 import { t as ui, tPlural as uiPlural } from './i18n-keys.js';
@@ -1932,19 +1932,7 @@ export async function notificationsPage() {
     suggestion: ui('me.nt.type.suggestion'), system: ui('me.nt.type.system')
   };
   // تحويل مرجع الإشعار (معرّف) لمسار حقيقي بدل ما الزرار يودّي على صفحة مش موجودة
-  function notifHref(n) {
-    const l = String((n && n.link) || '');
-    if (!l) return '';
-    if (l.charAt(0) === '/') return l;
-    if (/^job-/.test(l)) return '/jobs/' + l;
-    if (/^app-/.test(l)) return state.user && state.user.role === 'employer' ? '/employer/applicants/' + l : '/me/applications/' + l;
-    if (/^thr-/.test(l)) return '/messages/' + l;
-    if (/^int-/.test(l)) return '/me/interviews';
-    if (/^svs-/.test(l)) return '/me/saved';
-    if (/^cmp-/.test(l)) return '/companies/' + l;
-    if (l === 'jobs') return '/jobs';
-    return '';
-  }
+  function notifHrefLocal(n) { return notifHref(n, state.user && state.user.role); }
 
   function link(o) {
     const p = [];
@@ -1986,7 +1974,7 @@ export async function notificationsPage() {
               '<div><div' + (n.read ? ' class="muted"' : '') + '>' + esc(n.text) + '</div>' +
               '<div class="small muted mt-1">' + esc(TYPE_LABELS[n.type] || n.type) + ' · ' + fmtRelative(n.createdAt) + '</div></div>' +
               '<div class="row" style="gap:6px">' +
-                (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link data-opennotif="' + esc(n.id) + '" href="' + esc(notifHref(n)) + '">' + esc(ui('me.nt.open')) + '</a>' : '') +
+                (notifHrefLocal(n) ? '<a class="btn btn-ghost btn-sm" data-link data-opennotif="' + esc(n.id) + '" href="' + esc(notifHrefLocal(n)) + '">' + esc(ui('me.nt.open')) + '</a>' : '') +
                 (n.read ? '' : '<button class="btn btn-ghost btn-sm" data-read="' + esc(n.id) + '">' + esc(ui('me.nt.markRead')) + '</button>') +
                 '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">' + esc(ui('me.nt.delete')) + '</button>' +
               '</div>' +

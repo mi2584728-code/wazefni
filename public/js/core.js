@@ -362,6 +362,22 @@ export function toast(message, type, opts) {
 
 // ---------- نوافذ ----------
 
+// رابط الإشعار: بيحوّل معرّف العنصر (job-…/app-…/thr-…) لصفحته حسب دور المستخدم.
+// مستخدمة في صفحة الإشعارات وفي لوحة الجرس — قبل كده الجرس كان بيسجّل «مقروء» وبس ومش بينقل.
+export function notifHref(n, role) {
+  const l = String((n && n.link) || '');
+  if (!l) return '';
+  if (l.charAt(0) === '/') return l;
+  if (/^job-/.test(l)) return '/jobs/' + l;
+  if (/^app-/.test(l)) return role === 'employer' ? '/employer/applicants/' + l : '/me/applications/' + l;
+  if (/^thr-/.test(l)) return '/messages/' + l;
+  if (/^int-/.test(l)) return '/me/interviews';
+  if (/^svs-/.test(l)) return '/me/saved';
+  if (/^cmp-/.test(l)) return '/companies/' + l;
+  if (l === 'jobs') return '/jobs';
+  return '';
+}
+
 export function openModal(opts) {
   const root = document.getElementById('modalRoot');
   const backdrop = el(
