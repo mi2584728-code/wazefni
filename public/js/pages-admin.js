@@ -425,11 +425,15 @@ export async function auditPage() {
   document.getElementById('auditAction').addEventListener('change', function (e) { aState.action = e.target.value; paint(); });
   document.getElementById('auditQ').addEventListener('input', function (e) { aState.q = e.target.value; paint(); });
   // فلتر التاريخ كان موجود في السيرفر من غير أي واجهة — بقى له خانتين من/إلى
+  // رقم الطلب: تغييرين سريعين كانوا ممكن يخلّوا رد قديم يوصل بعد الجديد ويرسم نتيجة غلط
+  let auditSeq = 0;
   async function reloadAudit() {
+    const mySeq = ++auditSeq;
     const params = [];
     if (aState.from) params.push('from=' + encodeURIComponent(aState.from));
     if (aState.to) params.push('to=' + encodeURIComponent(aState.to));
     const res = await api('/admin/audit' + (params.length ? '?' + params.join('&') : ''));
+    if (mySeq !== auditSeq) return;
     all = (res.audit || []).slice();
     totalAll = res.total || all.length;
     paint();
