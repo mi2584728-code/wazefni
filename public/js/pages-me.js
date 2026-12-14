@@ -23,8 +23,8 @@ function requireRole(role) {
     return false;
   }
   if (role && state.user.role !== role) {
-    main().innerHTML = '<div class="empty"><h2>الصفحة دي مش لحسابك</h2><p>سجّل بحساب ' +
-      (role === 'seeker' ? 'باحث عن عمل' : 'صاحب عمل') + ' للوصول.</p></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.guard.title')) + '</h2><p>' +
+      esc(ui('me.guard.signInAs')) + ' ' + esc(role === 'seeker' ? ui('me.guard.seeker') : ui('me.guard.employer')) + ' ' + esc(ui('me.guard.tail')) + '</p></div>';
     return false;
   }
   return true;
@@ -615,7 +615,7 @@ export async function cvPage() {
         });
         root.querySelector('#copyCl').addEventListener('click', async function () {
           await navigator.clipboard.writeText(root.querySelector('#clText').value);
-          toast('تم النسخ', 'success');
+          toast(ui('me.cv.copied'), 'success');
         });
       }
     });
@@ -860,12 +860,12 @@ export async function applicationsPage() {
 function searchChips(q) {
   q = q || {};
   const out = [];
-  if (q.q) out.push('بحث: ' + q.q);
+  if (q.q) out.push(ui('me.search.q', { v: q.q }));
   if (q.city) out.push(q.city);
   if (q.dept) out.push(LABELS.dept[q.dept] || q.dept);
   if (q.type) out.push(LABELS.type[q.type] || q.type);
   if (q.mode) out.push(LABELS.mode[q.mode] || q.mode);
-  if (q.skill) out.push('مهارة: ' + q.skill);
+  if (q.skill) out.push(ui('me.search.skill', { v: q.skill }));
   return out;
 }
 
@@ -1498,7 +1498,7 @@ export async function messagesPage(ctx) {
           }).join('') : '<div class="small muted mt-1">' + esc(ui('me.msg.noAttach')) + '</div>') +
         '</div>' +
       '</div>',
-      footer: '<button class="btn btn-ghost" data-close>تمام</button>'
+      footer: '<button class="btn btn-ghost" data-close>' + esc(ui('me.msg.ok')) + '</button>'
     });
   });
 
@@ -1851,11 +1851,11 @@ export async function activityPage() {
   const data = await api('/me/activity');
   const icons = { application: '📄', notification: '🔔', account: '👤' };
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">نشاطي</h1>' +
-      '<p class="muted mb-0">كل اللي حصل على حسابك في مكان واحد.</p></div>' +
-      '<a class="btn btn-outline btn-sm" href="/me/applications" data-link>طلباتي</a></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.ac.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('me.ac.sub')) + '</p></div>' +
+      '<a class="btn btn-outline btn-sm" href="/me/applications" data-link>' + esc(ui('me.ap.myApps')) + '</a></div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="actFilters">' +
-      [['', 'الكل'], ['application', 'طلبات'], ['notification', 'إشعارات'], ['account', 'حساب']].map(function (f, i) {
+      [['', ui('me.ac.fAll')], ['application', ui('me.ac.fApps')], ['notification', ui('me.ac.fNotifs')], ['account', ui('me.ac.fAccount')]].map(function (f, i) {
         return '<button type="button" class="chip chip-click ' + (i === 0 ? 'chip-brand' : '') + '" data-actfilter="' + f[0] + '">' + f[1] +
           ' (' + (f[0] ? data.activity.filter(function (a) { return a.type === f[0]; }).length : data.activity.length) + ')</button>';
       }).join('') +
@@ -1863,7 +1863,7 @@ export async function activityPage() {
     (data.activity.length ? '<div class="card" id="actList"><ul class="timeline">' + data.activity.map(function (a) {
       return '<li data-acttype="' + esc(a.type) + '"><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
         '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
-    }).join('') + '</ul></div>' : '<div class="empty">مفيش نشاط لسه</div>');
+    }).join('') + '</ul></div>' : '<div class="empty">' + esc(ui('me.ac.empty')) + '</div>');
 
   document.querySelectorAll('[data-actfilter]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1979,7 +1979,7 @@ export async function notificationsPage() {
               '<div class="row" style="gap:6px">' +
                 (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link data-opennotif="' + esc(n.id) + '" href="' + esc(notifHref(n)) + '">' + esc(ui('me.nt.open')) + '</a>' : '') +
                 (n.read ? '' : '<button class="btn btn-ghost btn-sm" data-read="' + esc(n.id) + '">' + esc(ui('me.nt.markRead')) + '</button>') +
-                '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">حذف</button>' +
+                '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">' + esc(ui('me.nt.delete')) + '</button>' +
               '</div>' +
             '</div></div>';
             }).join('') + '</div>';
@@ -2512,33 +2512,33 @@ export async function referralsPage() {
   if (!requireRole()) return;
   const data = await api('/me/referrals');
   main().innerHTML =
-    '<h1>برنامج الإحالة</h1>' +
-    '<p class="muted">ادعي أصحابك لوظفني، وكل واحد يسجل بكودك بياخد هو 50 نقطة وانت كمان.</p>' +
+    '<h1>' + esc(ui('me.rf.title')) + '</h1>' +
+    '<p class="muted">' + esc(ui('me.rf.sub')) + '</p>' +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><h3 class="mb-1">كودك</h3>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('me.rf.yourCode')) + '</h3>' +
         '<div class="row"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" />' +
-        '<button class="btn btn-outline btn-sm" id="copyCode">نسخ</button></div>' +
-        '<div class="field mt-2"><label>رابط الدعوة</label>' +
+        '<button class="btn btn-outline btn-sm" id="copyCode">' + esc(ui('me.rf.copy')) + '</button></div>' +
+        '<div class="field mt-2"><label>' + esc(ui('me.rf.inviteLink')) + '</label>' +
         '<input class="input" id="refLink" value="' + esc(data.link) + '" readonly dir="ltr" /></div>' +
-        '<button class="btn btn-primary btn-sm" id="copyLink">انسخ الرابط وابعته</button>' +
+        '<button class="btn btn-primary btn-sm" id="copyLink">' + esc(ui('me.rf.copyLink')) + '</button>' +
       '</div>' +
-      '<div class="card"><h3 class="mb-1">إحصائياتك</h3>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('me.rf.stats')) + '</h3>' +
         '<div class="grid grid-3" style="gap:10px">' +
-          '<div class="stat"><div class="label">دعوات</div><div class="value">' + data.invited + '</div></div>' +
-          '<div class="stat"><div class="label">سجلوا</div><div class="value">' + data.joined + '</div></div>' +
-          '<div class="stat"><div class="label">نقاط</div><div class="value">' + data.points + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(ui('me.rf.invited')) + '</div><div class="value">' + data.invited + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(ui('me.rf.joined')) + '</div><div class="value">' + data.joined + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(ui('me.rf.points')) + '</div><div class="value">' + data.points + '</div></div>' +
         '</div>' +
         (data.referrals.length ? '<ul class="small mt-2" style="padding-inline-start:18px">' + data.referrals.map(function (r) {
-          return '<li>' + esc(r.email) + ' — ' + (r.joined ? 'سجل ✓' : 'لسه') + '</li>';
-        }).join('') + '</ul>' : '<p class="muted small mt-2">لسه محدش سجل بكودك.</p>') +
+          return '<li>' + esc(r.email) + ' — ' + (r.joined ? esc(ui('me.rf.signedUp')) : esc(ui('me.rf.notYet'))) + '</li>';
+        }).join('') + '</ul>' : '<p class="muted small mt-2">' + esc(ui('me.rf.none')) + '</p>') +
       '</div>' +
     '</div>';
 
   function copy(value, msg) {
     navigator.clipboard.writeText(value).then(function () { toast(msg, 'success'); }).catch(function () { toast(msg, 'success'); });
   }
-  document.getElementById('copyCode').addEventListener('click', function () { copy(data.code, 'اتنسخ الكود'); });
-  document.getElementById('copyLink').addEventListener('click', function () { copy(data.link, 'اتنسخ الرابط'); });
+  document.getElementById('copyCode').addEventListener('click', function () { copy(data.code, ui('me.rf.codeCopied')); });
+  document.getElementById('copyLink').addEventListener('click', function () { copy(data.link, ui('me.rf.linkCopied')); });
 }
 
 // ============================================================
@@ -2552,8 +2552,8 @@ export async function applicationPage(ctx) {
     const res = await api('/applications/' + encodeURIComponent(id));
     app = res.application;
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>مش لاقي الطلب ده</h2><p>' + esc(err.message || '') + '</p>' +
-      '<a class="btn btn-primary" data-link href="/me/applications">طلباتي</a></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ap.notFound')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<a class="btn btn-primary" data-link href="/me/applications">' + esc(ui('me.ap.myApps')) + '</a></div>';
     return;
   }
   const job = app.job || {};
@@ -2563,45 +2563,45 @@ export async function applicationPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div>' +
-      '<a class="small muted" data-link href="/me/applications">&larr; كل طلباتي</a>' +
-      '<h1 class="mb-0">' + esc(job.title || 'طلب') + '</h1>' +
+      '<a class="small muted" data-link href="/me/applications">&larr; ' + esc(ui('me.ap.backAll')) + '</a>' +
+      '<h1 class="mb-0">' + esc(job.title || ui('me.ap.appFallback')) + '</h1>' +
       '<p class="muted mb-0">' + esc(company.name || '') + (job.city ? ' · ' + esc(job.city) : '') +
-        ' · قدمت ' + fmtRelative(app.createdAt) + '</p>' +
+        ' · ' + esc(ui('me.ap.appliedAgo', { when: fmtRelative(app.createdAt) })) + '</p>' +
     '</div><div class="row">' + badge(app.status) +
-      '<button class="btn btn-outline btn-sm" id="copyAppLink">نسخ لينك الطلب</button>' +
-      '<button class="btn btn-outline btn-sm" id="printApp">طباعة</button></div></div>' +
+      '<button class="btn btn-outline btn-sm" id="copyAppLink">' + esc(ui('me.ap.copyLink')) + '</button>' +
+      '<button class="btn btn-outline btn-sm" id="printApp">' + esc(ui('me.ap.print')) + '</button></div></div>' +
 
     '<div class="grid grid-3 mb-2" style="gap:10px">' +
-      '<div class="stat"><div class="label">المرحلة الحالية</div><div class="value" style="font-size:1.05rem">' + esc(app.statusLabel || '') + '</div></div>' +
-      '<div class="stat"><div class="label">التوافق مع الإعلان</div><div class="value" style="font-size:1.05rem">' + ((app.match && app.match.total) || 0) + '%</div></div>' +
-      '<div class="stat"><div class="label">آخر تحديث</div><div class="value" style="font-size:1.05rem">' + fmtRelative(app.updatedAt || app.createdAt) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiStage')) + '</div><div class="value" style="font-size:1.05rem">' + esc(app.statusLabel || '') + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiMatch')) + '</div><div class="value" style="font-size:1.05rem">' + ((app.match && app.match.total) || 0) + '%</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiUpdated')) + '</div><div class="value" style="font-size:1.05rem">' + fmtRelative(app.updatedAt || app.createdAt) + '</div></div>' +
     '</div>' +
 
     '<div class="grid grid-2 mb-2" style="align-items:start">' +
-      '<div class="card"><h3 class="mt-0">مسار الطلب</h3>' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('me.ap.timelineTitle')) + '</h3>' +
         (timeline.length ? '<ul class="timeline">' + timeline.map(function (t) {
           return '<li><strong>' + esc(LABELS.stage[t.status] || t.status) + '</strong>' +
             (t.note ? '<div class="small muted">' + esc(t.note) + '</div>' : '') +
             '<span class="when">' + fmtDateTime(t.at) + '</span></li>';
-        }).join('') + '</ul>' : '<p class="small muted mb-0">مفيش تحديثات لسه.</p>') + '</div>' +
+        }).join('') + '</ul>' : '<p class="small muted mb-0">' + esc(ui('me.ap.noUpdates')) + '</p>') + '</div>' +
 
-      '<div class="card"><h3 class="mt-0">تفاصيل التقديم</h3>' +
-        '<p class="small mb-1">الوظيفة: <a data-link href="/jobs/' + esc(app.jobId) + '">' + esc(job.title || '') + '</a></p>' +
-        '<p class="small mb-1">الشركة: ' + esc(company.name || '—') + '</p>' +
-        '<p class="small mb-1">السيرة المرفقة: ' + (app.cvFile ? '<span class="filename" dir="ltr">' + esc(app.cvFile) + '</span>' : 'بدون سيرة') + '</p>' +
-        '<p class="small mb-1">مصدر التقديم: ' + esc(sourceLabel(app.source)) + '</p>' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('me.ap.detailsTitle')) + '</h3>' +
+        '<p class="small mb-1">' + esc(ui('me.ap.jobLabel')) + ' <a data-link href="/jobs/' + esc(app.jobId) + '">' + esc(job.title || '') + '</a></p>' +
+        '<p class="small mb-1">' + esc(ui('me.ap.companyLabel')) + ' ' + esc(company.name || '—') + '</p>' +
+        '<p class="small mb-1">' + esc(ui('me.ap.cvAttached')) + ' ' + (app.cvFile ? '<span class="filename" dir="ltr">' + esc(app.cvFile) + '</span>' : esc(ui('me.ap.noCv'))) + '</p>' +
+        '<p class="small mb-1">' + esc(ui('me.ap.sourceLabel')) + ' ' + esc(sourceLabel(app.source)) + '</p>' +
         (app.match && app.match.matchedSkills && app.match.matchedSkills.length
-          ? '<p class="small mb-1">مهاراتك المتوافقة:</p><div class="chips">' + app.match.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') + '</div>'
+          ? '<p class="small mb-1">' + esc(ui('me.ap.matchedSkills')) + '</p><div class="chips">' + app.match.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') + '</div>'
           : '') +
         (app.match && app.match.missingSkills && app.match.missingSkills.length
-          ? '<p class="small mb-1 mt-2">مهارات ناقصة ممكن تتعلمها:</p><div class="chips">' + app.match.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') + '</div>'
+          ? '<p class="small mb-1 mt-2">' + esc(ui('me.ap.missingSkills')) + '</p><div class="chips">' + app.match.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') + '</div>'
           : '') +
-        (canWithdraw ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="withdrawApp" style="color:var(--danger)">سحب الطلب</button></div>' : '') +
+        (canWithdraw ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="withdrawApp" style="color:var(--danger)">' + esc(ui('me.ap.withdraw')) + '</button></div>' : '') +
       '</div>' +
     '</div>' +
 
-    (app.coverLetter ? '<div class="card mb-2"><h3 class="mt-0">خطاب التقديم</h3><p class="mb-0" style="white-space:pre-wrap">' + esc(app.coverLetter) + '</p></div>' : '') +
-    ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">إجاباتك على الأسئلة</h3>' +
+    (app.coverLetter ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.coverTitle')) + '</h3><p class="mb-0" style="white-space:pre-wrap">' + esc(app.coverLetter) + '</p></div>' : '') +
+    ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.answersTitle')) + '</h3>' +
       app.answers.map(function (a) {
         return '<div class="mb-2"><p class="small muted mb-1">' + esc(a.question || a.q || '') + '</p><p class="mb-0">' + esc(a.answer || a.a || '') + '</p></div>';
       }).join('') + '</div>' : '');
@@ -2609,17 +2609,17 @@ export async function applicationPage(ctx) {
   document.getElementById('printApp').addEventListener('click', function () { window.print(); });
   document.getElementById('copyAppLink').addEventListener('click', async function () {
     const url = location.origin + '/me/applications/' + app.id;
-    try { await navigator.clipboard.writeText(url); toast('اتنسخ لينك الطلب'); }
+    try { await navigator.clipboard.writeText(url); toast(ui('me.ap.linkCopied')); }
     catch (e) { toast(url); }
   });
   const wd = document.getElementById('withdrawApp');
   if (wd) wd.addEventListener('click', async function () {
-    const ok = await confirmDialog('سحب الطلب', 'هتسحب طلبك من الوظيفة دي. تكمل؟', 'سحب الطلب');
+    const ok = await confirmDialog(ui('me.ap.withdrawTitle'), ui('me.ap.withdrawBody'), ui('me.ap.withdrawOk'));
     if (!ok) return;
     try {
       await api('/applications/' + encodeURIComponent(app.id) + '/withdraw', { method: 'POST', body: {} });
-      toast('اتسحب الطلب');
+      toast(ui('me.ap.withdrawnToast'));
       applicationPage(ctx);
-    } catch (err) { toast(err.message || 'مش عارف أسحب الطلب'); }
+    } catch (err) { toast(err.message || ui('me.ap.withdrawFail')); }
   });
 }
