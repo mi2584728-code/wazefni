@@ -1631,70 +1631,70 @@ export async function settingsPage() {
   if (!requireRole()) return;
   const [prefs, blocks] = await Promise.all([api('/me/notification-settings'), api('/me/blocks')]);
   const labels = {
-    application: 'تحديثات الطلبات', message: 'الرسائل', job: 'وظائف جديدة',
-    interview: 'المقابلات', system: 'إشعارات النظام'
+    application: ui('me.st.prefApplication'), message: ui('me.st.prefMessage'), job: ui('me.st.prefJob'),
+    interview: ui('me.st.prefInterview'), system: ui('me.st.prefSystem')
   };
   main().innerHTML =
-    '<h1>الإعدادات</h1>' +
+    '<h1>' + esc(ui('me.st.title')) + '</h1>' +
     '<div class="grid grid-2 mt-2">' +
-      '<div class="card"><h2 class="mb-1">الإشعارات</h2>' +
-        '<p class="muted small">اختار اللي عايز توصلك إشعارات بيه. الإعدادات بتتطبق على كل إشعار جديد.</p>' +
+      '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.notifTitle')) + '</h2>' +
+        '<p class="muted small">' + esc(ui('me.st.notifSub')) + '</p>' +
         Object.keys(labels).map(function (k) {
           return '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
             '<span>' + labels[k] + '</span>' +
             '<input type="checkbox" data-pref="' + k + '" ' + (prefs.settings[k] !== false ? 'checked' : '') + ' />' +
           '</label>';
         }).join('') +
-        '<button class="btn btn-primary btn-sm mt-2" id="savePrefs">حفظ الإعدادات</button>' +
+        '<button class="btn btn-primary btn-sm mt-2" id="savePrefs">' + esc(ui('me.st.savePrefs')) + '</button>' +
       '</div>' +
-      '<div class="card"><h2 class="mb-1">المستخدمون المحظورون</h2>' +
+      '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.blockedTitle')) + '</h2>' +
         (blocks.blocks.length ? blocks.blocks.map(function (b) {
           return '<div class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
             '<div><strong class="small">' + esc(b.name) + '</strong>' +
             (b.company ? '<div class="muted small">' + esc(b.company) + '</div>' : '') +
             (b.reason ? '<div class="muted small">' + esc(b.reason) + '</div>' : '') + '</div>' +
-            '<button class="btn btn-outline btn-sm" data-unblock="' + esc(b.userId) + '">إلغاء الحظر</button></div>';
-        }).join('') : '<p class="muted small">مفيش مستخدمين محظورين.</p>') +
+            '<button class="btn btn-outline btn-sm" data-unblock="' + esc(b.userId) + '">' + esc(ui('me.st.unblock')) + '</button></div>';
+        }).join('') : '<p class="muted small">' + esc(ui('me.st.noBlocked')) + '</p>') +
       '</div>' +
     '</div>' +
-    '<div class="card mt-2"><h2 class="mb-1">شكل الموقع</h2>' +
+    '<div class="card mt-2"><h2 class="mb-1">' + esc(ui('me.st.lookTitle')) + '</h2>' +
       '<div class="grid grid-3" style="gap:12px">' +
-        '<div class="field"><label>الكثافة</label><select class="select" id="densitySel">' +
-          '<option value="comfortable">مريحة</option><option value="compact">كثيفة</option></select></div>' +
-        '<div class="field"><label>التباين</label><select class="select" id="contrastSel">' +
-          '<option value="normal">عادي</option><option value="high">تباين عالي</option></select></div>' +
-        '<div class="field"><label>الحركة</label><select class="select" id="motionSel">' +
-          '<option value="auto">عادية</option><option value="reduced">مقللة</option></select></div>' +
+        '<div class="field"><label>' + esc(ui('me.st.density')) + '</label><select class="select" id="densitySel">' +
+          '<option value="comfortable">' + esc(ui('me.st.densityComfort')) + '</option><option value="compact">' + esc(ui('me.st.densityCompact')) + '</option></select></div>' +
+        '<div class="field"><label>' + esc(ui('me.st.contrast')) + '</label><select class="select" id="contrastSel">' +
+          '<option value="normal">' + esc(ui('me.st.contrastNormal')) + '</option><option value="high">' + esc(ui('me.st.contrastHigh')) + '</option></select></div>' +
+        '<div class="field"><label>' + esc(ui('me.st.motion')) + '</label><select class="select" id="motionSel">' +
+          '<option value="auto">' + esc(ui('me.st.motionAuto')) + '</option><option value="reduced">' + esc(ui('me.st.motionReduced')) + '</option></select></div>' +
       '</div>' +
-      '<p class="small muted">الإعدادات دي بتتطبق على الجهاز ده وبتحترم إعداد نظام التشغيل لو مختار "عادية".</p>' +
-      '<button class="btn btn-outline btn-sm hidden" id="installApp">ثبّت وظفني على جهازك</button>' +
+      '<p class="small muted">' + esc(ui('me.st.lookNote')) + '</p>' +
+      '<button class="btn btn-outline btn-sm hidden" id="installApp">' + esc(ui('me.st.install')) + '</button>' +
     '</div>' +
-    '<div class="card mt-2"><h2 class="mb-1">إخفاء أقسام من ملفك العام</h2>' +
-      '<p class="muted small">اختار الأقسام اللي مش عايز أصحاب العمل يشوفوها في ملفك العام. صاحب العمل صاحب الطلب لسه بيشوف طلبك كامل.</p>' +
+    '<div class="card mt-2"><h2 class="mb-1">' + esc(ui('me.st.hideTitle')) + '</h2>' +
+      '<p class="muted small">' + esc(ui('me.st.hideSub')) + '</p>' +
       '<div class="row" style="flex-wrap:wrap;gap:10px">' +
-        [['bio', 'النبذة'], ['skills', 'المهارات'], ['experience', 'الخبرة'], ['education', 'التعليم'], ['certifications', 'الشهادات'], ['links', 'الروابط'], ['video', 'الفيديو']].map(function (pair) {
+        [['bio', ui('me.st.secBio')], ['skills', ui('me.st.secSkills')], ['experience', ui('me.st.secExp')], ['education', ui('me.st.secEdu')], ['certifications', ui('me.st.secCerts')], ['links', ui('me.st.secLinks')], ['video', ui('me.st.secVideo')]].map(function (pair) {
           const on = (state.user.hiddenSections || []).indexOf(pair[0]) !== -1;
           return '<label class="check"><input type="checkbox" data-hide="' + pair[0] + '" ' + (on ? 'checked' : '') + ' /> ' + pair[1] + '</label>';
         }).join('') +
       '</div>' +
-      '<button class="btn btn-primary btn-sm mt-2" id="saveHide">حفظ الإخفاء</button>' +
+      '<button class="btn btn-primary btn-sm mt-2" id="saveHide">' + esc(ui('me.st.saveHide')) + '</button>' +
     '</div>' +
     '<div class="grid grid-2 mt-2">' +
-      '<div class="card"><h2 class="mb-1">التحقق بخطوتين</h2>' +
-        '<p class="muted small">كود 6 أرقام من تطبيق مصادقة (جوجل أو أي تطبيق TOTP) بيتطلب مع كلمة المرور كل مرة.</p>' +
-        '<div id="twoFaBox"><p class="muted small">جارٍ التحميل…</p></div>' +
+      '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.twoFaTitle')) + '</h2>' +
+        '<p class="muted small">' + esc(ui('me.st.twoFaSub')) + '</p>' +
+        '<div id="twoFaBox"><p class="muted small">' + esc(ui('me.st.loading')) + '</p></div>' +
       '</div>' +
-      '<div class="card"><h2 class="mb-1">إشعارات الموبايل</h2>' +
-        '<p class="muted small">لما يوصلك إشعار جديد، يظهر كتنبيه على شاشة الموبايل حتى لو الموقع مقفول (المتصفح لازم يكون مثبّت أو مسموح له).</p>' +
-        '<p class="small" id="pushState">جارٍ الفحص…</p>' +
-        '<button class="btn btn-primary btn-sm" id="enablePush">تفعيل إشعارات المتصفح</button>' +
-        '<button class="btn btn-outline btn-sm hidden" id="testPush">إرسال إشعار تجريبي</button>' +
+      '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.pushTitle')) + '</h2>' +
+        '<p class="muted small">' + esc(ui('me.st.pushSub')) + '</p>' +
+        '<p class="small" id="pushState">' + esc(ui('me.st.checking')) + '</p>' +
+        '<button class="btn btn-primary btn-sm" id="enablePush">' + esc(ui('me.st.enablePush')) + '</button>' +
+        '<button class="btn btn-outline btn-sm hidden" id="testPush">' + esc(ui('me.st.testPush')) + '</button>' +
       '</div>' +
     '</div>' +
-    '<div class="card mt-2"><h2 class="mb-1">الخصوصية</h2>' +
-      '<p class="muted small">تقدر تصدّر بياناتك أو تحذف حسابك من صفحة <a href="/me/profile" data-link>ملفي الشخصي</a>.</p>' +
-      '<div class="row"><a class="btn btn-outline btn-sm" href="/privacy" data-link>سياسة الخصوصية</a>' +
-      '<a class="btn btn-outline btn-sm" href="/terms" data-link>شروط الاستخدام</a></div>' +
+    '<div class="card mt-2"><h2 class="mb-1">' + esc(ui('me.st.privacyTitle')) + '</h2>' +
+      '<p class="muted small">' + ui('me.st.privacySub', { link: '<a href="/me/profile" data-link>' + esc(ui('me.st.privacyLink')) + '</a>' }) + '</p>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/privacy" data-link>' + esc(ui('me.st.privacyPolicy')) + '</a>' +
+      '<a class="btn btn-outline btn-sm" href="/terms" data-link>' + esc(ui('me.st.terms')) + '</a></div>' +
     '</div>';
 
   document.getElementById('savePrefs').addEventListener('click', async function () {
@@ -1704,7 +1704,7 @@ export async function settingsPage() {
     });
     try {
       await api('/me/notification-settings', { method: 'PATCH', body: body });
-      toast('اتحفظت الإعدادات', 'success');
+      toast(ui('me.st.prefsToast'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 
@@ -1715,38 +1715,38 @@ export async function settingsPage() {
       const info = await api('/me/2fa');
       if (info.enabled) {
         twoFaBox.innerHTML =
-          '<p class="small"><span class="badge badge-green">مفعّل</span> ' +
-          'أكواد استرجاع متبقية: ' + info.recoveryLeft + '</p>' +
-          '<div class="field"><label>لإيقافه اكتب كود حالي أو كود استرجاع</label>' +
+          '<p class="small"><span class="badge badge-green">' + esc(ui('me.st.twoFaOn')) + '</span> ' +
+          esc(ui('me.st.recoveryLeft', { n: info.recoveryLeft })) + '</p>' +
+          '<div class="field"><label>' + esc(ui('me.st.disableHint')) + '</label>' +
             '<input class="input" id="twoFaDisableCode" maxlength="8" placeholder="123456" /></div>' +
-          '<button class="btn btn-outline btn-sm" id="twoFaDisable">إيقاف التحقق بخطوتين</button>';
+          '<button class="btn btn-outline btn-sm" id="twoFaDisable">' + esc(ui('me.st.disable2fa')) + '</button>';
         document.getElementById('twoFaDisable').addEventListener('click', async function () {
           const code = document.getElementById('twoFaDisableCode').value;
           try {
             await api('/me/2fa/disable', { method: 'POST', body: { code: code } });
-            toast('اتوقف التحقق بخطوتين', 'success');
+            toast(ui('me.st.twoFaDisabledToast'), 'success');
             renderTwoFa();
           } catch (err) { toast(err.message, 'error'); }
         });
       } else {
-        twoFaBox.innerHTML = '<button class="btn btn-primary btn-sm" id="twoFaStart">فعّل التحقق بخطوتين</button>';
+        twoFaBox.innerHTML = '<button class="btn btn-primary btn-sm" id="twoFaStart">' + esc(ui('me.st.enable2fa')) + '</button>';
         document.getElementById('twoFaStart').addEventListener('click', async function () {
           try {
             const res = await api('/me/2fa/setup', { method: 'POST', body: {} });
             twoFaBox.innerHTML =
-              '<p class="small muted">1) افتح تطبيق المصادقة واختار "إضافة حساب".</p>' +
-              '<p class="small">السر: <code style="user-select:all">' + esc(res.secret) + '</code></p>' +
-              '<p class="small muted">أو افتح الرابط ده من الموبايل: ' +
+              '<p class="small muted">' + esc(ui('me.st.twoFaStep1')) + '</p>' +
+              '<p class="small">' + esc(ui('me.st.secret')) + ' <code style="user-select:all">' + esc(res.secret) + '</code></p>' +
+              '<p class="small muted">' + esc(ui('me.st.orOpen')) + ' ' +
                 '<a href="' + esc(res.otpauth) + '">otpauth</a></p>' +
-              '<div class="field"><label>2) اكتب الكود اللي ظهر في التطبيق</label>' +
+              '<div class="field"><label>' + esc(ui('me.st.twoFaStep2')) + '</label>' +
                 '<input class="input" id="twoFaEnableCode" maxlength="8" inputmode="numeric" placeholder="123456" /></div>' +
-              '<button class="btn btn-primary btn-sm" id="twoFaConfirm">تأكيد التفعيل</button>';
+              '<button class="btn btn-primary btn-sm" id="twoFaConfirm">' + esc(ui('me.st.confirm2fa')) + '</button>';
             document.getElementById('twoFaConfirm').addEventListener('click', async function () {
               const code = document.getElementById('twoFaEnableCode').value;
               try {
                 const done = await api('/me/2fa/enable', { method: 'POST', body: { code: code } });
-                twoFaBox.innerHTML = '<p class="small"><span class="badge badge-green">تم التفعيل</span></p>' +
-                  '<p class="small">احفظ أكواد الاسترجاع دي في مكان آمن، كل كود بيشتغل مرة واحدة:</p>' +
+                twoFaBox.innerHTML = '<p class="small"><span class="badge badge-green">' + esc(ui('me.st.enabled')) + '</span></p>' +
+                  '<p class="small">' + esc(ui('me.st.recoveryNote')) + '</p>' +
                   '<p class="small"><code style="user-select:all">' + done.recoveryCodes.join(' · ') + '</code></p>';
               } catch (err) { toast(err.message, 'error'); }
             });
@@ -1765,38 +1765,38 @@ export async function settingsPage() {
   const testPush = document.getElementById('testPush');
   function renderPush() {
     if (typeof Notification === 'undefined') {
-      pushState.textContent = 'المتصفح ده مش بيدعم إشعارات النظام.';
+      pushState.textContent = ui('me.st.pushUnsupported');
       enablePush.classList.add('hidden');
       return;
     }
     if (Notification.permission === 'granted') {
-      pushState.textContent = 'الإشعارات مفعّلة على الجهاز ده.';
+      pushState.textContent = ui('me.st.pushGranted');
       enablePush.classList.add('hidden');
       testPush.classList.remove('hidden');
     } else if (Notification.permission === 'denied') {
-      pushState.textContent = 'الإشعارات مرفوضة. فعّلها من إعدادات الموقع في المتصفح.';
+      pushState.textContent = ui('me.st.pushDenied');
       enablePush.classList.add('hidden');
     } else {
-      pushState.textContent = 'الإشعارات مش مفعّلة لسه.';
+      pushState.textContent = ui('me.st.pushDefault');
     }
   }
   renderPush();
   enablePush.addEventListener('click', async function () {
     const res = await askPushPermission();
     renderPush();
-    if (res === 'granted') toast('تم تفعيل الإشعارات', 'success');
-    else if (res === 'denied') toast('المتصفح رفض الإذن', 'error');
+    if (res === 'granted') toast(ui('me.st.pushOnToast'), 'success');
+    else if (res === 'denied') toast(ui('me.st.pushDeniedToast'), 'error');
   });
   testPush.addEventListener('click', async function () {
     const mod = await import('./core.js');
-    const sent = await mod.notifyMobile('وظفني', 'ده إشعار تجريبي — كده هتوصلك تحديثات الطلبات.', '/me/notifications');
-    toast(sent ? 'اتبعت الإشعار' : 'مش قادر أبعت إشعار', sent ? 'success' : 'error');
+    const sent = await mod.notifyMobile(ui('me.st.appName'), ui('me.st.testBody'), '/me/notifications');
+    toast(sent ? ui('me.st.testSent') : ui('me.st.testFailed'), sent ? 'success' : 'error');
   });
 
   const installBtn = document.getElementById('installApp');
   if (installBtn) installBtn.addEventListener('click', function () {
     if (!window.__wz || !window.__wz.install || !window.__wz.install()) {
-      toast('التثبيت متاح من قائمة المتصفح: إضافة للشاشة الرئيسية', 'success');
+      toast(ui('me.st.installHint'), 'success');
     }
   });
 
@@ -1810,7 +1810,7 @@ export async function settingsPage() {
       localStorage.setItem('wz-contrast', document.getElementById('contrastSel').value);
       localStorage.setItem('wz-motion', document.getElementById('motionSel').value);
       if (window.__wz && window.__wz.applyDisplay) window.__wz.applyDisplay();
-      toast('اتحفظ شكل الموقع', 'success');
+      toast(ui('me.st.lookToast'), 'success');
     }
     densitySel.addEventListener('change', saveDisplay);
     document.getElementById('contrastSel').addEventListener('change', saveDisplay);
@@ -1825,7 +1825,7 @@ export async function settingsPage() {
     try {
       const res = await api('/me/profile', { method: 'PATCH', body: { hiddenSections: hidden } });
       state.user = res.user;
-      toast('اتحفظت إعدادات الإخفاء', 'success');
+      toast(ui('me.st.hideToast'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 
@@ -1833,7 +1833,7 @@ export async function settingsPage() {
     b.addEventListener('click', async function () {
       try {
         await api('/me/blocks/' + b.getAttribute('data-unblock'), { method: 'DELETE' });
-        toast('اتلغى الحظر', 'success');
+        toast(ui('me.st.unblockToast'), 'success');
         settingsPage();
       } catch (err) { toast(err.message, 'error'); }
     });
