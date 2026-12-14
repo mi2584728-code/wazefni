@@ -227,7 +227,7 @@ export async function usersPage() {
   document.getElementById('usersCsv').addEventListener('click', async function () {
     const res = await api('/admin/users' + (role ? '?role=' + role : ''));
     const list = decorate(res.users || []);
-    const rowsCsv = [['الاسم', 'البريد', 'النوع', 'المدينة', 'طلبات', 'إعلانات', 'الحالة', 'آخر دخول']].concat(list.map(function (u) {
+    const rowsCsv = [[ui('adm.colName'), ui('adm.colEmail'), ui('adm.colRole'), ui('adm.colCity'), ui('adm.colApps'), ui('adm.colJobs'), ui('adm.colStatus'), ui('adm.colLastLogin')]].concat(list.map(function (u) {
       return [u.name, u.email, u.role === 'seeker' ? ui('adm.rSeeker') : u.role === 'employer' ? ui('adm.rEmployer') : ui('adm.rAdmin'), u.city || '',
         u.applications, u.jobs, u.status === 'blocked' ? ui('adm.stBlocked') : ui('adm.stActive'), u.lastLoginAt ? fmtDate(u.lastLoginAt) : ''];
     }));

@@ -48,7 +48,7 @@ export async function api(path, options) {
   const text = await res.text();
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = { message: text }; }
   if (!res.ok) {
-    const err = new Error((data && data.message) || 'حصل خطأ');
+    const err = new Error((data && data.message) || _t('err.generic'));
     err.status = res.status;
     err.data = data;
     throw err;
@@ -100,7 +100,7 @@ export function esc(value) {
 }
 
 export function initials(name) {
-  const parts = String(name || '؟').trim().split(/\s+/);
+  const parts = String(name || _t('common.initialFallback')).trim().split(/\s+/);
   return parts.slice(0, 2).map(function (p) { return p.charAt(0); }).join('');
 }
 
@@ -109,20 +109,21 @@ import { arPhrase, fmtNum } from './format.js';
 import { t as _t } from './i18n-keys.js';
 export { fmtNum, arPick, arNoun, arPhrase } from './format.js';
 
-const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const AR_MONTHS = ['date.m0', 'date.m1', 'date.m2', 'date.m3', 'date.m4', 'date.m5',
+  'date.m6', 'date.m7', 'date.m8', 'date.m9', 'date.m10', 'date.m11'];
 
 export function fmtDate(iso) {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  return d.getDate() + ' ' + _t(AR_MONTHS[d.getMonth()]) + ' ' + d.getFullYear();
 }
 
 // أرقام لاتينية في كل حاجة: التاريخ والوقت والعدّادات بنفس شكل الأسعار
 export function fmtDayShort(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
+  return d.getDate() + ' ' + _t(AR_MONTHS[d.getMonth()]);
 }
 
 export function fmtTime(iso) {
@@ -143,19 +144,19 @@ export function fmtRelative(iso) {
   if (!iso) return '';
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diff / 60000);
-  if (mins < 1) return 'الآن';
-  if (mins < 60) return 'من ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
+  if (mins < 1) return _t('date.now');
+  if (mins < 60) return _t('date.ago', { list: arPhrase(mins, _t('date.minOne'), _t('date.minTwo'), _t('date.minMany')) });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return 'من ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
+  if (hours < 24) return _t('date.ago', { list: arPhrase(hours, _t('date.hourOne'), _t('date.hourTwo'), _t('date.hourMany')) });
   const days = Math.round(hours / 24);
-  if (days === 1) return 'امبارح';
-  if (days < 30) return 'من ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
+  if (days === 1) return _t('date.yesterday');
+  if (days < 30) return _t('date.ago', { list: arPhrase(days, _t('date.dayOne'), _t('date.dayTwo'), _t('date.dayMany')) });
   return fmtDate(iso);
 }
 
 export function fmtMoney(n) {
-  if (!n) return 'غير محدد';
-  return Number(n).toLocaleString('en-US') + ' ج.م';
+  if (!n) return _t('money.unknown');
+  return Number(n).toLocaleString('en-US') + _t('money.egp');
 }
 
 // الراتب نص لاتيني جوه صفحة عربية: من غير عزل، المتصفح بيقلب ترتيب الطرفين
@@ -164,8 +165,8 @@ export function fmtMoney(n) {
 const LRI = '\u2066';
 const PDI = '\u2069';
 export function fmtSalary(min, max) {
-  if (!min && !max) return 'الراتب حسب الخبرة';
-  if (min && max) return LRI + Number(min).toLocaleString('en-US') + ' - ' + Number(max).toLocaleString('en-US') + ' ج.م' + PDI;
+  if (!min && !max) return _t('money.salaryTbd');
+  if (min && max) return LRI + Number(min).toLocaleString('en-US') + ' - ' + Number(max).toLocaleString('en-US') + _t('money.egp') + PDI;
   return LRI + fmtMoney(min || max) + PDI;
 }
 
@@ -210,9 +211,11 @@ export const LABELS = {
     return { online: _t('emp.m.online'), onsite: _t('emp.m.onsite') };
   },
   // مصدر التقديم — القيم الداخلية (job-page, bulk, embed...) لازم تظهر بالعربي دايماً
-  source: {
-    'job-page': 'من صفحة الوظيفة', bulk: 'تقديم جماعي', shared: 'بحث مشترك',
-    embed: 'من نموذج مضمّن', import: 'استيراد', other: 'أخرى'
+  get source() {
+    return {
+      'job-page': _t('src.jobPage'), bulk: _t('src.bulk'), shared: _t('src.shared'),
+      embed: _t('src.embed'), import: _t('src.import'), other: _t('src.other')
+    };
   }
 };
 
@@ -307,7 +310,7 @@ export function avatar(user, size) {
 
 export function jobLogo(company, big) {
   const color = (company && company.color) || '#0e7c66';
-  const name = (company && company.name) || 'شركة';
+  const name = (company && company.name) || _t('common.company');
   const cls = big ? 'job-logo' : 'job-logo';
   return '<span class="' + cls + '" style="background:' + esc(color) + '">' + esc(name.slice(0, 2)) + '</span>';
 }
@@ -341,7 +344,7 @@ export function toast(message, type, opts) {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'toast-x';
-    close.setAttribute('aria-label', 'إغلاق');
+    close.setAttribute('aria-label', _t('common.close'));
     close.textContent = '✕';
     close.addEventListener('click', function () { node.remove(); });
     node.appendChild(close);
@@ -365,7 +368,7 @@ export function openModal(opts) {
     '<div class="modal-backdrop">' +
       '<div class="modal ' + (opts.wide ? 'modal-wide' : '') + '" role="dialog" aria-modal="true">' +
         '<div class="modal-head"><h3 style="margin:0">' + esc(opts.title || '') + '</h3>' +
-          '<button class="icon-btn" data-close aria-label="إغلاق">' + icon('x') + '</button></div>' +
+          '<button class="icon-btn" data-close aria-label="' + esc(_t('common.close')) + '">' + icon('x') + '</button></div>' +
         '<div class="modal-body">' + (opts.body || '') + '</div>' +
         (opts.footer ? '<div class="modal-foot">' + opts.footer + '</div>' : '') +
       '</div>' +
@@ -390,8 +393,8 @@ export function confirmDialog(title, message, confirmLabel) {
     const close = openModal({
       title: title,
       body: '<p class="mb-0">' + esc(message) + '</p>',
-      footer: '<button class="btn btn-danger" data-yes>' + esc(confirmLabel || 'تأكيد') + '</button>' +
-              '<button class="btn btn-ghost" data-close>إلغاء</button>',
+      footer: '<button class="btn btn-danger" data-yes>' + esc(confirmLabel || _t('common.confirm')) + '</button>' +
+              '<button class="btn btn-ghost" data-close>' + esc(_t('common.cancel')) + '</button>',
       onMount: function (root, closeFn) {
         root.querySelector('[data-yes]').addEventListener('click', function () {
           closeFn();
@@ -442,8 +445,8 @@ export function resolveRoute() {
   }
   const main = document.getElementById('main');
   if (!match) {
-    main.innerHTML = '<div class="empty"><div class="icon">🔍</div><h2>الصفحة غير موجودة</h2>' +
-      '<p>يمكن الرابط قديم أو فيه خطأ.</p><a class="btn btn-primary" href="/" data-link>الرئيسية</a></div>';
+    main.innerHTML = '<div class="empty"><div class="icon">🔍</div><h2>' + esc(_t('err.notFoundTitle')) + '</h2>' +
+      '<p>' + esc(_t('err.notFoundBody')) + '</p><a class="btn btn-primary" href="/" data-link>' + esc(_t('chrome.home')) + '</a></div>';
     return;
   }
   document.querySelectorAll('[data-link]').forEach(function (a) {
@@ -455,7 +458,7 @@ export function resolveRoute() {
   });
   Promise.resolve(match.handler({ params: match.params, path: path })).catch(function (err) {
     console.error(err);
-    main.innerHTML = '<div class="empty"><h2>حصل خطأ في تحميل الصفحة</h2><p>' + esc(err.message) + '</p></div>';
+    main.innerHTML = '<div class="empty"><h2>' + esc(_t('err.loadTitle')) + '</h2><p>' + esc(err.message) + '</p></div>';
   });
 }
 
@@ -526,5 +529,5 @@ export function fieldError(form, name, message) {
 }
 
 export function loading(text) {
-  return '<div class="card" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div><p class="muted mt-2">' + esc(text || 'جاري التحميل...') + '</p></div>';
+  return '<div class="card" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div><p class="muted mt-2">' + esc(text || _t('common.loading')) + '</p></div>';
 }
