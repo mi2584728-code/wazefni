@@ -1051,41 +1051,41 @@ export async function companyPage(ctx) {
   const maxBar = Math.max.apply(null, [1].concat([5, 4, 3, 2, 1].map(function (n) { return dist[n] || 0; })));
 
   main().innerHTML =
-    '<a href="/companies" data-link class="small">' + icon('arrow', 15) + ' كل الشركات</a>' +
+    '<a href="/companies" data-link class="small">' + icon('arrow', 15) + ' ' + esc(t('pub.co.all')) + '</a>' +
     // لون الشركة بيتحط على اللوجو بس — مش على الكارت، عشان الأزرار تفضل بلون الموقع الأخضر
     '<div class="card mt-2"><div class="row">' +
       (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover" />' : jobLogo(c, true)) +
       '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + (c.size ? ' · <bdi dir="ltr">' + esc(c.size) + '</bdi>' : '') + '</div>' +
-      (data.jobs.length ? '<div class="small muted mt-1">آخر وظيفة نُشرت ' + esc(fmtRelative((data.jobs.slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); })[0] || {}).createdAt)) + '</div>' : '') +
-      (reviews.average ? '<div class="small mt-1">تقييم ' + reviews.average + '/5 من ' + reviews.count + ' مراجعة</div>' : '<div class="small muted mt-1">لسه مفيش تقييمات</div>') + '</div>' +
+      (data.jobs.length ? '<div class="small muted mt-1">' + esc(t('pub.co.lastJob', { when: esc(fmtRelative((data.jobs.slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); })[0] || {}).createdAt)) })) + '</div>' : '') +
+      (reviews.average ? '<div class="small mt-1">' + esc(t('pub.co.ratingSummary', { avg: LRI + reviews.average + PDI, count: LRI + reviews.count + PDI })) + '</div>' : '<div class="small muted mt-1">' + esc(t('pub.co.noRatings')) + '</div>') + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap">' +
         '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
-          (data.following ? 'بتتابع الشركة' : 'متابعة الشركة') + '</button>' +
-        '<button class="btn btn-outline btn-sm" id="shareCompany">نسخ لينك الشركة</button>' +
+          esc(data.following ? t('pub.co.following') : t('pub.co.follow')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="shareCompany">' + esc(t('pub.co.copyLink')) + '</button>' +
       '</div>' +
     '</div>' +
       '<div class="grid grid-4 mt-2" style="gap:10px">' +
-        '<div class="stat"><div class="label">وظايف متاحة</div><div class="value" style="font-size:1.15rem">' + data.jobs.length + '</div></div>' +
-        '<div class="stat"><div class="label">متوسط التقييم</div><div class="value" style="font-size:1.15rem">' + (reviews.average ? reviews.average + ' / 5' : '—') + '</div></div>' +
-        '<div class="stat"><div class="label">عدد المراجعات</div><div class="value" style="font-size:1.15rem">' + reviews.count + '</div></div>' +
-        '<div class="stat"><div class="label">متابعين</div><div class="value" style="font-size:1.15rem">' + (c.followers || 0) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statJobs')) + '</div><div class="value" style="font-size:1.15rem">' + LRI + data.jobs.length + PDI + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statAvg')) + '</div><div class="value" style="font-size:1.15rem">' + (reviews.average ? LRI + reviews.average + ' / 5' + PDI : '—') + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statReviews')) + '</div><div class="value" style="font-size:1.15rem">' + LRI + reviews.count + PDI + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statFollowers')) + '</div><div class="value" style="font-size:1.15rem">' + LRI + (c.followers || 0) + PDI + '</div></div>' +
       '</div>' +
       '<p class="mt-2">' + esc(about) + '</p>' +
-      '<div class="row"><span class="chip chip-brand">' + arPhrase(data.jobs.length, 'وظيفة متاحة', 'وظيفتين متاحتين', 'وظائف متاحة') + '</span>' +
-      (c.verified ? '<span class="chip chip-info">موثقة</span>' : '') +
-      '<span class="chip">' + (c.followers || 0) + ' متابع</span>' +
-      (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">الموقع</a>' : '') +
-      (c.nameEn || c.aboutEn ? '<a class="chip chip-click" href="?lang=' + (en ? 'ar' : 'en') + '">' + (en ? 'عربي' : 'English') + '</a>' : '') +
+      '<div class="row"><span class="chip chip-brand">' + esc(arPhrase(data.jobs.length, t('pub.co.jobsOne'), t('pub.co.jobsTwo'), t('pub.co.jobsMany'))) + '</span>' +
+      (c.verified ? '<span class="chip chip-info">' + esc(t('pub.co.verified')) + '</span>' : '') +
+      '<span class="chip">' + esc(t('pub.co.followersCount', { n: LRI + (c.followers || 0) + PDI })) + '</span>' +
+      (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">' + esc(t('pub.co.website')) + '</a>' : '') +
+      (c.nameEn || c.aboutEn ? '<a class="chip chip-click" href="?lang=' + (en ? 'ar' : 'en') + '">' + esc(en ? t('pub.co.langAr') : 'English') + '</a>' : '') +
       '</div>' +
-      ((c.photos || []).length ? '<h3 class="mt-3">صور من المكتب</h3><div class="row" style="gap:8px;flex-wrap:wrap">' +
+      ((c.photos || []).length ? '<h3 class="mt-3">' + esc(t('pub.co.photos')) + '</h3><div class="row" style="gap:8px;flex-wrap:wrap">' +
         c.photos.map(function (src) {
           return '<img src="' + esc(src) + '" alt="" style="width:150px;height:110px;object-fit:cover;border-radius:10px" />';
         }).join('') + '</div>' : '') +
     '</div>' +
 
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><h3 class="mt-0">تقييمات الموظفين السابقين</h3>' +
+      '<div class="card"><h3 class="mt-0">' + esc(t('pub.co.reviewsTitle')) + '</h3>' +
         (reviews.count
           ? '<div class="stack mt-1" style="gap:4px">' + [5, 4, 3, 2, 1].map(function (n) {
               const v = dist[n] || 0;
@@ -1096,64 +1096,64 @@ export async function companyPage(ctx) {
             }).join('') + '</div>'
           : '') +
         '<div class="row mt-2" style="gap:6px;flex-wrap:wrap">' +
-          [['newest', 'الأحدث'], ['highest', 'الأعلى تقييم'], ['lowest', 'الأقل تقييم']].map(function (o) {
-            return '<a class="chip chip-click ' + (sortParam === o[0] ? 'chip-brand' : '') + '" href="?rev=' + o[0] + '">' + o[1] + '</a>';
+          [['newest', t('pub.co.sortNewest')], ['highest', t('pub.co.sortHighest')], ['lowest', t('pub.co.sortLowest')]].map(function (o) {
+            return '<a class="chip chip-click ' + (sortParam === o[0] ? 'chip-brand' : '') + '" href="?rev=' + o[0] + '">' + esc(o[1]) + '</a>';
           }).join('') +
         '</div>' +
         '<div class="divider"></div>' +
         (reviews.reviews.length ? reviews.reviews.map(function (r) {
           return '<div style="padding:10px 0;border-top:1px solid var(--line)">' +
             '<strong class="small">' + esc(r.author) + '</strong>' + (r.role ? ' · <span class="muted small">' + esc(r.role) + '</span>' : '') +
-            (r.mine ? ' <span class="chip chip-brand">تقييمك</span>' : '') +
+            (r.mine ? ' <span class="chip chip-brand">' + esc(t('pub.co.yourReview')) + '</span>' : '') +
             ' <span class="small">' + '★'.repeat(r.rating) + '</span>' +
             '<div class="small muted">' + esc(r.text) + '</div></div>';
-        }).join('') : '<div class="empty">مفيش تقييمات لسه' +
-          (state.user ? '<div class="mt-1"><button class="btn btn-primary btn-sm" id="firstReview">كن أول واحد يقيّم</button></div>' : '<div class="small muted mt-1">سجّل دخولك عشان تقيّم.</div>') +
+        }).join('') : '<div class="empty">' + esc(t('pub.co.empty')) +
+          (state.user ? '<div class="mt-1"><button class="btn btn-primary btn-sm" id="firstReview">' + esc(t('pub.co.firstReview')) + '</button></div>' : '<div class="small muted mt-1">' + esc(t('pub.co.signToReview')) + '</div>') +
           '</div>') +
-        (reviews.count ? '<div class="row mt-2">' + (state.user ? '<button class="btn btn-outline btn-sm" id="addReview">أضف تقييمك</button>' : '') + '</div>' : '') +
+        (reviews.count ? '<div class="row mt-2">' + (state.user ? '<button class="btn btn-outline btn-sm" id="addReview">' + esc(t('pub.co.addReview')) + '</button>' : '') + '</div>' : '') +
       '</div>' +
 
       '<div class="stack">' +
-        '<div class="card"><h3 class="mt-0">بيانات سريعة</h3>' +
-          '<div class="row-between small"><span class="muted">المجال</span><strong>' + esc(industry || '—') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">حجم الشركة</span><strong>' + (c.size ? '<bdi dir="ltr">' + esc(c.size) + '</bdi>' : '—') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">المدينة</span><strong>' + esc(c.city || '—') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">الموقع</span><strong>' + (c.website ? '<a href="' + esc(c.website) + '" target="_blank" rel="noopener">زيارة</a>' : '—') + '</strong></div>' +
-          (data.jobs.length ? '<a class="btn btn-outline btn-sm mt-2" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">شوف كل وظايف الشركة (' + data.jobs.length + ')</a>' : '') +
+        '<div class="card"><h3 class="mt-0">' + esc(t('pub.co.quickFacts')) + '</h3>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.co.field')) + '</span><strong>' + esc(industry || '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.co.size')) + '</span><strong>' + (c.size ? '<bdi dir="ltr">' + esc(c.size) + '</bdi>' : '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.co.city')) + '</span><strong>' + esc(c.city || '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.co.website')) + '</span><strong>' + (c.website ? '<a href="' + esc(c.website) + '" target="_blank" rel="noopener">' + esc(t('pub.co.visit')) + '</a>' : '—') + '</strong></div>' +
+          (data.jobs.length ? '<a class="btn btn-outline btn-sm mt-2" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">' + esc(t('pub.co.seeAllCompanyJobs', { n: LRI + data.jobs.length + PDI })) + '</a>' : '') +
         '</div>' +
         ((data.similar || []).length
-          ? '<div class="card"><h3 class="mt-0">شركات قريبة</h3>' + data.similar.map(function (x) {
+          ? '<div class="card"><h3 class="mt-0">' + esc(t('pub.co.similar')) + '</h3>' + data.similar.map(function (x) {
               return '<a class="row-between" style="padding:8px 0;border-top:1px solid var(--line)" data-link href="/companies/' + esc(x.id) + '">' +
                 '<div><strong class="small">' + esc(x.name) + '</strong>' +
-                '<div class="muted small">' + x.why.map(esc).join(' · ') + (x.openJobs ? ' · ' + arPhrase(x.openJobs, 'وظيفة', 'وظيفتين', 'وظائف') : '') + '</div></div>' +
-                (x.verified ? '<span class="chip chip-info">موثقة</span>' : '') + '</a>';
+                '<div class="muted small">' + x.why.map(esc).join(' · ') + (x.openJobs ? ' · ' + esc(arPhrase(x.openJobs, t('pub.co.jobOne'), t('pub.co.jobTwo'), t('pub.co.jobMany'))) : '') + '</div></div>' +
+                (x.verified ? '<span class="chip chip-info">' + esc(t('pub.co.verified')) + '</span>' : '') + '</a>';
             }).join('') + '</div>'
           : '') +
       '</div>' +
     '</div>' +
 
-    '<div class="row-between mt-3"><h2 class="mb-0">الوظائف المتاحة</h2>' +
+    '<div class="row-between mt-3"><h2 class="mb-0">' + esc(t('pub.co.openJobs')) + '</h2>' +
       (data.jobs.length ? '<div class="row" style="gap:6px">' +
-        '<button class="btn btn-ghost btn-sm" id="companyCsv">تصدير CSV</button>' +
-        '<a class="btn btn-ghost btn-sm" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">شوف الكل</a></div>' : '') + '</div>' +
+        '<button class="btn btn-ghost btn-sm" id="companyCsv">' + esc(t('pub.co.exportCsv')) + '</button>' +
+        '<a class="btn btn-ghost btn-sm" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">' + esc(t('pub.co.seeAll')) + '</a></div>' : '') + '</div>' +
     (data.jobs.length ? '<div class="stack mt-1">' + data.jobs.map(jobCard).join('') + '</div>'
-      : '<div class="empty mt-1">مفيش وظائف منشورة حالياً</div>');
+      : '<div class="empty mt-1">' + esc(t('pub.co.noJobs')) + '</div>');
 
   document.getElementById('followBtn').addEventListener('click', async function () {
     if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
     try {
       if (data.following) {
         await api('/companies/' + c.id + '/follow', { method: 'DELETE' });
-        toast('بطّلت متابعة ' + (c.name || 'الشركة'), 'success', {
-          action: 'تراجع',
+        toast(t('pub.co.unfollowed', { name: c.name || t('pub.co.theCompany') }), 'success', {
+          action: t('pub.co.undo'),
           onAction: async function () {
             await api('/companies/' + c.id + '/follow', { method: 'POST' });
-            toast('رجعت تتابع ' + (c.name || 'الشركة'), 'success');
+            toast(t('pub.co.refollowed', { name: c.name || t('pub.co.theCompany') }), 'success');
             companyPage(ctx);
           }
         });
         const btn = document.getElementById('followBtn');
-        if (btn) { btn.textContent = 'متابعة الشركة'; btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
+        if (btn) { btn.textContent = t('pub.co.follow'); btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
         data.following = false;
         return;
       }
@@ -1164,35 +1164,35 @@ export async function companyPage(ctx) {
 
   const companyCsv = document.getElementById('companyCsv');
   if (companyCsv) companyCsv.addEventListener('click', function () {
-    const rows = [['الوظيفة', 'المدينة', 'طريقة العمل', 'نوع الدوام', 'الراتب', 'آخر ميعاد', 'الرابط']].concat(data.jobs.map(function (j) {
+    const rows = [[t('pub.co.csvJob'), t('pub.co.city'), t('pub.co.csvMode'), t('pub.co.csvType'), t('pub.co.csvSalary'), t('pub.co.csvDeadline'), t('pub.co.csvLink')]].concat(data.jobs.map(function (j) {
       return [j.title, j.city || '', LABELS.mode[j.workMode] || '', LABELS.type[j.type] || '', fmtSalary(j.salaryMin, j.salaryMax), j.deadline ? fmtDate(j.deadline) : '', location.origin + '/jobs/' + j.id];
     }));
     const body = rows.map(function (r) { return r.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'وظائف-' + String(c.name || 'شركة').replace(/\s+/g, '-') + '.csv';
+    a.download = t('pub.co.csvFile') + '-' + String(c.name || t('pub.co.company')).replace(/\s+/g, '-') + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('اتصدّر ' + arPhrase(data.jobs.length, 'وظيفة', 'وظيفتين', 'وظائف'), 'success');
+    toast(t('pub.co.exported', { list: arPhrase(data.jobs.length, t('pub.co.jobOne'), t('pub.co.jobTwo'), t('pub.co.jobMany')) }), 'success');
   });
 
   document.getElementById('shareCompany').addEventListener('click', async function () {
     const url = location.origin + '/companies/' + c.id;
-    try { await navigator.clipboard.writeText(url); toast('اتنسخ لينك الشركة', 'success'); }
-    catch (e) { openModal({ title: 'لينك الشركة', body: '<input class="input" dir="ltr" value="' + esc(url) + '" readonly />' }); }
+    try { await navigator.clipboard.writeText(url); toast(t('pub.co.linkCopied'), 'success'); }
+    catch (e) { openModal({ title: t('pub.co.linkTitle'), body: '<input class="input" dir="ltr" value="' + esc(url) + '" readonly />' }); }
   });
 
   const addBtn = document.getElementById('addReview') || document.getElementById('firstReview');
   if (addBtn) addBtn.addEventListener('click', function () {
     if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
     openModal({
-      title: 'تقييم الشركة',
-      body: '<div class="field"><label>تقييمك</label><select class="select" id="revRating">' +
+      title: t('pub.co.reviewTitle'),
+      body: '<div class="field"><label>' + esc(t('pub.co.reviewRating')) + '</label><select class="select" id="revRating">' +
         [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + starLabel(n) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label>وظيفتك السابقة (اختياري)</label><input class="input" id="revRole" /></div>' +
-        '<div class="field"><label>تجربتك</label><textarea class="textarea" id="revText" rows="4" placeholder="ايه أحسن حاجة وايه اللي محتاج تحسين؟"></textarea></div>',
-      footer: '<button class="btn btn-primary" id="saveReview">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        '<div class="field"><label>' + esc(t('pub.co.prevRole')) + '</label><input class="input" id="revRole" /></div>' +
+        '<div class="field"><label>' + esc(t('pub.co.experience')) + '</label><textarea class="textarea" id="revText" rows="4" placeholder="' + esc(t('pub.co.expPh')) + '"></textarea></div>',
+      footer: '<button class="btn btn-primary" id="saveReview">' + esc(t('pub.co.save')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#saveReview').addEventListener('click', async function () {
           try {
@@ -1205,7 +1205,7 @@ export async function companyPage(ctx) {
               }
             });
             close();
-            toast('اتحفظ تقييمك', 'success');
+            toast(t('pub.co.reviewSaved'), 'success');
             companyPage(ctx);
           } catch (err) { toast(err.message, 'error'); }
         });
