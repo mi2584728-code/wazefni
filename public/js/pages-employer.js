@@ -377,12 +377,12 @@ export async function jobEditorPage(ctx) {
       '<a class="btn btn-ghost btn-sm" href="/employer/jobs" data-link>' + esc(ui('emp.ed.back')) + '</a></div></div>' +
     '<form class="card" id="jobForm">' +
       '<div class="grid grid-2">' +
-        '<div class="field"><label>' + esc(ui('emp.ed.f.title')) + '</label><input class="input" name="title" value="' + esc(job ? job.title : '') + '" required /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.ed.f.title')) + '</label><input class="input" name="title" maxlength="120" value="' + esc(job ? job.title : '') + '" required /></div>' +
         '<div class="field"><label>' + esc(ui('emp.ed.f.dept')) + '</label><select class="select" name="dept">' +
           Object.keys(LABELS.dept).map(function (k) {
             return '<option value="' + k + '" ' + (job && job.dept === k ? 'selected' : '') + '>' + LABELS.dept[k] + '</option>';
           }).join('') + '</select></div>' +
-        '<div class="field"><label>' + esc(ui('emp.ed.f.city')) + '</label><input class="input" name="city" value="' + esc(job ? job.city : '') + '" required /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.ed.f.city')) + '</label><input class="input" name="city" maxlength="60" value="' + esc(job ? job.city : '') + '" required /></div>' +
         '<div class="field"><label>' + esc(ui('emp.ed.f.workMode')) + '</label><select class="select" name="workMode">' +
           Object.keys(LABELS.mode).map(function (k) {
             return '<option value="' + k + '" ' + (job && job.workMode === k ? 'selected' : '') + '>' + LABELS.mode[k] + '</option>';
@@ -407,7 +407,7 @@ export async function jobEditorPage(ctx) {
       '</div>' +
       '<div class="field"><label>' + esc(ui('emp.ed.f.summary')) + '</label><input class="input" name="summary" value="' + esc(job ? job.summary : '') + '" maxlength="200" /></div>' +
       '<div class="field"><label>' + esc(ui('emp.ed.f.description')) + '</label>' +
-        '<textarea class="textarea" name="description" rows="10" required>' + esc(job ? job.description : '') + '</textarea>' +
+        '<textarea class="textarea" name="description" rows="10" maxlength="6000" required>' + esc(job ? job.description : '') + '</textarea>' +
         '<div class="hint">' + esc(ui('emp.ed.hintDescription')) + '</div></div>' +
       '<div class="grid grid-2">' +
         '<div class="field"><label>' + esc(ui('emp.ed.f.titleEn')) + '</label><input class="input" dir="ltr" name="titleEn" value="' + esc(job && job.titleEn ? job.titleEn : '') + '" /></div>' +
@@ -481,6 +481,8 @@ export async function jobEditorPage(ctx) {
     if (e.key === 'Enter') { e.preventDefault(); document.getElementById('addSkill').click(); }
   });
   document.getElementById('addQ').addEventListener('click', function () {
+    // السيرفر بيقصّ عند ٦ أسئلة، فالسؤال السابع كان بيختفي بعد الحفظ من غير رسالة
+    if (questions.length >= 6) { toast(ui('emp.ed.errQuestionMax'), 'error'); return; }
     questions.push({ text: '', required: false });
     renderQuestions();
   });

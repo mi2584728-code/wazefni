@@ -348,6 +348,7 @@ export const STRINGS = {
   'emp.ed.saveDraft': { ar: 'حفظ كمسودة', en: 'Save as draft' },
   'emp.ed.errSkillEmpty': { ar: 'اكتب اسم المهارة الأول', en: 'Type a skill first' },
   'emp.ed.errSkillDup': { ar: '«{s}» مضافة بالفعل', en: '{s} is already added' },
+  'emp.ed.errQuestionMax': { ar: 'الحد الأقصى 6 أسئلة للإعلان', en: 'Up to 6 questions per job' },
   'emp.ed.errSkillMax': { ar: 'الحد الأقصى 15 مهارة', en: 'Up to 15 skills' },
   'emp.ed.errMinYears': { ar: 'سنوات الخبرة لازم تكون 50 أو أقل', en: 'Years of experience must be 50 or less' },
   'emp.ed.errSalaryRange': { ar: 'الحد الأدنى للراتب لازم يكون أقل من الحد الأعلى', en: 'Minimum salary must be lower than the maximum' },
