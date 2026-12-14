@@ -415,6 +415,8 @@ export async function auditPage() {
   document.getElementById('auditQ').addEventListener('input', function (e) { aState.q = e.target.value; paint(); });
   document.getElementById('auditCsv').addEventListener('click', function () {
     const list = filtered();
+    // قبل كده كان بينزّل ملف فيه العناوين بس من غير أي تنبيه
+    if (!list.length) { toast(ui('adm.actEmptyCsv'), 'error'); return; }
     const rowsCsv = [[ui('adm.thTime'), ui('adm.thActor'), ui('adm.thAction'), ui('adm.thEntity'), ui('adm.thDetails')]].concat(list.map(function (a) {
       return [fmtDateTime(a.ts), a.actorName, auditLabel(a.action), entityLabel(a.entity), auditExtra(a.extra)];
     }));

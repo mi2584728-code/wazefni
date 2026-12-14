@@ -1663,6 +1663,8 @@ export const STRINGS = {
   'adm.act.company_delete': { ar: 'حذف شركة', en: 'company delete' },
   'adm.act.company_admin_update': { ar: 'تعديل شركة', en: 'company admin update' },
   'adm.act.job_close_instead_of_delete': { ar: 'قفل إعلان', en: 'job close instead of delete' },
+  'adm.act.application_stage_back': { ar: 'رجّع مرحلة سابقة', en: 'Moved application back a stage' },
+  'adm.actEmptyCsv': { ar: 'مفيش سطور تتصدّر — الفلتر مش مطابق حاجة', en: 'Nothing to export — the filter matches nothing' },
   'adm.act.job_copy_company': { ar: 'نسخ إعلان لشركة', en: 'job copy company' },
   'adm.act.job_duplicate': { ar: 'تكرار إعلان', en: 'job duplicate' },
   'adm.act.job_question': { ar: 'سؤال على إعلان', en: 'job question' },
