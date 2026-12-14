@@ -6,7 +6,8 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
-  loading, formData, arPhrase, arNoun
+  loading, formData, arPhrase, arNoun,
+  dtFields, dtFieldsValue,
 } from './core.js';
 // ui/uiPlural: نفس أسماء i18n لكن مسمّاة كده عشان dashboardPage فيها const t = stats.totals
 import { t as ui, tPlural as uiPlural, noun as uiNoun } from './i18n-keys.js';
@@ -553,15 +554,15 @@ export async function jobEditorPage(ctx) {
   if (scheduleBtn) scheduleBtn.addEventListener('click', function () {
     openModal({
       title: ui('emp.ed.scheduleTitle'),
-      body: '<div class="field"><label>' + esc(ui('emp.ed.scheduleWhen')) + '</label><input class="input" type="datetime-local" id="schedAt" /></div>' +
+      body: '<div class="field"><label>' + esc(ui('emp.ed.scheduleWhen')) + '</label>' + dtFields('schedAt') + '</div>' +
         '<p class="small muted">' + esc(ui('emp.ed.scheduleBody')) + '</p>',
       footer: '<button class="btn btn-primary" id="doSchedule">' + esc(ui('emp.ed.scheduleAction')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#doSchedule').addEventListener('click', async function () {
-          const at = root.querySelector('#schedAt').value;
+          const at = dtFieldsValue(root, 'schedAt');
           if (!at) return toast(ui('emp.ed.pickTime'), 'error');
           try {
-            await api('/jobs/' + id + '/schedule', { method: 'POST', body: { at: new Date(at).toISOString() } });
+            await api('/jobs/' + id + '/schedule', { method: 'POST', body: { at: at } });
             close();
             toast(ui('emp.ed.scheduledToast'), 'success');
             navigate('/employer/jobs');
@@ -943,7 +944,7 @@ function openApplicant(app, onChanged) {
         close();
         openModal({
           title: ui('emp.m.interviewTitle'),
-          body: '<div class="field"><label>' + esc(ui('emp.m.when')) + '</label><input class="input" type="datetime-local" id="when" /></div>' +
+          body: '<div class="field"><label>' + esc(ui('emp.m.when')) + '</label>' + dtFields('when') + '</div>' +
             '<div class="field"><label>' + esc(ui('emp.m.kind')) + '</label><select class="select" id="mode"><option value="online">' + esc(ui('emp.m.online')) + '</option><option value="onsite">' + esc(ui('emp.m.onsite')) + '</option></select></div>' +
             '<div class="field"><label>' + esc(ui('emp.m.linkLabel')) + '</label><input class="input" id="link" placeholder="https://meet..." /></div>' +
             '<div class="field"><label>' + esc(ui('emp.m.notesLabel')) + '</label><input class="input" id="intNotes" /></div>',
@@ -954,7 +955,7 @@ function openApplicant(app, onChanged) {
                 await api('/applications/' + app.id + '/interview', {
                   method: 'POST',
                   body: {
-                    when: r2.querySelector('#when').value,
+                    when: dtFieldsValue(r2, 'when'),
                     mode: r2.querySelector('#mode').value,
                     link: r2.querySelector('#link').value,
                     notes: r2.querySelector('#intNotes').value
@@ -1308,15 +1309,15 @@ export async function interviewsPage() {
       const item = all.filter(function (i) { return i.id === id; })[0];
       openModal({
         title: ui('emp.iv.rescheduleTitle'),
-        body: '<div class="field"><label>' + esc(ui('emp.iv.newWhen')) + '</label><input class="input" type="datetime-local" id="newWhen" value="' + (item ? dtLocal(item.when) : '') + '" /></div>' +
+        body: '<div class="field"><label>' + esc(ui('emp.iv.newWhen')) + '</label>' + dtFields('newWhen', item ? item.when : '') + '</div>' +
               '<div class="field"><label>' + esc(ui('emp.iv.noteOptional')) + '</label><input class="input" id="newNote" /></div>',
         footer: '<button class="btn btn-primary" id="doReschedule">' + esc(ui('emp.iv.saveWhen')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#doReschedule').addEventListener('click', async function () {
-            const when = root.querySelector('#newWhen').value;
+            const when = dtFieldsValue(root, 'newWhen');
             if (!when) return toast(ui('emp.iv.pickTime'), 'error');
             try {
-              await api('/interviews/' + id, { method: 'PATCH', body: { when: new Date(when).toISOString(), notes: root.querySelector('#newNote').value } });
+              await api('/interviews/' + id, { method: 'PATCH', body: { when: when, notes: root.querySelector('#newNote').value } });
               close();
               toast(ui('emp.iv.timeChangedToast'), 'success');
               reload();
@@ -1393,7 +1394,7 @@ export async function offersPage() {
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.of.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.of.sub')) + '</p></div>' +
       '<a class="btn btn-outline btn-sm" href="/employer/applicants" data-link>' + esc(ui('emp.of.applicants')) + '</a></div>' +
-    '<div class="grid grid-3 mb-2" style="gap:10px">' +
+    '<div class="kpis mb-2">' +
       '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiPending')) + '</div><div class="value">' + pendingCount + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiAccepted')) + '</div><div class="value">' + acceptedCount + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiDeclined')) + '</div><div class="value">' + declinedCount + '</div></div>' +
@@ -1827,8 +1828,7 @@ export async function applicantPage(ctx) {
     const when = new Date(Date.now() + 86400000);
     openModal({
       title: ui('emp.apd.invite'),
-      body: '<label class="small muted">' + esc(ui('emp.m.when')) + '</label><input class="input mb-2" type="datetime-local" id="ivWhen" value="' +
-        new Date(when.getTime() - when.getTimezoneOffset() * 60000).toISOString().slice(0, 16) + '" />' +
+      body: '<label class="small muted">' + esc(ui('emp.m.when')) + '</label>' + dtFields('ivWhen', when.toISOString()) +
         '<label class="small muted">' + esc(ui('emp.apd.whereLabel')) + '</label><input class="input mb-2" id="ivWhere" value="' + esc(ui('emp.m.online')) + '" />' +
         '<label class="small muted">' + esc(ui('emp.apd.noteLabel')) + '</label><input class="input" id="ivNote" placeholder="' + esc(ui('emp.apd.optional')) + '" />',
       footer: '<button class="btn btn-primary" id="ivSend">' + esc(ui('emp.apd.sendInvite')) + '</button>' +
@@ -1841,7 +1841,7 @@ export async function applicantPage(ctx) {
             await api('/applications/' + encodeURIComponent(id) + '/interview', {
               method: 'POST',
               body: {
-                when: new Date(root.querySelector('#ivWhen').value).toISOString(),
+                when: dtFieldsValue(root, 'ivWhen'),
                 place: root.querySelector('#ivWhere').value,
                 note: root.querySelector('#ivNote').value
               }

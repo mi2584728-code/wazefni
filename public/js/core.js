@@ -364,6 +364,33 @@ export function toast(message, type, opts) {
 
 // رابط الإشعار: بيحوّل معرّف العنصر (job-…/app-…/thr-…) لصفحته حسب دور المستخدم.
 // مستخدمة في صفحة الإشعارات وفي لوحة الجرس — قبل كده الجرس كان بيسجّل «مقروء» وبس ومش بينقل.
+// حقول التاريخ والوقت: <input type="datetime-local"> بيظهر بصيغة المتصفح (12/17/2026, 01:37 PM)
+// جوه واجهة عربية، فبنستخدم حقلين منفصلين (تاريخ + ساعة) ونركّبهم إحنا.
+export function dtFields(idPrefix, isoValue) {
+  let d = '';
+  let t = '';
+  if (isoValue) {
+    const dt = new Date(isoValue);
+    if (!isNaN(dt.getTime())) {
+      const p2 = function (n) { return String(n).padStart(2, '0'); };
+      d = dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate());
+      t = p2(dt.getHours()) + ':' + p2(dt.getMinutes());
+    }
+  }
+  return '<div class="row" style="gap:8px">' +
+    '<input class="input" type="date" id="' + idPrefix + 'Date" value="' + d + '" style="flex:1" />' +
+    '<input class="input" type="time" id="' + idPrefix + 'Time" value="' + t + '" style="max-width:140px" />' +
+    '</div>';
+}
+
+export function dtFieldsValue(root, idPrefix) {
+  const d = root.querySelector('#' + idPrefix + 'Date');
+  const t = root.querySelector('#' + idPrefix + 'Time');
+  if (!d || !t || !d.value || !t.value) return '';
+  const dt = new Date(d.value + 'T' + t.value);
+  return isNaN(dt.getTime()) ? '' : dt.toISOString();
+}
+
 export function notifHref(n, role) {
   const l = String((n && n.link) || '');
   if (!l) return '';
