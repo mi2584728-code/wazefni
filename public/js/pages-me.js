@@ -874,33 +874,33 @@ export async function savedPage() {
   const fresh = list.reduce(function (n, s) { return n + (s.newSince || 0); }, 0);
 
   main().innerHTML =
-    '<h1>المحفوظات</h1>' +
+    '<h1>' + esc(ui('me.sv.title')) + '</h1>' +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div><div class="row-between mb-1"><h2 class="mb-0">وظائف محفوظة (' + jobs.total + ')</h2>' +
-        (jobs.jobs.length ? '<button class="btn btn-ghost btn-sm" id="savedCsv">تصدير CSV</button>' : '') + '</div>' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">' + esc(ui('me.sv.jobsTitle', { n: jobs.total })) + '</h2>' +
+        (jobs.jobs.length ? '<button class="btn btn-ghost btn-sm" id="savedCsv">' + esc(ui('me.sv.csv')) + '</button>' : '') + '</div>' +
         (jobs.jobs.length
           ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row" style="flex-wrap:wrap;gap:6px">' +
-              '<input class="input" id="savedQ" placeholder="دوّر في المحفوظات" style="max-width:200px" />' +
+              '<input class="input" id="savedQ" placeholder="' + esc(ui('me.sv.searchPh')) + '" style="max-width:200px" />' +
               '<select class="select" id="savedSort" style="max-width:170px">' +
-                '<option value="recent">الأحدث حفظًا</option>' +
-                '<option value="salary">الأعلى راتبًا</option>' +
-                '<option value="deadline">الأقرب انتهاءً</option>' +
+                '<option value="recent">' + esc(ui('me.sv.sortRecent')) + '</option>' +
+                '<option value="salary">' + esc(ui('me.sv.sortSalary')) + '</option>' +
+                '<option value="deadline">' + esc(ui('me.sv.sortDeadline')) + '</option>' +
               '</select>' +
-              '<button class="btn btn-ghost btn-sm" id="savedSelectAll">تحديد الكل</button>' +
-              '<button class="btn btn-ghost btn-sm" id="savedRemoveSel" disabled>إزالة المحدد</button>' +
+              '<button class="btn btn-ghost btn-sm" id="savedSelectAll">' + esc(ui('me.sv.selectAll')) + '</button>' +
+              '<button class="btn btn-ghost btn-sm" id="savedRemoveSel" disabled>' + esc(ui('me.sv.removeSel')) + '</button>' +
             '</div><div class="sum-note mt-1" id="savedSummary"></div></div>'
           : '') +
         '<div class="stack" id="savedJobs"></div></div>' +
-      '<div><div class="row-between mb-1"><h2 class="mb-0">أبحاث محفوظة (' + list.length + ')</h2>' +
-        '<a class="btn btn-ghost btn-sm" href="/api/me/saved-searches/export">تصدير CSV</a></div>' +
+      '<div><div class="row-between mb-1"><h2 class="mb-0">' + esc(ui('me.sv.searchesTitle', { n: list.length })) + '</h2>' +
+        '<a class="btn btn-ghost btn-sm" href="/api/me/saved-searches/export">' + esc(ui('me.sv.csv')) + '</a></div>' +
 
         (list.length
           ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between" style="flex-wrap:wrap;gap:8px">' +
-              '<div><strong class="sum-line">' + arPhrase(list.length, 'بحث محفوظ', 'بحثين محفوظين', 'أبحاث محفوظة') + ' · ' + active + ' منهم بتنبيه مفعّل</strong>' +
-              '<div class="sum-note">' + (fresh ? arPhrase(fresh, 'نتيجة جديدة', 'نتيجتين جديدتين', 'نتائج جديدة') + ' من آخر مرة شفت فيها' : 'مفيش نتايج جديدة من آخر زيارة') + '</div></div>' +
+              '<div><strong class="sum-line">' + uiPlural('me.sv.count', list.length) + ' · ' + esc(ui('me.sv.activeOf', { n: active })) + '</strong>' +
+              '<div class="sum-note">' + (fresh ? esc(ui('me.sv.fresh', { n: uiPlural('me.sv.freshRes', fresh) })) : esc(ui('me.sv.noFresh'))) + '</div></div>' +
               '<div class="row" style="flex-wrap:wrap;gap:6px">' +
-                '<button class="btn btn-primary btn-sm" id="runAll">شغّل الكل</button>' +
-                '<button class="btn btn-outline btn-sm" id="pauseAll">' + (active ? 'وقّف كل التنبيهات' : 'شغّل كل التنبيهات') + '</button>' +
+                '<button class="btn btn-primary btn-sm" id="runAll">' + esc(ui('me.sv.runAll')) + '</button>' +
+                '<button class="btn btn-outline btn-sm" id="pauseAll">' + esc(active ? ui('me.sv.pauseAllBtn') : ui('me.sv.resumeAllBtn')) + '</button>' +
               '</div></div></div>'
           : '') +
 
@@ -914,30 +914,30 @@ export async function savedPage() {
                 '<div style="min-width:0;flex:1">' +
                   '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
                     '<strong>' + esc(s.name) + '</strong>' +
-                    ((s.newSince || 0) > 0 ? '<span class="chip chip-accent chip-lg">' + s.newSince + ' جديد</span>' : '') +
-                    (on ? '' : '<span class="chip chip-lg">التنبيهات مقفولة</span>') +
+                    ((s.newSince || 0) > 0 ? '<span class="chip chip-accent chip-lg">' + esc(ui('me.sv.newChip', { n: s.newSince })) + '</span>' : '') +
+                    (on ? '' : '<span class="chip chip-lg">' + esc(ui('me.sv.alertsOff')) + '</span>') +
                   '</div>' +
                   '<div class="chips mt-1">' + (chips.length
                     ? chips.map(function (c) { return '<span class="chip chip-lg">' + esc(c) + '</span>'; }).join('')
-                    : '<span class="chip chip-lg">كل الوظائف</span>') + '</div>' +
+                    : '<span class="chip chip-lg">' + esc(ui('me.sv.allJobs')) + '</span>') + '</div>' +
                   '<div class="sum-note">' + (s.lastRunAt
-                      ? arPhrase(s.matches, 'نتيجة دلوقتي', 'نتيجتين دلوقتي', 'نتائج دلوقتي') + ' · ' + (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') + ' · آخر تشغيل ' + fmtRelative(s.lastRunAt)
-                      : (on ? 'تنبيه ' + (s.frequency === 'weekly' ? 'أسبوعي' : 'يومي') : 'من غير تنبيه') + ' · لسه ما اتشغلتش') + '</div>' +
+                      ? uiPlural('me.sv.resultsNow', s.matches) + ' · ' + esc(on ? (s.frequency === 'weekly' ? ui('me.sv.alertWeekly') : ui('me.sv.alertDaily')) : ui('me.sv.noAlert')) + ' · ' + esc(ui('me.sv.lastRun', { when: fmtRelative(s.lastRunAt) }))
+                      : esc(on ? (s.frequency === 'weekly' ? ui('me.sv.alertWeekly') : ui('me.sv.alertDaily')) : ui('me.sv.noAlert')) + ' · ' + esc(ui('me.sv.neverRun'))) + '</div>' +
                 '</div>' +
                 '<div class="row" style="flex-wrap:wrap;gap:6px">' +
-                  '<button class="btn btn-outline btn-sm" data-run="' + s.id + '">تشغيل</button>' +
+                  '<button class="btn btn-outline btn-sm" data-run="' + s.id + '">' + esc(ui('me.sv.run')) + '</button>' +
                   '<button class="btn btn-outline btn-sm" data-toggle="' + s.id + '" data-on="' + (on ? '1' : '0') + '">' +
-                    (on ? 'تعطيل التنبيه' : 'تفعيل التنبيه') + '</button>' +
-                  '<button class="btn btn-ghost btn-sm" data-more="' + s.id + '">المزيد</button>' +
-                  '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="حرّك لأعلى" aria-label="حرّك البحث لأعلى"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
-                  '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="حرّك لأسفل" aria-label="حرّك البحث لأسفل"' + (idx === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                    (on ? ui('me.sv.alertOffBtn') : ui('me.sv.alertOnBtn')) + '</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-more="' + s.id + '">' + esc(ui('me.sv.more')) + '</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-up="' + s.id + '" title="' + esc(ui('me.sv.moveUp')) + '" aria-label="' + esc(ui('me.sv.moveUp')) + '"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+                  '<button class="btn btn-ghost btn-sm" data-down="' + s.id + '" title="' + esc(ui('me.sv.moveDown')) + '" aria-label="' + esc(ui('me.sv.moveDown')) + '"' + (idx === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
                 '</div>' +
               '</div>' +
               ((s.newSince || 0) > 0
-                ? '<div class="row mt-1"><button class="btn btn-ghost btn-sm" data-seen="' + s.id + '">علّم إن النتايج دي اتشافت</button></div>'
+                ? '<div class="row mt-1"><button class="btn btn-ghost btn-sm" data-seen="' + s.id + '">' + esc(ui('me.sv.markSeen')) + '</button></div>'
                 : '') +
             '</div>';
-          }).join('') : '<div class="empty">مفيش أبحاث محفوظة لسه.<div class="mt-1"><a class="btn btn-primary btn-sm" data-link href="/jobs">اعمل بحث من صفحة الوظائف</a></div></div>') +
+          }).join('') : '<div class="empty">' + esc(ui('me.sv.emptySearches')) + '<div class="mt-1"><a class="btn btn-primary btn-sm" data-link href="/jobs">' + esc(ui('me.sv.makeSearch')) + '</a></div></div>') +
         '</div></div>' +
     '</div>';
 
@@ -953,10 +953,10 @@ export async function savedPage() {
   function deadlineChip(j) {
     const d = daysToDeadline(j);
     if (d === null) return '';
-    if (d < 0) return '<span class="chip chip-danger">قفل التقديم</span>';
-    if (d === 0) return '<span class="chip chip-accent">آخر ميعاد النهاردة</span>';
-    if (d <= 3) return '<span class="chip chip-accent">فاضل ' + arPhrase(d, 'يوم', 'يومين', 'أيام') + '</span>';
-    return '<span class="chip">فاضل ' + arPhrase(d, 'يوم', 'يومين', 'أيام') + '</span>';
+    if (d < 0) return '<span class="chip chip-danger">' + esc(ui('me.sv.closed')) + '</span>';
+    if (d === 0) return '<span class="chip chip-accent">' + esc(ui('me.sv.dueToday')) + '</span>';
+    if (d <= 3) return '<span class="chip chip-accent">' + esc(ui('me.sv.daysLeft', { n: uiPlural('me.sv.days', d) })) + '</span>';
+    return '<span class="chip">' + esc(ui('me.sv.daysLeft', { n: uiPlural('me.sv.days', d) })) + '</span>';
   }
 
   function renderSavedJobs() {
@@ -977,26 +977,26 @@ export async function savedPage() {
     const soon = savedJobs.filter(function (j) { const d = daysToDeadline(j); return d !== null && d >= 0 && d <= 7; }).length;
     const sum = document.getElementById('savedSummary');
     if (sum) {
-      sum.textContent = arPhrase(savedJobs.length, 'وظيفة محفوظة', 'وظيفتين محفوظتين', 'وظائف محفوظة') +
-        (soon ? ' · ' + arPhrase(soon, 'وظيفة آخر ميعادها خلال أسبوع', 'وظيفتين آخر ميعادهم خلال أسبوع', 'وظائف آخر ميعادهم خلال أسبوع') : ' · مفيش آخر مواعيد قريبة') +
-        (q ? ' · الظاهر ' + rows.length : '');
+      sum.textContent = uiPlural('me.sv.savedCount', savedJobs.length) +
+        (soon ? ' · ' + uiPlural('me.sv.soonLine', soon) : ' · ' + ui('me.sv.noSoon')) +
+        (q ? ' · ' + ui('me.sv.showing', { n: rows.length }) : '');
     }
 
     box.innerHTML = rows.length ? rows.map(function (j) {
       const checked = savedState.sel[j.id] ? ' checked' : '';
       return '<div class="card"><div class="row-between" style="gap:10px;align-items:flex-start">' +
         '<div class="row" style="gap:8px;align-items:flex-start">' +
-          '<input type="checkbox" data-savedcheck="' + esc(j.id) + '"' + checked + ' aria-label="اختار الوظيفة" />' +
+          '<input type="checkbox" data-savedcheck="' + esc(j.id) + '"' + checked + ' aria-label="' + esc(ui('me.sv.pickJob')) + '" />' +
           jobLogo(j.company) +
           '<div><a href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong></a>' +
           '<div class="muted small">' + esc(j.company ? j.company.name : '') + (j.city && j.city !== (LABELS.mode[j.workMode] || '') ? ' · ' + esc(j.city) : '') + (j.workMode ? ' · ' + esc(LABELS.mode[j.workMode] || j.workMode) : '') + '</div>' +
           '<div class="row mt-1" style="gap:6px;flex-wrap:wrap">' + deadlineChip(j) +
-            (j.createdAt ? '<span class="chip">نُشرت ' + esc(fmtRelative(j.createdAt)) + '</span>' : '') + '</div></div>' +
+            (j.createdAt ? '<span class="chip">' + esc(ui('me.sv.published', { when: fmtRelative(j.createdAt) })) + '</span>' : '') + '</div></div>' +
         '</div>' +
         '<div class="row" style="gap:6px"><span class="salary small">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
-        '<button class="btn btn-ghost btn-sm" data-unsave="' + esc(j.id) + '">إزالة</button></div>' +
+        '<button class="btn btn-ghost btn-sm" data-unsave="' + esc(j.id) + '">' + esc(ui('me.sv.remove')) + '</button></div>' +
       '</div></div>';
-    }).join('') : '<div class="empty">' + (q ? 'مفيش وظيفة محفوظة تطابق «' + esc(savedState.q) + '»' : 'مفيش وظائف محفوظة لسه') + '</div>';
+    }).join('') : '<div class="empty">' + (q ? esc(ui('me.sv.emptyMatch', { q: savedState.q })) : esc(ui('me.sv.emptySaved'))) + '</div>';
 
     box.querySelectorAll('[data-unsave]').forEach(function (b) {
       b.addEventListener('click', async function () {
@@ -1006,13 +1006,13 @@ export async function savedPage() {
         const idx = savedJobs.indexOf(job);
         if (idx !== -1) savedJobs.splice(idx, 1);
         renderSavedJobs();
-        toast('اتشالت من المحفوظات', 'success', {
-          action: 'تراجع',
+        toast(ui('me.sv.unsavedToast'), 'success', {
+          action: ui('me.sv.undo'),
           onAction: async function () {
             await api('/jobs/' + id + '/save', { method: 'POST' });
             savedJobs.push(job);
             renderSavedJobs();
-            toast('رجعت للمحفوظات', 'success');
+            toast(ui('me.sv.restoredToast'), 'success');
           }
         });
       });
@@ -1031,7 +1031,7 @@ export async function savedPage() {
     if (!btn) return;
     const n = Object.keys(savedState.sel).filter(function (k) { return savedState.sel[k]; }).length;
     btn.disabled = n === 0;
-    btn.textContent = n ? 'إزالة المحدد (' + n + ')' : 'إزالة المحدد';
+    btn.textContent = n ? ui('me.sv.removeSelN', { n: n }) : ui('me.sv.removeSel');
   }
 
   if (document.getElementById('savedJobs')) {
@@ -1050,12 +1050,12 @@ export async function savedPage() {
     if (removeSel) removeSel.addEventListener('click', async function () {
       const ids = Object.keys(savedState.sel).filter(function (k) { return savedState.sel[k]; });
       for (const id of ids) await api('/jobs/' + id + '/save', { method: 'DELETE' });
-      toast('اتشال ' + arPhrase(ids.length, 'وظيفة', 'وظيفتين', 'وظائف') + ' من المحفوظات', 'success');
+      toast(ui('me.sv.removedToast', { n: uiPlural('me.sv.jobs', ids.length) }), 'success');
       savedPage();
     });
     const csv = document.getElementById('savedCsv');
     if (csv) csv.addEventListener('click', function () {
-      const rows = [['الوظيفة', 'الشركة', 'المدينة', 'الراتب', 'آخر ميعاد', 'الرابط']].concat(savedJobs.map(function (j) {
+      const rows = [[ui('me.sv.csvJob'), ui('me.sv.csvCompany'), ui('me.sv.csvCity'), ui('me.sv.csvSalary'), ui('me.sv.csvDeadline'), ui('me.sv.csvLink')]].concat(savedJobs.map(function (j) {
         return [j.title, (j.company && j.company.name) || '', j.city || '', fmtSalary(j.salaryMin, j.salaryMax), j.deadline ? fmtDate(j.deadline) : '', location.origin + '/jobs/' + j.id];
       }));
       const body = rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
@@ -1065,7 +1065,7 @@ export async function savedPage() {
       a.download = 'وظائف-محفوظة.csv';
       document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      toast('اتصدّر ' + arPhrase(savedJobs.length, 'وظيفة محفوظة', 'وظيفتين محفوظتين', 'وظائف محفوظة'), 'success');
+      toast(ui('me.sv.exportToast', { n: uiPlural('me.sv.savedCount', savedJobs.length) }), 'success');
     });
   }
 
@@ -1074,11 +1074,11 @@ export async function savedPage() {
     b.addEventListener('click', async function () {
       const res = await api('/saved-searches/' + b.getAttribute('data-run') + '/run', { method: 'POST' });
       openModal({
-        title: 'نتائج البحث (' + res.total + ')',
+        title: ui('me.sv.resultsTitle', { n: res.total }),
         body: res.jobs.length ? res.jobs.map(function (j) {
           return '<a class="job-card mb-1" href="/jobs/' + esc(j.id) + '" data-link><strong>' + esc(j.title) + '</strong>' +
             '<div class="muted small">' + esc(j.company ? j.company.name : '') + ' · ' + esc(j.city) + '</div></a>';
-        }).join('') : '<div class="empty">مفيش نتائج جديدة</div>'
+        }).join('') : '<div class="empty">' + esc(ui('me.sv.noNewResults')) + '</div>'
       });
       api('/saved-searches/' + res.search.id + '/seen', { method: 'POST' }).catch(function () {});
     });
@@ -1090,7 +1090,7 @@ export async function savedPage() {
     runAll.disabled = true;
     try {
       const res = await api('/saved-searches/run-all', { method: 'POST' });
-      toast('اتشغّل ' + arPhrase(res.searches.length, 'بحث', 'بحثين', 'أبحاث') + ' — ' + arPhrase(res.total, 'نتيجة', 'نتيجتين', 'نتائج'), 'success');
+      toast(ui('me.sv.runAllToast', { searches: uiPlural('me.sv.searches', res.searches.length), results: uiPlural('me.sv.results', res.total) }), 'success');
       savedPage();
     } catch (e) {
       runAll.disabled = false;
@@ -1102,7 +1102,7 @@ export async function savedPage() {
   if (pauseAll) pauseAll.addEventListener('click', async function () {
     const turningOn = !list.some(function (s) { return s.alerts; });
     await api('/saved-searches/pause-all', { method: 'POST', body: { alerts: turningOn } });
-    toast(turningOn ? 'اتفعّلت تنبيهات كل الأبحاث المحفوظة' : 'اتوقّفت تنبيهات كل الأبحاث المحفوظة', 'success');
+    toast(turningOn ? ui('me.sv.alertsOnToast') : ui('me.sv.alertsOffToast'), 'success');
     savedPage();
   });
 
@@ -1118,7 +1118,7 @@ export async function savedPage() {
   document.querySelectorAll('[data-seen]').forEach(function (b) {
     b.addEventListener('click', async function () {
       await api('/saved-searches/' + b.getAttribute('data-seen') + '/seen', { method: 'POST' });
-      toast('اتعلّمت النتايج إنها اتشافت');
+      toast(ui('me.sv.seenToast'));
       savedPage();
     });
   });
@@ -1130,37 +1130,37 @@ export async function savedPage() {
       if (!s) return;
       const log = (s.alertLog || []).slice().reverse();
       openModal({
-        title: 'بحث: ' + s.name,
+        title: ui('me.sv.moreTitle', { name: s.name }),
         body:
-          '<div class="field"><label>اسم البحث</label>' +
+          '<div class="field"><label>' + esc(ui('me.sv.nameLabel')) + '</label>' +
             '<div class="row"><input class="input" id="nameInput" value="' + esc(s.name) + '" maxlength="80" />' +
-            '<button class="btn btn-outline btn-sm" id="saveName">احفظ</button></div></div>' +
+            '<button class="btn btn-outline btn-sm" id="saveName">' + esc(ui('me.sv.save')) + '</button></div></div>' +
           '<div class="row" style="flex-wrap:wrap;gap:8px">' +
-            '<button class="btn btn-outline btn-sm" id="dupSearch">انسخ البحث</button>' +
-            '<button class="btn btn-outline btn-sm" id="freqSearch">' + (s.frequency === 'weekly' ? 'خلّيه يومي' : 'خلّيه أسبوعي') + '</button>' +
-            '<button class="btn btn-outline btn-sm" id="shareSearch">مشاركة الرابط</button>' +
-            '<button class="btn btn-ghost btn-sm" id="delSearch" style="color:var(--danger)">حذف البحث</button>' +
+            '<button class="btn btn-outline btn-sm" id="dupSearch">' + esc(ui('me.sv.dup')) + '</button>' +
+            '<button class="btn btn-outline btn-sm" id="freqSearch">' + esc(s.frequency === 'weekly' ? ui('me.sv.makeDaily') : ui('me.sv.makeWeekly')) + '</button>' +
+            '<button class="btn btn-outline btn-sm" id="shareSearch">' + esc(ui('me.sv.share')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" id="delSearch" style="color:var(--danger)">' + esc(ui('me.sv.deleteSearch')) + '</button>' +
           '</div>' +
           '<div id="shareOut" class="mt-1"></div>' +
-          '<div class="card mt-2" style="background:var(--surface-2)"><strong class="small">آخر تشغيلات</strong>' +
+          '<div class="card mt-2" style="background:var(--surface-2)"><strong class="small">' + esc(ui('me.sv.logTitle')) + '</strong>' +
             (log.length ? log.map(function (r) {
               return '<div class="row-between small"><span class="muted">' + fmtDateTime(r.at) + '</span><strong>' + arPhrase(r.count, 'نتيجة', 'نتيجتين', 'نتائج') + '</strong></div>';
-            }).join('') : '<div class="small muted">لسه ما اتشغّلش</div>') +
+            }).join('') : '<div class="small muted">' + esc(ui('me.sv.logEmpty')) + '</div>') +
           '</div>',
-        footer: '<button class="btn btn-ghost" data-close>تمام</button>',
+        footer: '<button class="btn btn-ghost" data-close>' + esc(ui('me.sv.ok')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#saveName').addEventListener('click', async function () {
             const name = root.querySelector('#nameInput').value.trim();
-            if (!name) return toast('اكتب اسم للبحث', 'error');
+            if (!name) return toast(ui('me.sv.needName'), 'error');
             await api('/saved-searches/' + s.id, { method: 'PATCH', body: { name: name } });
-            toast('اتحفظ الاسم', 'success');
+            toast(ui('me.sv.nameSaved'), 'success');
             close();
             savedPage();
           });
           root.querySelector('#dupSearch').addEventListener('click', async function () {
             try {
               await api('/saved-searches/' + s.id + '/duplicate', { method: 'POST' });
-              toast('اتعملت نسخة من البحث', 'success');
+              toast(ui('me.sv.dupToast'), 'success');
               close();
               savedPage();
             } catch (e) { toast(e.message, 'error'); }
@@ -1168,7 +1168,7 @@ export async function savedPage() {
           root.querySelector('#freqSearch').addEventListener('click', async function () {
             const next = s.frequency === 'weekly' ? 'daily' : 'weekly';
             await api('/saved-searches/' + s.id, { method: 'PATCH', body: { frequency: next } });
-            toast(next === 'weekly' ? 'التنبيه بقى أسبوعي' : 'التنبيه بقى يومي', 'success');
+            toast(next === 'weekly' ? ui('me.sv.freqWeeklyToast') : ui('me.sv.freqDailyToast'), 'success');
             close();
             savedPage();
           });
@@ -1176,11 +1176,11 @@ export async function savedPage() {
             try {
               const res = await api('/saved-searches/' + s.id + '/share', { method: 'POST' });
               const link = location.origin + res.path;
-              try { await navigator.clipboard.writeText(link); toast('اتنسخ رابط البحث', 'success'); }
-              catch (e) { toast('رابط البحث جاهز تحت'); }
+              try { await navigator.clipboard.writeText(link); toast(ui('me.sv.linkCopied'), 'success'); }
+              catch (e) { toast(ui('me.sv.linkReady')); }
               root.querySelector('#shareOut').innerHTML =
                 '<input class="input" dir="ltr" value="' + esc(link) + '" readonly onclick="this.select()" />' +
-                '<div class="hint">أي حد يفتح الرابط ده بيشوف نتايج البحث من غير حساب.</div>';
+                '<div class="hint">' + esc(ui('me.sv.shareHint')) + '</div>';
             } catch (e) { toast(e.message, 'error'); }
           });
           const delBtn = root.querySelector('#delSearch');
@@ -1188,11 +1188,11 @@ export async function savedPage() {
           delBtn.addEventListener('click', async function () {
             if (!delArmed) {
               delArmed = true;
-              delBtn.textContent = 'متأكد؟ اضغط تاني للحذف';
+              delBtn.textContent = ui('me.sv.confirmDelete');
               return;
             }
             await api('/saved-searches/' + s.id, { method: 'DELETE' });
-            toast('اتحذف البحث');
+            toast(ui('me.sv.deletedToast'));
             close();
             savedPage();
           });
@@ -1206,7 +1206,7 @@ export async function savedPage() {
   async function saveOrder() {
     try {
       await api('/saved-searches/reorder', { method: 'POST', body: { ids: orderedIds } });
-      toast('اتحفظ الترتيب', 'success');
+      toast(ui('me.sv.orderSaved'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   }
   function move(id, dir) {
@@ -1247,7 +1247,7 @@ export async function savedPage() {
     if (!box || !res.suggestions.length) return;
     const freshSug = res.suggestions.filter(function (s) { return !s.alreadySaved; });
     if (!freshSug.length) return;
-    box.innerHTML = '<div class="card" style="background:var(--surface-2)"><strong class="small">اقتراحات من سلوكك</strong>' +
+    box.innerHTML = '<div class="card" style="background:var(--surface-2)"><strong class="small">' + esc(ui('me.sv.suggestTitle')) + '</strong>' +
       '<div class="row mt-1" style="flex-wrap:wrap;gap:8px">' + freshSug.map(function (s, i) {
         return '<button class="chip chip-click" data-suggest="' + i + '">' + esc(s.label) + ' (' + s.count + ')</button>';
       }).join('') + '</div></div>';
@@ -1256,7 +1256,7 @@ export async function savedPage() {
         const sug = freshSug[Number(b.getAttribute('data-suggest'))];
         try {
           await api('/saved-searches', { method: 'POST', body: { name: sug.label, query: sug.query, alerts: true } });
-          toast('اتحفظ البحث', 'success');
+          toast(ui('me.sv.savedSearchToast'), 'success');
           savedPage();
         } catch (err) { toast(err.message, 'error'); }
       });
