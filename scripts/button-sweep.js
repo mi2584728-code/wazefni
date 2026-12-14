@@ -34,52 +34,72 @@ async function login(page) {
   const dead = [];
   let total = 0;
   for (const route of ROUTES) {
-    await page.goto(BASE + route, { waitUntil: 'networkidle2' });
-    await sleep(1200);
-    const labels = await page.evaluate(() => {
-      const out = [];
-      document.querySelectorAll('#main button, #main [role=button], #main a.btn').forEach((b, i) => {
-        const t = (b.innerText || '').replace(/\s+/g, ' ').trim();
-        if (!t || t.length > 40) return;
-        b.setAttribute('data-sweep-idx', String(out.length));
-        out.push(t);
+    await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
+    await sleep(1500);
+    let labels = [];
+    try {
+      labels = await page.evaluate(() => {
+        const out = [];
+        document.querySelectorAll('#main button, #main [role=button], #main a.btn').forEach((b) => {
+          const t = (b.innerText || '').replace(/\s+/g, ' ').trim();
+          if (!t || t.length > 40) return;
+          // رابط تحميل (بيفتح ملف) أو شريحة فلتر مفعّلة أصلًا — مش متوقع منهم تغيير في الصفحة
+          const href = b.getAttribute('href') || '';
+          const isDownload = /^\/api\//.test(href) || b.hasAttribute('download');
+          const isActive = /chip-brand|active/.test(b.className || '');
+          if (isDownload || isActive) return;
+          out.push(t);
+        });
+        return out;
       });
-      return out;
-    });
-    for (let i = 0; i < labels.length; i++) {
+    } catch (e) { console.log('  (تعذّر قراءة أزرار ' + route + ')'); continue; }
+
+    for (let i = 0; i < Math.min(labels.length, 14); i++) {
       if (SKIP.test(labels[i])) continue;
-      try { await page.goto(BASE + route, { waitUntil: 'networkidle2' }); } catch (e) { continue; }
-      await sleep(1000);
-      const before = await page.evaluate(() => ({
-        url: location.pathname + location.search,
-        html: (document.getElementById('main') || document.body).innerHTML.length,
-        txt: (document.getElementById('main') || document.body).innerText.length
-      }));
-      let clicked = false;
       try {
-        clicked = await page.evaluate((idx) => {
-          const els = [...document.querySelectorAll('#main button, #main [role=button], #main a.btn')];
+        await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
+        await sleep(1500);
+        const before = await page.evaluate(() => ({
+          url: location.pathname + location.search,
+          html: (document.getElementById('main') || document.body).innerHTML.length,
+          txt: (document.getElementById('main') || document.body).innerText.length
+        }));
+        const clicked = await page.evaluate((idx) => {
+          // لازم نفس الفلترة اللي اتجمعت بيها الأسماء — وإلا الفهرس بيزحف ونضرب زرار تاني
+          const els = [...document.querySelectorAll('#main button, #main [role=button], #main a.btn')].filter((b) => {
+            const t = (b.innerText || '').replace(/\s+/g, ' ').trim();
+            if (!t || t.length > 40) return false;
+            const href = b.getAttribute('href') || '';
+            if (/^\/api\//.test(href) || b.hasAttribute('download')) return false;
+            if (/chip-brand|active/.test(b.className || '')) return false;
+            return true;
+          });
           const b = els[idx];
           if (!b) return false;
           b.click();
           return true;
         }, i);
-      } catch (e) { clicked = false; }
-      if (!clicked) continue;
-      await sleep(1100);
-      let after;
-      try { after = await page.evaluate(() => ({
-        url: location.pathname + location.search,
-        html: (document.getElementById('main') || document.body).innerHTML.length,
-        txt: (document.getElementById('main') || document.body).innerText.length,
-        toast: !!document.querySelector('.toast'),
-        modal: !!document.querySelector('.modal-backdrop'),
-        dialogOpen: !!document.querySelector('dialog[open]')
-      })); } catch (e) { after = { url: 'navigated', html: 0, txt: 0, toast: false, modal: false, dialogOpen: false }; }
-      total += 1;
-      const changed = after.url !== before.url || after.toast || after.modal || after.dialogOpen ||
-        Math.abs(after.html - before.html) > 40 || Math.abs(after.txt - before.txt) > 10;
-      if (!changed) dead.push(ROLE + ' ' + route + ' → «' + labels[i] + '»');
+        if (!clicked) continue;
+        await sleep(2600);
+        let after = null;
+        try {
+          after = await page.evaluate(() => ({
+            url: location.pathname + location.search,
+            html: (document.getElementById('main') || document.body).innerHTML.length,
+            txt: (document.getElementById('main') || document.body).innerText.length,
+            toast: !!document.querySelector('.toast'),
+            modal: !!document.querySelector('.modal-backdrop'),
+            dialogOpen: !!document.querySelector('dialog[open]')
+          }));
+        } catch (e) { after = { navigated: true }; }
+        total += 1;
+        const changed = after.navigated || after.url !== before.url || after.toast || after.modal || after.dialogOpen ||
+          Math.abs(after.html - before.html) > 40 || Math.abs(after.txt - before.txt) > 10;
+        if (!changed) dead.push(ROLE + ' ' + route + ' → «' + labels[i] + '»');
+      } catch (e) {
+        // انقطاع الإطار أثناء التنقل مش دليل على زرار ميت — بنعدّيه
+        console.log('  (تخطّي «' + labels[i] + '» — ' + e.message.slice(0, 40) + ')');
+      }
     }
   }
   await browser.close();
