@@ -1293,6 +1293,23 @@ export async function savedPage() {
 
 // ---------- الرسائل ----------
 
+// فقاعة الرسالة — تُستخدم في التاريخ وبعد الإرسال مباشرةً (كانت بعد الإرسال
+// من غير لينك للمرفق ومن غير أزرار الاقتباس/النسخ/الحذف)
+function msgBubbleHtml(m) {
+  const atts = (m.attachments || []).map(function (a, i) {
+    return { name: a.name, url: a.url || ('/api/messages/' + m.id + '/attachments/' + i) };
+  });
+  return '<div class="bubble ' + (m.mine ? 'mine' : '') + '" data-msgid="' + esc(m.id) + '">' + esc(m.body) +
+    (atts.length ? '<div class="small">' + atts.map(function (a) {
+      return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">📎 ' + esc(a.name) + '</a>';
+    }).join('<br/>') + '</div>' : '') +
+    '<span class="when">' + fmtDateTime(m.createdAt) + '</span>' +
+    '<button class="icon-btn" data-quote="' + esc(m.id) + '" title="' + esc(ui('me.msg.quoteMsg')) + '" style="opacity:.7;font-size:.8rem">❝</button>' +
+    '<button class="icon-btn" data-copy="' + esc(m.id) + '" title="' + esc(ui('me.msg.copyMsg')) + '" style="opacity:.7;font-size:.8rem">⧉</button>' +
+    (m.mine ? '<button class="icon-btn" data-del="' + esc(m.id) + '" title="' + esc(ui('me.msg.delMsg')) + '" style="opacity:.6;font-size:.7rem">✕</button>' : '') +
+    '</div>';
+}
+
 export async function messagesPage(ctx) {
   if (!requireRole()) return;
   const activeId = ctx && ctx.params ? ctx.params.id : null;
@@ -1461,17 +1478,7 @@ export async function messagesPage(ctx) {
     '<div style="padding:8px 16px 0"><input class="input" id="inChatSearch" placeholder="' + esc(ui('me.msg.searchInChat')) + '" autocomplete="off" /></div>' +
     '<div class="small muted" id="inChatCount" style="padding:2px 16px 0"></div>' +
     '<div class="chat-messages" id="chatMessages">' +
-      chat.messages.map(function (m) {
-        return '<div class="bubble ' + (m.mine ? 'mine' : '') + '" data-msgid="' + esc(m.id) + '">' + esc(m.body) +
-          ((m.attachments || []).length ? '<div class="small">' + m.attachments.map(function (a) {
-            return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">📎 ' + esc(a.name) + '</a>';
-          }).join('<br/>') + '</div>' : '') +
-          '<span class="when">' + fmtDateTime(m.createdAt) + '</span>' +
-          '<button class="icon-btn" data-quote="' + esc(m.id) + '" title="' + esc(ui('me.msg.quoteMsg')) + '" style="opacity:.7;font-size:.8rem">❝</button>' +
-          '<button class="icon-btn" data-copy="' + esc(m.id) + '" title="' + esc(ui('me.msg.copyMsg')) + '" style="opacity:.7;font-size:.8rem">⧉</button>' +
-          (m.mine ? '<button class="icon-btn" data-del="' + esc(m.id) + '" title="' + esc(ui('me.msg.delMsg')) + '" style="opacity:.6;font-size:.7rem">✕</button>' : '') +
-          '</div>';
-      }).join('') +
+      chat.messages.map(msgBubbleHtml).join('') +
     '</div>' +
     '<div class="small muted" id="typingHint" style="padding:4px 16px;min-height:20px"></div>' +
     '<form class="chat-input" id="msgForm">' +
@@ -1544,7 +1551,8 @@ export async function messagesPage(ctx) {
   });
 
   // اقتبس / انسخ نص الرسالة
-  box.querySelectorAll('[data-quote]').forEach(function (b) {
+  function bindBubbles(scope) {
+  scope.querySelectorAll('[data-quote]').forEach(function (b) {
     b.addEventListener('click', function () {
       const bubble = b.closest('.bubble');
       const text = Array.from(bubble.childNodes).filter(function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim();
@@ -1552,7 +1560,7 @@ export async function messagesPage(ctx) {
       input.focus();
     });
   });
-  box.querySelectorAll('[data-copy]').forEach(function (b) {
+  scope.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', async function () {
       const bubble = b.closest('.bubble');
       const text = Array.from(bubble.childNodes).filter(function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim();
@@ -1560,6 +1568,21 @@ export async function messagesPage(ctx) {
       catch (e) { toast(ui('me.msg.copyFail'), 'error'); }
     });
   });
+
+  // حذف رسالة
+  scope.querySelectorAll('[data-del]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const ok = await confirmDialog(ui('me.msg.delTitle'), ui('me.msg.delBody'), ui('me.msg.delBtn'));
+      if (!ok) return;
+      try {
+        await api('/messages/' + b.getAttribute('data-del'), { method: 'DELETE' });
+        const bubble = b.closest('.bubble');
+        bubble.innerHTML = esc(ui('me.msg.deleted')) + '<span class="when">' + fmtDateTime(new Date().toISOString()) + '</span>';
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+  }
+  bindBubbles(box);
 
   // أرشفة المحادثة
   document.getElementById('archThread').addEventListener('click', async function () {
@@ -1590,18 +1613,6 @@ export async function messagesPage(ctx) {
     });
   });
 
-  // حذف رسالة
-  box.querySelectorAll('[data-del]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      const ok = await confirmDialog(ui('me.msg.delTitle'), ui('me.msg.delBody'), ui('me.msg.delBtn'));
-      if (!ok) return;
-      try {
-        await api('/messages/' + b.getAttribute('data-del'), { method: 'DELETE' });
-        const bubble = b.closest('.bubble');
-        bubble.innerHTML = esc(ui('me.msg.deleted')) + '<span class="when">' + fmtDateTime(new Date().toISOString()) + '</span>';
-      } catch (err) { toast(err.message, 'error'); }
-    });
-  });
 
   // مؤشر «يكتب الآن» (بند 221)
   let typingSent = 0;
@@ -1623,7 +1634,14 @@ export async function messagesPage(ctx) {
     e.preventDefault();
     const filesInput = document.getElementById('msgFiles');
     const files = filesInput && filesInput.files ? Array.from(filesInput.files).slice(0, 3) : [];
-    if (!input.value.trim() && !files.length) { input.focus(); return; }
+    // زرار الإرسال كان بيعمل لا شيء بالسكوت لو الرسالة فاضية
+    if (!input.value.trim() && !files.length) { toast(ui('me.msg.needBody'), 'error'); input.focus(); return; }
+    // السيرفر بيرمي أي ملف أكبر من ٢ ميجا بصمت — بنمنعه هنا برسالة فيها اسم الملف
+    const LIMIT = 2 * 1024 * 1024;
+    const tooBig = files.filter(function (f) { return f.size > LIMIT; })[0];
+    if (tooBig) { toast(ui('me.msg.fileTooBig', { name: tooBig.name, n: 2 }), 'error'); return; }
+    const total = files.reduce(function (n, f) { return n + f.size; }, 0);
+    if (total > LIMIT) { toast(ui('me.msg.filesTotal', { n: 2 }), 'error'); return; }
     try {
       let res;
       if (files.length) {
@@ -1642,11 +1660,9 @@ export async function messagesPage(ctx) {
         res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
       }
       input.value = '';
-      box.insertAdjacentHTML('beforeend', '<div class="bubble mine" data-msgid="' + esc(res.message.id) + '">' + esc(res.message.body) +
-        ((res.message.attachments || []).length ? '<div class="small">' + res.message.attachments.map(function (a) {
-          return '📎 ' + esc(a.name);
-        }).join('<br/>') + '</div>' : '') +
-        '<span class="when">' + esc(ui('me.cv.now')) + '</span></div>');
+      if (res && res.skipped && res.skipped.length) toast(ui('me.msg.skipped', { list: res.skipped.join('، ') }), 'error');
+      box.insertAdjacentHTML('beforeend', msgBubbleHtml({ id: res.message.id, body: res.message.body, mine: true, createdAt: res.message.createdAt, attachments: res.message.attachments }));
+      bindBubbles(box.lastElementChild);
       box.scrollTop = box.scrollHeight;
     } catch (err) { toast(err.message, 'error'); }
   });
