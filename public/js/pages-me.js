@@ -1636,7 +1636,7 @@ export async function settingsPage() {
   };
   main().innerHTML =
     '<h1>' + esc(ui('me.st.title')) + '</h1>' +
-    '<div class="grid grid-2 mt-2">' +
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
       '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.notifTitle')) + '</h2>' +
         '<p class="muted small">' + esc(ui('me.st.notifSub')) + '</p>' +
         Object.keys(labels).map(function (k) {
