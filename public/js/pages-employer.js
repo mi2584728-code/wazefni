@@ -464,7 +464,16 @@ export async function jobEditorPage(ctx) {
   }
   document.getElementById('addSkill').addEventListener('click', function () {
     const inp = document.getElementById('skillInput');
-    if (inp.value.trim() && skills.indexOf(inp.value.trim()) === -1) skills.push(inp.value.trim());
+    const v = inp.value.trim();
+    if (!v) { toast(ui('emp.ed.errSkillEmpty'), 'error'); return; }
+    // المقارنة بحروف صغيرة: «React» و«react» نفس المهارة، وقبل كده كانوا بيتضافوا مرتين
+    if (skills.some(function (s) { return String(s).toLowerCase() === v.toLowerCase(); })) {
+      toast(ui('emp.ed.errSkillDup', { s: v }), 'error');
+      inp.value = '';
+      return;
+    }
+    if (skills.length >= 15) { toast(ui('emp.ed.errSkillMax'), 'error'); return; }
+    skills.push(v);
     inp.value = '';
     renderSkills();
   });
@@ -488,6 +497,7 @@ export async function jobEditorPage(ctx) {
     data.questions = questions.filter(function (q) { return q.text; });
     data.status = mode;
     // فحص محلي قبل ما نروح للسيرفر: راتب أدنى أكبر من الأعلى، أو موعد فات
+    if (Number(data.minYears) > 50) { toast(ui('emp.ed.errMinYears'), 'error'); return; }
     const salMin = Number(data.salaryMin) || 0;
     const salMax = Number(data.salaryMax) || 0;
     if (salMin > 0 && salMax > 0 && salMin > salMax) { toast(ui('emp.ed.errSalaryRange'), 'error'); return; }
