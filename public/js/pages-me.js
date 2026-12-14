@@ -2050,6 +2050,11 @@ export async function notificationsPage() {
     notificationsPage();
   });
   document.getElementById('clearRead').addEventListener('click', async function () {
+    // مسح كل المقروء كان بيمسح على طول من غير تأكيد ولا رجوع
+    const readCount = Math.max(0, (counts.all || 0) - (counts.unread || 0));
+    if (!readCount) { toast(ui('me.nt.noReadToClear'), 'success'); return; }
+    const ok = await confirmDialog(ui('me.nt.clearTitle'), ui('me.nt.clearBody', { n: readCount }), ui('me.nt.clearBtn'));
+    if (!ok) return;
     try {
       const res = await api('/notifications/clear-read', { method: 'POST' });
       toast(ui('me.nt.clearedToast', { n: uiPlural('me.nt.cleared', res.deleted) }), 'success');
