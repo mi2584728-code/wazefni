@@ -2048,6 +2048,8 @@ export async function interviewsPage() {
   if (!requireRole()) return;
   const data = await api('/interviews');
   const now = Date.now();
+  const LRI_ = '\u2066';
+  const PDI_ = '\u2069';
   const upcoming = data.interviews.filter(function (i) {
     return (i.status === 'scheduled' || i.status === 'confirmed') && new Date(i.when).getTime() >= now - 3600000;
   });
@@ -2057,14 +2059,13 @@ export async function interviewsPage() {
     const diff = new Date(iso).getTime() - Date.now();
     if (diff <= 0) return '';
     const mins = Math.round(diff / 60000);
-    if (mins < 60) return 'بعد ' + arPhrase(mins, 'دقيقة', 'دقيقتين', 'دقائق');
+    if (mins < 60) return ui('me.iv.after') + ' ' + uiPlural('me.iv.minutes', mins);
     const hours = Math.round(diff / 3600000);
-    if (hours < 24) return 'فاضل ' + arPhrase(hours, 'ساعة', 'ساعتين', 'ساعات');
+    if (hours < 24) return ui('me.iv.left') + ' ' + uiPlural('me.iv.hours', hours);
     const days = Math.round(hours / 24);
-    return days === 1 ? 'بكرة' : 'فاضل ' + arPhrase(days, 'يوم', 'يومين', 'أيام');
+    return days === 1 ? ui('me.iv.tomorrow') : ui('me.iv.left') + ' ' + uiPlural('me.iv.days', days);
   }
   function card(i) {
-    const when = new Date(i.when);
     const left = countdown(i.when);
     return '<div class="card">' +
       '<div class="row-between">' +
@@ -2072,37 +2073,37 @@ export async function interviewsPage() {
           fmtDayShort(i.when) + '</div>' +
           '<div><strong>' + esc(i.job ? i.job.title : '') + '</strong>' +
           '<div class="muted small">' + esc(i.with ? i.with.name : '') + ' · ' +
-            fmtTime(i.when) + ' · ' + (i.durationMin || 30) + ' دقيقة · ' + esc(LABELS.ivMode[i.mode] || LABELS.ivMode.onsite) + '</div></div></div>' +
-        '<div class="row">' + (i.status === 'scheduled' ? '<span class="chip chip-brand">مجدولة</span>' :
-          i.status === 'confirmed' ? '<span class="chip chip-ok">مؤكدة</span>' :
-          i.status === 'declined' ? '<span class="chip chip-danger">اعتذر</span>' :
-          i.status === 'cancelled' ? '<span class="chip chip-danger">ملغية</span>' : '<span class="chip">خلصت</span>') + '</div>' +
+            fmtTime(i.when) + ' · ' + (i.durationMin || 30) + ' ' + esc(ui('me.iv.minUnit')) + ' · ' + esc(LABELS.ivMode[i.mode] || LABELS.ivMode.onsite) + '</div></div></div>' +
+        '<div class="row">' + (i.status === 'scheduled' ? '<span class="chip chip-brand">' + esc(ui('me.iv.stScheduled')) + '</span>' :
+          i.status === 'confirmed' ? '<span class="chip chip-ok">' + esc(ui('me.iv.stConfirmed')) + '</span>' :
+          i.status === 'declined' ? '<span class="chip chip-danger">' + esc(ui('me.iv.stDeclined')) + '</span>' :
+          i.status === 'cancelled' ? '<span class="chip chip-danger">' + esc(ui('me.iv.stCancelled')) + '</span>' : '<span class="chip">' + esc(ui('me.iv.stDone')) + '</span>') + '</div>' +
       '</div>' +
       '<div class="row mt-2" style="flex-wrap:wrap;gap:6px">' +
-        (i.mode === 'online' && i.link ? '<a class="btn btn-primary btn-sm" href="' + esc(i.link) + '" target="_blank" rel="noopener">رابط المقابلة</a>' : '') +
+        (i.mode === 'online' && i.link ? '<a class="btn btn-primary btn-sm" href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(ui('me.iv.joinLink')) + '</a>' : '') +
         (i.mode === 'onsite' && i.location ? '<span class="chip">' + esc(i.location) + '</span>' : '') +
-        (i.status === 'scheduled' ? '<button class="btn btn-primary btn-sm" data-confirm="' + esc(i.id) + '">تأكيد الحضور</button>' : '') +
-        '<button class="btn btn-outline btn-sm" data-detail="' + esc(i.id) + '">تفاصيل وتقييم</button>' +
-        (i.status === 'confirmed' ? '<span class="chip chip-ok">أكدت الحضور</span>' : '') +
-        (i.status === 'declined' ? '<span class="chip chip-danger">اعتذرت</span>' : '') +
-        '<button class="btn btn-ghost btn-sm" data-moreiv="' + esc(i.id) + '">المزيد ▾</button>' +
+        (i.status === 'scheduled' ? '<button class="btn btn-primary btn-sm" data-confirm="' + esc(i.id) + '">' + esc(ui('me.iv.confirmAttend')) + '</button>' : '') +
+        '<button class="btn btn-outline btn-sm" data-detail="' + esc(i.id) + '">' + esc(ui('me.iv.detail')) + '</button>' +
+        (i.status === 'confirmed' ? '<span class="chip chip-ok">' + esc(ui('me.iv.attended')) + '</span>' : '') +
+        (i.status === 'declined' ? '<span class="chip chip-danger">' + esc(ui('me.iv.declinedChip')) + '</span>' : '') +
+        '<button class="btn btn-ghost btn-sm" data-moreiv="' + esc(i.id) + '">' + esc(ui('me.iv.more')) + '</button>' +
       '</div>' +
       '<div class="row mt-1 hidden" data-moreiv-panel="' + esc(i.id) + '" style="flex-wrap:wrap;gap:6px">' +
-        '<a class="btn btn-outline btn-sm" href="/api/interviews/' + esc(i.id) + '/ics">أضف للتقويم</a>' +
-        '<button class="btn btn-outline btn-sm" data-copyiv="' + esc(i.id) + '">انسخ التفاصيل</button>' +
+        '<a class="btn btn-outline btn-sm" href="/api/interviews/' + esc(i.id) + '/ics">' + esc(ui('me.iv.addCal')) + '</a>' +
+        '<button class="btn btn-outline btn-sm" data-copyiv="' + esc(i.id) + '">' + esc(ui('me.iv.copy')) + '</button>' +
         ((i.status === 'scheduled' || i.status === 'confirmed') && !i.changeRequested
-          ? '<button class="btn btn-outline btn-sm" data-change="' + esc(i.id) + '">طلب تغيير الميعاد</button>' : '') +
-        (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">إعادة جدولة</button>' +
-          '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
+          ? '<button class="btn btn-outline btn-sm" data-change="' + esc(i.id) + '">' + esc(ui('me.iv.requestChange')) + '</button>' : '') +
+        (i.status === 'scheduled' ? '<button class="btn btn-ghost btn-sm" data-resched="' + esc(i.id) + '">' + esc(ui('me.iv.reschedule')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">' + esc(ui('me.iv.cancel')) + '</button>' : '') +
       '</div>' +
-      (left && (i.status === 'scheduled' || i.status === 'confirmed') ? '<div class="small muted mt-1">' + esc(left) + ' على المقابلة</div>' : '') +
-      (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">طلبت تغيير الميعاد — مستني رد صاحب العمل</div>' : '') +
+      (left && (i.status === 'scheduled' || i.status === 'confirmed') ? '<div class="small muted mt-1">' + esc(left) + ' ' + esc(ui('me.iv.leftOn')) + '</div>' : '') +
+      (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">' + esc(ui('me.iv.changePending')) + '</div>' : '') +
     '</div>';
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">مقابلاتي</h1>' +
-      '<p class="muted mb-0">' + arPhrase(upcoming.length, 'مقابلة جاية', 'مقابلتين جايين', 'مقابلات جاية') + ' — كل مواعيدك في مكان واحد.</p></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.iv.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(uiPlural('me.iv.subCount', upcoming.length)) + ' — ' + esc(ui('me.iv.subTail')) + '</p></div>' +
       '</div>' +
     (function () {
       const soon = upcoming.filter(function (i) { return new Date(i.when).getTime() - now < 24 * 3600000; })[0];
@@ -2110,28 +2111,28 @@ export async function interviewsPage() {
       const when = new Date(soon.when);
       const sameDay = when.toDateString() === new Date().toDateString();
       return '<div class="card mb-2" style="background:var(--brand-100)"><strong>' +
-        (sameDay ? 'عندك مقابلة النهاردة' : 'عندك مقابلة بكرة') + '</strong>' +
+        esc(sameDay ? ui('me.iv.today') : ui('me.iv.tomorrowMeeting')) + '</strong>' +
         '<div class="small">' + esc(soon.job ? soon.job.title : '') + ' · ' +
         fmtTime(soon.when) + ' · ' + esc(soon.with ? soon.with.name : '') + '</div></div>';
     })() +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="ivFilters">' +
-      '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">الجاية (' + upcoming.length + ')</button>' +
-      '<button type="button" class="chip chip-click" data-ivfilter="past">السابقة (' + past.filter(function (i) { return i.status !== 'cancelled'; }).length + ')</button>' +
-      '<button type="button" class="chip chip-click" data-ivfilter="cancelled">ملغية واعتذارات (' + past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length + ')</button>' +
+      '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">' + esc(ui('me.iv.fUpcoming', { n: LRI_ + upcoming.length + PDI_ })) + '</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="past">' + esc(ui('me.iv.fPast', { n: LRI_ + past.filter(function (i) { return i.status !== 'cancelled'; }).length + PDI_ })) + '</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="cancelled">' + esc(ui('me.iv.fCancelled', { n: LRI_ + past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length + PDI_ })) + '</button>' +
       '<span style="flex:1"></span>' +
-      '<a class="btn btn-ghost btn-sm" href="/api/me/interviews/ical">تصدير iCal</a>' +
-      '<button type="button" class="btn btn-ghost btn-sm" id="remindBtn">شغّل التذكيرات</button>' +
+      '<a class="btn btn-ghost btn-sm" href="/api/me/interviews/ical">' + esc(ui('me.iv.exportIcal')) + '</a>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="remindBtn">' + esc(ui('me.iv.reminders')) + '</button>' +
     '</div>' +
     '<div id="ivUpcoming">' + (upcoming.length ? '<div class="stack">' + upcoming.map(card).join('') + '</div>'
-      : '<div class="empty"><div class="icon">📅</div><h3>مفيش مقابلات مجدولة</h3><p>لما صاحب العمل يحدد مقابلة هتظهر هنا مع التذكير.</p></div>') + '</div>' +
-    (past.length ? '<div id="ivPast"><h2 class="mt-3">مقابلات سابقة</h2><div class="stack">' +
+      : '<div class="empty"><div class="icon">📅</div><h3>' + esc(ui('me.iv.emptyTitle')) + '</h3><p>' + esc(ui('me.iv.emptyBody')) + '</p></div>') + '</div>' +
+    (past.length ? '<div id="ivPast"><h2 class="mt-3">' + esc(ui('me.iv.pastSection')) + '</h2><div class="stack">' +
       past.map(function (i) { return card(i).replace('<div class="card">', '<div class="card" data-ivcard="' + esc(i.status) + '">'); }).join('') +
       '</div></div>' : '<div id="ivPast"></div>');
 
   document.getElementById('remindBtn').addEventListener('click', async function () {
     try {
       const res = await api('/me/run-interview-reminders', { method: 'POST' });
-      toast(res.created ? 'اتعمل ' + res.created + ' تذكير' : 'مفيش تذكيرات جديدة دلوقتي', 'success');
+      toast(res.created ? ui('me.iv.remindersMade', { n: LRI_ + res.created + PDI_ }) : ui('me.iv.noReminders'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 
@@ -2142,7 +2143,7 @@ export async function interviewsPage() {
       const panel = main().querySelector('[data-moreiv-panel="' + id + '"]');
       if (!panel) return;
       const open = panel.classList.toggle('hidden');
-      b.textContent = open ? 'المزيد ▾' : 'أقل ▴';
+      b.textContent = open ? ui('me.iv.more') : ui('me.iv.less');
     });
   });
 
@@ -2154,11 +2155,11 @@ export async function interviewsPage() {
       document.querySelectorAll('[data-ivfilter]').forEach(function (x) { x.classList.remove('chip-brand'); });
       b.classList.add('chip-brand');
       const up = document.getElementById('ivUpcoming');
-      const past = document.getElementById('ivPast');
+      const pastEl = document.getElementById('ivPast');
       if (up) up.classList.toggle('hidden', f !== 'upcoming');
-      if (past) past.classList.toggle('hidden', f === 'upcoming');
-      if (past) {
-        past.querySelectorAll('[data-ivcard]').forEach(function (c) {
+      if (pastEl) pastEl.classList.toggle('hidden', f === 'upcoming');
+      if (pastEl) {
+        pastEl.querySelectorAll('[data-ivcard]').forEach(function (c) {
           const st = c.getAttribute('data-ivcard');
           const show = f === 'cancelled' ? (st === 'cancelled' || st === 'declined') : (st !== 'cancelled' && st !== 'declined');
           c.classList.toggle('hidden', !show);
@@ -2172,15 +2173,14 @@ export async function interviewsPage() {
     b.addEventListener('click', async function () {
       const iv = ivAll.filter(function (x) { return x.id === b.getAttribute('data-copyiv'); })[0];
       if (!iv) return;
-      const when = new Date(iv.when);
-      const text = 'مقابلة: ' + (iv.job ? iv.job.title : '') + '\n' +
-        'الميعاد: ' + fmtDateTime(iv.when) + '\n' +
-        'المدة: ' + (iv.durationMin || 30) + ' دقيقة\n' +
-        'النوع: ' + (LABELS.ivMode[iv.mode] || LABELS.ivMode.onsite) + '\n' +
-        (iv.mode === 'online' ? 'اللينك: ' + (iv.link || '') : 'المكان: ' + (iv.location || '')) + '\n' +
-        'مع: ' + (iv.with ? iv.with.name : '');
-      try { await navigator.clipboard.writeText(text); toast('اتنسخت تفاصيل المقابلة', 'success'); }
-      catch (e) { openModal({ title: 'تفاصيل المقابلة', body: '<textarea class="textarea" rows="6" readonly>' + esc(text) + '</textarea>' }); }
+      const text = ui('me.iv.copyIntro', { job: (iv.job ? iv.job.title : '') }) + '\n' +
+        ui('me.iv.copyWhen', { when: fmtDateTime(iv.when) }) + '\n' +
+        ui('me.iv.copyDur', { n: iv.durationMin || 30 }) + '\n' +
+        ui('me.iv.copyType', { type: (LABELS.ivMode[iv.mode] || LABELS.ivMode.onsite) }) + '\n' +
+        (iv.mode === 'online' ? ui('me.iv.copyLink', { link: (iv.link || '') }) : ui('me.iv.copyPlace', { place: (iv.location || '') })) + '\n' +
+        ui('me.iv.copyWith', { name: (iv.with ? iv.with.name : '') });
+      try { await navigator.clipboard.writeText(text); toast(ui('me.iv.copied'), 'success'); }
+      catch (e) { openModal({ title: ui('me.iv.detailTitle'), body: '<textarea class="textarea" rows="6" readonly>' + esc(text) + '</textarea>' }); }
     });
   });
 
@@ -2189,21 +2189,21 @@ export async function interviewsPage() {
     b.addEventListener('click', function () {
       const id = b.getAttribute('data-change');
       openModal({
-        title: 'طلب تغيير ميعاد المقابلة',
-        body: '<div class="field"><label>سبب التغيير *</label>' +
-            '<textarea class="textarea" id="chReason" rows="3" placeholder="مثال: عندي ارتباط شغل في نفس الوقت"></textarea></div>' +
-            '<div class="field"><label>ميعاد تفضّله (اختياري)</label>' +
-            '<input class="input" id="chPreferred" placeholder="مثال: أي يوم بعد الضهر، أو الخميس الصبح" /></div>' +
-            '<p class="small muted">الطلب بيوصل لصاحب العمل ومش بيتلغى الميعاد لحد ما يوافق.</p>',
-        footer: '<button class="btn btn-primary" id="sendChange">إرسال الطلب</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        title: ui('me.iv.changeTitle'),
+        body: '<div class="field"><label>' + esc(ui('me.iv.reasonLabel')) + '</label>' +
+            '<textarea class="textarea" id="chReason" rows="3" placeholder="' + esc(ui('me.iv.reasonPh')) + '"></textarea></div>' +
+            '<div class="field"><label>' + esc(ui('me.iv.preferredLabel')) + '</label>' +
+            '<input class="input" id="chPreferred" placeholder="' + esc(ui('me.iv.preferredPh')) + '" /></div>' +
+            '<p class="small muted">' + esc(ui('me.iv.changeHint')) + '</p>',
+        footer: '<button class="btn btn-primary" id="sendChange">' + esc(ui('me.iv.sendRequest')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#sendChange').addEventListener('click', async function () {
             const reason = root.querySelector('#chReason').value.trim();
-            if (reason.length < 5) return toast('اكتب سبب التغيير', 'error');
+            if (reason.length < 5) return toast(ui('me.iv.needReason'), 'error');
             try {
               await api('/interviews/' + id + '/request-change', { method: 'POST', body: { reason: reason, preferred: root.querySelector('#chPreferred').value.trim() } });
               close();
-              toast('اتبعت الطلب لصاحب العمل', 'success');
+              toast(ui('me.iv.requestSent'), 'success');
               interviewsPage();
             } catch (err) { toast(err.message, 'error'); }
           });
@@ -2217,7 +2217,7 @@ export async function interviewsPage() {
       b.disabled = true;
       try {
         await api('/interviews/' + b.getAttribute('data-confirm') + '/respond', { method: 'POST', body: { action: 'confirm' } });
-        toast('اتأكد حضورك واتبلغ صاحب العمل', 'success');
+        toast(ui('me.iv.confirmedToast'), 'success');
         interviewsPage();
       } catch (err) { b.disabled = false; toast(err.message, 'error'); }
     });
@@ -2231,11 +2231,11 @@ export async function interviewsPage() {
   });
   main().querySelectorAll('[data-cancel]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const ok = await confirmDialog('إلغاء المقابلة', 'هتبلغ صاحب العمل إنك مش هتحضر. تكمل؟', 'إلغاء المقابلة');
+      const ok = await confirmDialog(ui('me.iv.cancelTitle'), ui('me.iv.cancelBody'), ui('me.iv.cancelOk'));
       if (!ok) return;
       try {
         await api('/interviews/' + b.getAttribute('data-cancel'), { method: 'PATCH', body: { status: 'cancelled' } });
-        toast('اتلغت المقابلة', 'success');
+        toast(ui('me.iv.cancelledToast'), 'success');
         interviewsPage();
       } catch (err) { toast(err.message, 'error'); }
     });
@@ -2247,32 +2247,32 @@ async function openInterviewDetail(id) {
   const iv = data.interview;
   const fb = iv.seekerFeedback;
   openModal({
-    title: 'تفاصيل المقابلة',
+    title: ui('me.iv.detailTitle'),
     wide: true,
     body:
       '<div class="card mb-2" style="background:var(--surface-2)">' +
         '<strong>' + esc(iv.job ? iv.job.title : '') + '</strong>' +
-        '<div class="small muted">' + fmtDateTime(iv.when) + ' · ' + (iv.durationMin || 30) + ' دقيقة</div>' +
+        '<div class="small muted">' + fmtDateTime(iv.when) + ' · ' + (iv.durationMin || 30) + ' ' + esc(ui('me.iv.minUnit')) + '</div>' +
         (iv.mode === 'online' && iv.link ? '<div class="small"><a href="' + esc(iv.link) + '" target="_blank" rel="noopener">' + esc(iv.link) + '</a></div>' : '') +
         (iv.location ? '<div class="small">' + esc(iv.location) + '</div>' : '') +
       '</div>' +
-      '<h4>تقييمك للمقابلة</h4>' +
-      (fb ? '<div class="small muted mb-2">قيّمت التجربة بـ ' + fb.rating + '/5' + (fb.comment ? ' — ' + esc(fb.comment) : '') + '</div>' : '') +
+      '<h4>' + esc(ui('me.iv.rateHeading')) + '</h4>' +
+      (fb ? '<div class="small muted mb-2">' + esc(ui('me.iv.ratedAs', { n: '\u2066' + fb.rating + '/5\u2067' })) + (fb.comment ? ' — ' + esc(fb.comment) : '') + '</div>' : '') +
       '<div class="row mb-2" id="fbStars">' + [1, 2, 3, 4, 5].map(function (n) {
         return '<button class="icon-btn" data-star="' + n + '" style="font-size:1.2rem;color:' + (fb && fb.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
       }).join('') + '</div>' +
-      '<div class="field"><label>ملاحظاتك (اختياري)</label><textarea class="textarea" id="fbComment" rows="2">' + esc(fb ? fb.comment : '') + '</textarea></div>' +
+      '<div class="field"><label>' + esc(ui('me.iv.notesLabel')) + '</label><textarea class="textarea" id="fbComment" rows="2">' + esc(fb ? fb.comment : '') + '</textarea></div>' +
       (iv.privateNotes && iv.privateNotes.length
-        ? '<h4>ملاحظاتي السرية</h4>' + iv.privateNotes.map(function (n) {
+        ? '<h4>' + esc(ui('me.iv.privateNotes')) + '</h4>' + iv.privateNotes.map(function (n) {
             return '<div class="small mb-1"><strong>' + esc(n.authorName) + '</strong> · ' + fmtDateTime(n.at) + '<div class="muted">' + esc(n.body) + '</div></div>';
           }).join('')
         : '') +
-      '<div class="field"><label>ملاحظة سرية جديدة (مش بتظهر للطرف التاني)</label>' +
+      '<div class="field"><label>' + esc(ui('me.iv.newPrivateNote')) + '</label>' +
         '<textarea class="textarea" id="noteBody" rows="2"></textarea></div>',
-    footer: '<button class="btn btn-primary" id="saveFb">حفظ التقييم</button>' +
-      '<button class="btn btn-outline" id="saveNote">حفظ الملاحظة</button>' +
-      (iv.status === 'scheduled' || iv.status === 'confirmed' ? '<button class="btn btn-ghost" id="declineIv" style="color:var(--danger)">اعتذار عن المقابلة</button>' : '') +
-      '<button class="btn btn-ghost" data-close>إغلاق</button>',
+    footer: '<button class="btn btn-primary" id="saveFb">' + esc(ui('me.iv.saveRating')) + '</button>' +
+      '<button class="btn btn-outline" id="saveNote">' + esc(ui('me.iv.saveNote')) + '</button>' +
+      (iv.status === 'scheduled' || iv.status === 'confirmed' ? '<button class="btn btn-ghost" id="declineIv" style="color:var(--danger)">' + esc(ui('me.iv.declineIv')) + '</button>' : '') +
+      '<button class="btn btn-ghost" data-close>' + esc(ui('me.iv.close')) + '</button>',
     onMount: function (root, close) {
       let rating = fb ? fb.rating : 0;
       root.querySelectorAll('[data-star]').forEach(function (s) {
@@ -2284,11 +2284,11 @@ async function openInterviewDetail(id) {
         });
       });
       root.querySelector('#saveFb').addEventListener('click', async function () {
-        if (!rating) return toast('اختار تقييم من 1 لـ 5', 'error');
+        if (!rating) return toast(ui('me.iv.needRating'), 'error');
         try {
           await api('/interviews/' + id + '/feedback', { method: 'POST', body: { rating: rating, comment: root.querySelector('#fbComment').value } });
           close();
-          toast('اتحفظ التقييم', 'success');
+          toast(ui('me.iv.ratingSaved'), 'success');
           interviewsPage();
         } catch (err) { toast(err.message, 'error'); }
       });
@@ -2296,18 +2296,18 @@ async function openInterviewDetail(id) {
       if (declineBtn) declineBtn.addEventListener('click', function () {
         close();
         openModal({
-          title: 'اعتذار عن المقابلة',
-          body: '<p class="small muted">صاحب العمل هيوصله إشعار بالاعتذار.</p>' +
-            '<label class="small muted">سبب الاعتذار (اختياري)</label>' +
+          title: ui('me.iv.declineTitle'),
+          body: '<p class="small muted">' + esc(ui('me.iv.declineHint')) + '</p>' +
+            '<label class="small muted">' + esc(ui('me.iv.declineReason')) + '</label>' +
             '<textarea class="textarea" id="declReason" rows="2"></textarea>',
-          footer: '<button class="btn btn-danger" id="doDecline">اعتذر</button>' +
-            '<button class="btn btn-ghost" data-close>رجوع</button>',
+          footer: '<button class="btn btn-danger" id="doDecline">' + esc(ui('me.iv.declineOk')) + '</button>' +
+            '<button class="btn btn-ghost" data-close>' + esc(ui('me.iv.back')) + '</button>',
           onMount: function (r2, close2) {
             r2.querySelector('#doDecline').addEventListener('click', async function () {
               try {
                 await api('/interviews/' + id + '/respond', { method: 'POST', body: { action: 'decline', reason: r2.querySelector('#declReason').value } });
                 close2();
-                toast('اتسجل اعتذارك', 'success');
+                toast(ui('me.iv.declinedToast'), 'success');
                 interviewsPage();
               } catch (err) { toast(err.message, 'error'); }
             });
@@ -2317,11 +2317,11 @@ async function openInterviewDetail(id) {
 
       root.querySelector('#saveNote').addEventListener('click', async function () {
         const body = root.querySelector('#noteBody').value.trim();
-        if (!body) return toast('اكتب الملاحظة الأول', 'error');
+        if (!body) return toast(ui('me.iv.needNote'), 'error');
         try {
           await api('/interviews/' + id + '/notes', { method: 'POST', body: { body: body } });
           close();
-          toast('اتحفظت الملاحظة', 'success');
+          toast(ui('me.iv.noteSaved'), 'success');
         } catch (err) { toast(err.message, 'error'); }
       });
     }
@@ -2334,19 +2334,19 @@ async function openReschedule(id) {
   const d = new Date(iv.when);
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   openModal({
-    title: 'إعادة جدولة المقابلة',
-    body: '<div class="field"><label>الميعاد الجديد</label>' +
+    title: ui('me.iv.reschedTitle'),
+    body: '<div class="field"><label>' + esc(ui('me.iv.newWhen')) + '</label>' +
       '<input class="input" type="datetime-local" id="newWhen" value="' + local + '" /></div>' +
-      '<div class="field"><label>نوع المقابلة</label><select class="select" id="newMode">' +
-        '<option value="online" ' + (iv.mode === 'online' ? 'selected' : '') + '>أونلاين</option>' +
-        '<option value="onsite" ' + (iv.mode === 'onsite' ? 'selected' : '') + '>في المكان</option>' +
+      '<div class="field"><label>' + esc(ui('me.iv.modeLabel')) + '</label><select class="select" id="newMode">' +
+        '<option value="online" ' + (iv.mode === 'online' ? 'selected' : '') + '>' + esc(ui('me.iv.modeOnline')) + '</option>' +
+        '<option value="onsite" ' + (iv.mode === 'onsite' ? 'selected' : '') + '>' + esc(ui('me.iv.modeOnsite')) + '</option>' +
       '</select></div>' +
-      '<div class="field"><label>الرابط أو المكان</label><input class="input" id="newPlace" value="' + esc(iv.mode === 'online' ? (iv.link || '') : (iv.location || '')) + '" /></div>',
-    footer: '<button class="btn btn-primary" id="doResched">حفظ الميعاد</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      '<div class="field"><label>' + esc(ui('me.iv.placeLabel')) + '</label><input class="input" id="newPlace" value="' + esc(iv.mode === 'online' ? (iv.link || '') : (iv.location || '')) + '" /></div>',
+    footer: '<button class="btn btn-primary" id="doResched">' + esc(ui('me.iv.saveWhen')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
     onMount: function (root, close) {
       root.querySelector('#doResched').addEventListener('click', async function () {
         const when = root.querySelector('#newWhen').value;
-        if (!when) return toast('اختار الميعاد', 'error');
+        if (!when) return toast(ui('me.iv.pickTime'), 'error');
         const mode = root.querySelector('#newMode').value;
         const place = root.querySelector('#newPlace').value;
         const body = { when: new Date(when).toISOString(), mode: mode };
@@ -2354,7 +2354,7 @@ async function openReschedule(id) {
         try {
           await api('/interviews/' + id, { method: 'PATCH', body: body });
           close();
-          toast('اتغير الميعاد', 'success');
+          toast(ui('me.iv.timeChanged'), 'success');
           interviewsPage();
         } catch (err) { toast(err.message, 'error'); }
       });
