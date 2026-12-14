@@ -7,6 +7,7 @@ import {
   resolveRoute, currentPath, el, fmtRelative, notifyMobile, watchTables
 } from './core.js';
 import { initLang, toggleLang, applyI18n, isEnglish } from './i18n.js';
+import { t } from './i18n-keys.js';
 import * as pub from './pages-public.js';
 import * as me from './pages-me.js';
 import * as emp from './pages-employer.js';
@@ -38,8 +39,8 @@ function renderAccount() {
   const u = state.user;
   if (!u) {
     slot.innerHTML =
-      '<a class="btn btn-ghost btn-sm" href="/login" data-link>دخول</a>' +
-      '<a class="btn btn-primary btn-sm" href="/register" data-link>حساب جديد</a>';
+      '<a class="btn btn-ghost btn-sm" href="/login" data-link>' + esc(t('chrome.login')) + '</a>' +
+      '<a class="btn btn-primary btn-sm" href="/register" data-link>' + esc(t('chrome.register')) + '</a>';
     return;
   }
   const dashboard = u.role === 'employer' ? '/employer' : (u.role === 'admin' ? '/admin' : '/me/applications');
@@ -51,22 +52,22 @@ function renderAccount() {
       '<div class="menu-panel" id="accountMenu" hidden>' +
         '<div style="padding:8px 10px"><strong>' + esc(u.name) + '</strong><div class="muted small">' + esc(u.email) + '</div></div>' +
         '<div class="menu-sep"></div>' +
-        '<a href="' + dashboard + '" data-link>' + icon('chart') + ' لوحتي</a>' +
-        (u.role === 'seeker' ? '<a href="/me/profile" data-link>' + icon('users') + ' ملفي الشخصي</a>' +
-          '<a href="/me/cv" data-link>' + icon('doc') + ' سيرتي الذاتية</a>' +
-          '<a href="/me/applications" data-link>' + icon('list') + ' طلباتي</a>' +
-          '<a href="/me/saved" data-link>' + icon('bookmark') + ' المحفوظات</a>' +
-          '<a href="/me/interviews" data-link>' + icon('clock') + ' مقابلاتي</a>' +
-          '<a href="/me/offers" data-link>' + icon('doc') + ' عروض العمل</a>' +
-          '<a href="/me/activity" data-link>' + icon('clock') + ' نشاطي</a>' : '') +
-        (u.role === 'employer' ? '<a href="/employer/jobs" data-link>' + icon('briefcase') + ' وظائفي</a>' +
-          '<a href="/employer/applicants" data-link>' + icon('users') + ' المتقدمون</a>' +
-          '<a href="/employer/company" data-link>' + icon('building') + ' صفحة الشركة</a>' +
-          '<a href="/employer/team" data-link>' + icon('users') + ' فريق التوظيف</a>' : '') +
-        (u.role === 'admin' ? '<a href="/admin" data-link>' + icon('shield') + ' لوحة الإدارة</a>' : '') +
-        '<a href="/messages" data-link>' + icon('message') + ' الرسائل</a>' +
+        '<a href="' + dashboard + '" data-link>' + icon('chart') + ' ' + esc(t('chrome.dashboard')) + '</a>' +
+        (u.role === 'seeker' ? '<a href="/me/profile" data-link>' + icon('users') + ' ' + esc(t('chrome.profile')) + '</a>' +
+          '<a href="/me/cv" data-link>' + icon('doc') + ' ' + esc(t('chrome.cv')) + '</a>' +
+          '<a href="/me/applications" data-link>' + icon('list') + ' ' + esc(t('chrome.applications')) + '</a>' +
+          '<a href="/me/saved" data-link>' + icon('bookmark') + ' ' + esc(t('chrome.saved')) + '</a>' +
+          '<a href="/me/interviews" data-link>' + icon('clock') + ' ' + esc(t('chrome.interviews')) + '</a>' +
+          '<a href="/me/offers" data-link>' + icon('doc') + ' ' + esc(t('chrome.offers')) + '</a>' +
+          '<a href="/me/activity" data-link>' + icon('clock') + ' ' + esc(t('chrome.activity')) + '</a>' : '') +
+        (u.role === 'employer' ? '<a href="/employer/jobs" data-link>' + icon('briefcase') + ' ' + esc(t('chrome.myJobs')) + '</a>' +
+          '<a href="/employer/applicants" data-link>' + icon('users') + ' ' + esc(t('chrome.applicants')) + '</a>' +
+          '<a href="/employer/company" data-link>' + icon('building') + ' ' + esc(t('chrome.companyPage')) + '</a>' +
+          '<a href="/employer/team" data-link>' + icon('users') + ' ' + esc(t('chrome.team')) + '</a>' : '') +
+        (u.role === 'admin' ? '<a href="/admin" data-link>' + icon('shield') + ' ' + esc(t('chrome.admin')) + '</a>' : '') +
+        '<a href="/messages" data-link>' + icon('message') + ' ' + esc(t('chrome.messages')) + '</a>' +
         '<div class="menu-sep"></div>' +
-        '<button id="logoutBtn">' + icon('logout') + ' تسجيل الخروج</button>' +
+        '<button id="logoutBtn">' + icon('logout') + ' ' + esc(t('chrome.logout')) + '</button>' +
       '</div>' +
     '</div>';
 
@@ -85,7 +86,7 @@ function renderAccount() {
     state.unread = 0;
     renderAccount();
     renderTabbar();
-    toast('تم تسجيل الخروج');
+    toast(t('chrome.loggedOut'));
     navigate('/');
   });
 }
@@ -94,53 +95,53 @@ function renderAccount() {
 function mobileMenuItems(u) {
   if (!u) {
     return [
-      { href: '/jobs', label: 'الوظائف' },
-      { href: '/companies', label: 'الشركات' },
-      { href: '/about', label: 'إزاي بيشتغل' },
-      { href: '/salaries', label: 'الرواتب' },
-      { href: '/login', label: 'تسجيل الدخول' },
-      { href: '/register', label: 'حساب جديد' }
+      { href: '/jobs', label: t('chrome.jobs') },
+      { href: '/companies', label: t('chrome.companies') },
+      { href: '/about', label: t('chrome.howItWorks') },
+      { href: '/salaries', label: t('chrome.salaries') },
+      { href: '/login', label: t('chrome.signIn') },
+      { href: '/register', label: t('chrome.register') }
     ];
   }
   if (u.role === 'employer') {
     return [
-      { href: '/', label: 'الرئيسية' },
-      { href: '/employer', label: 'لوحة التحكم' },
-      { href: '/employer/jobs', label: 'وظائفي' },
-      { href: '/employer/applicants', label: 'المتقدمون' },
-      { href: '/employer/interviews', label: 'المقابلات' },
-      { href: '/messages', label: 'الرسائل' },
-      { href: '/employer/offers', label: 'عروض العمل' },
-      { href: '/employer/analytics', label: 'تحليلات التوظيف' },
-      { href: '/employer/company', label: 'صفحة الشركة' },
-      { href: '/employer/team', label: 'فريق التوظيف' },
-      { href: '/employer/report', label: 'تقرير التوظيف' },
-      { href: '/employer/settings', label: 'الإعدادات' },
-      { href: '/jobs', label: 'الوظائف' }
+      { href: '/', label: t('chrome.home') },
+      { href: '/employer', label: t('chrome.dashboardPanel') },
+      { href: '/employer/jobs', label: t('chrome.myJobs') },
+      { href: '/employer/applicants', label: t('chrome.applicants') },
+      { href: '/employer/interviews', label: t('chrome.interviewsEmp') },
+      { href: '/messages', label: t('chrome.messages') },
+      { href: '/employer/offers', label: t('chrome.offersEmp') },
+      { href: '/employer/analytics', label: t('chrome.analytics') },
+      { href: '/employer/company', label: t('chrome.companyPage') },
+      { href: '/employer/team', label: t('chrome.team') },
+      { href: '/employer/report', label: t('chrome.report') },
+      { href: '/employer/settings', label: t('chrome.settings') },
+      { href: '/jobs', label: t('chrome.jobs') }
     ];
   }
   if (u.role === 'admin') {
     return [
-      { href: '/admin', label: 'لوحة الإدارة' },
-      { href: '/admin/users', label: 'المستخدمون' },
-      { href: '/admin/jobs', label: 'الإعلانات' },
-      { href: '/admin/manage', label: 'المراجعة والتذاكر' },
-      { href: '/admin/audit', label: 'سجل التغييرات' },
-      { href: '/jobs', label: 'الوظائف' },
-      { href: '/', label: 'الرئيسية' }
+      { href: '/admin', label: t('chrome.admin') },
+      { href: '/admin/users', label: t('chrome.adminUsers') },
+      { href: '/admin/jobs', label: t('chrome.adminJobs') },
+      { href: '/admin/manage', label: t('chrome.adminManage') },
+      { href: '/admin/audit', label: t('chrome.adminAudit') },
+      { href: '/jobs', label: t('chrome.jobs') },
+      { href: '/', label: t('chrome.home') }
     ];
   }
   return [
-    { href: '/', label: 'الرئيسية' },
-    { href: '/jobs', label: 'الوظائف' },
-    { href: '/me/applications', label: 'طلباتي' },
-    { href: '/me/saved', label: 'المحفوظات' },
-    { href: '/me/interviews', label: 'مقابلاتي' },
-    { href: '/me/offers', label: 'عروض العمل' },
-    { href: '/messages', label: 'الرسائل' },
-    { href: '/me/profile', label: 'ملفي الشخصي' },
-    { href: '/me/cv', label: 'سيرتي الذاتية' },
-    { href: '/me/settings', label: 'الإعدادات' }
+    { href: '/', label: t('chrome.home') },
+    { href: '/jobs', label: t('chrome.jobs') },
+    { href: '/me/applications', label: t('chrome.applications') },
+    { href: '/me/saved', label: t('chrome.saved') },
+    { href: '/me/interviews', label: t('chrome.interviews') },
+    { href: '/me/offers', label: t('chrome.offers') },
+    { href: '/messages', label: t('chrome.messages') },
+    { href: '/me/profile', label: t('chrome.profile') },
+    { href: '/me/cv', label: t('chrome.cv') },
+    { href: '/me/settings', label: t('chrome.settings') }
   ];
 }
 
@@ -155,12 +156,12 @@ function renderMobileMenu() {
     }).join('') +
     // الإشعارات والوضع الليلي واللغة انتقلوا هنا على الموبايل بدل ما يزنقوا الهيدر
     '<div class="mm-actions">' +
-      '<button type="button" class="mm-action" id="mmNotif"><span>الإشعارات</span>' +
+      '<button type="button" class="mm-action" id="mmNotif"><span>' + esc(t('chrome.notifications')) + '</span>' +
         '<span class="badge-dot" id="mmNotifDot" hidden></span></button>' +
-      '<button type="button" class="mm-action" id="mmTheme"><span>الوضع الليلي</span></button>' +
+      '<button type="button" class="mm-action" id="mmTheme"><span>' + esc(t('chrome.darkMode')) + '</span></button>' +
       '<button type="button" class="mm-action" id="mmLang"><span>' + (isEnglish() ? 'العربية' : 'English') + '</span></button>' +
     '</div>' +
-    (u ? '<button type="button" class="mm-logout" id="mobileLogout">تسجيل الخروج</button>' : '');
+    (u ? '<button type="button" class="mm-logout" id="mobileLogout">' + esc(t('chrome.logout')) + '</button>' : '');
   wireMobileMenuActions();
   const out = document.getElementById('mobileLogout');
   if (out) out.addEventListener('click', async function () {
@@ -172,7 +173,7 @@ function renderMobileMenu() {
     renderAccount();
     renderTabbar();
     renderMobileMenu();
-    toast('تم تسجيل الخروج');
+    toast(t('chrome.loggedOut'));
     navigate('/');
   });
 }
@@ -203,19 +204,19 @@ function renderTabbar() {
   const bar = document.getElementById('tabbar');
   const u = state.user;
   const items = [
-    { href: '/', label: 'الرئيسية', icon: 'home' },
-    { href: '/jobs', label: 'الوظائف', icon: 'search' }
+    { href: '/', label: t('chrome.home'), icon: 'home' },
+    { href: '/jobs', label: t('chrome.jobs'), icon: 'search' }
   ];
   if (u && u.role === 'employer') {
-    items.push({ href: '/employer', label: 'لوحتي', icon: 'chart' });
-    items.push({ href: '/employer/applicants', label: 'المتقدمون', icon: 'users' });
+    items.push({ href: '/employer', label: t('chrome.dashboard'), icon: 'chart' });
+    items.push({ href: '/employer/applicants', label: t('chrome.applicants'), icon: 'users' });
   } else if (u && u.role === 'admin') {
-    items.push({ href: '/admin', label: 'الإدارة', icon: 'shield' });
+    items.push({ href: '/admin', label: t('chrome.adminShort'), icon: 'shield' });
   } else if (u) {
-    items.push({ href: '/me/applications', label: 'طلباتي', icon: 'list' });
-    items.push({ href: '/me/profile', label: 'حسابي', icon: 'users' });
+    items.push({ href: '/me/applications', label: t('chrome.applications'), icon: 'list' });
+    items.push({ href: '/me/profile', label: t('chrome.account'), icon: 'users' });
   } else {
-    items.push({ href: '/login', label: 'دخول', icon: 'users' });
+    items.push({ href: '/login', label: t('chrome.login'), icon: 'users' });
   }
   bar.innerHTML = items.map(function (i) {
     return '<a href="' + i.href + '" data-link>' + icon(i.icon, 20) + '<span>' + i.label + '</span></a>';
@@ -236,16 +237,16 @@ async function refreshNotifications() {
     if (mmDot) mmDot.hidden = data.unread === 0;
     const panel = document.getElementById('notifPanel');
     panel.innerHTML =
-      '<div class="notif-head"><strong>الإشعارات</strong>' +
-        (data.unread ? '<button class="btn btn-ghost btn-sm" id="readAll">تحديد الكل كمقروء</button>' : '') +
+      '<div class="notif-head"><strong>' + esc(t('chrome.notifications')) + '</strong>' +
+        (data.unread ? '<button class="btn btn-ghost btn-sm" id="readAll">' + esc(t('chrome.readAll')) + '</button>' : '') +
       '</div>' +
       (data.notifications.length
         ? data.notifications.map(function (n) {
             return '<a class="notif-item ' + (n.read ? '' : 'unread') + '" href="#" data-notif="' + n.id + '">' +
               esc(n.text) + '<span class="when">' + fmtRelative(n.createdAt) + '</span></a>';
           }).join('')
-        : '<div style="padding:24px;text-align:center" class="muted">مفيش إشعارات جديدة</div>') +
-      '<a class="notif-foot" href="/me/notifications" data-link id="notifAll">كل الإشعارات ←</a>';
+        : '<div style="padding:24px;text-align:center" class="muted">' + esc(t('chrome.noNotifs')) + '</div>') +
+      '<a class="notif-foot" href="/me/notifications" data-link id="notifAll">' + esc(t('chrome.allNotifs')) + ' ←</a>';
     const readAll = document.getElementById('readAll');
     if (readAll) {
       readAll.addEventListener('click', async function () {
