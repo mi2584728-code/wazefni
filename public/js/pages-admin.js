@@ -225,7 +225,12 @@ export async function usersPage() {
   document.getElementById('statusFilter').addEventListener('change', function (e) { uState.status = e.target.value; reload(); });
   document.getElementById('userSort').addEventListener('change', function (e) { uState.sort = e.target.value; reload(); });
   document.getElementById('usersCsv').addEventListener('click', async function () {
-    const res = await api('/admin/users' + (role ? '?role=' + role : ''));
+    // التصدير كان بيتجاهل البحث والفلتر، فالملف يطلع مختلف عن اللي على الشاشة
+    const params = [];
+    if (role) params.push('role=' + role);
+    const qNow = document.getElementById('userSearch').value.trim();
+    if (qNow) params.push('q=' + encodeURIComponent(qNow));
+    const res = await api('/admin/users' + (params.length ? '?' + params.join('&') : ''));
     const list = decorate(res.users || []);
     const rowsCsv = [[ui('adm.colName'), ui('adm.colEmail'), ui('adm.colRole'), ui('adm.colCity'), ui('adm.colApps'), ui('adm.colJobs'), ui('adm.colStatus'), ui('adm.colLastLogin')]].concat(list.map(function (u) {
       return [u.name, u.email, u.role === 'seeker' ? ui('adm.rSeeker') : u.role === 'employer' ? ui('adm.rEmployer') : ui('adm.rAdmin'), u.city || '',
