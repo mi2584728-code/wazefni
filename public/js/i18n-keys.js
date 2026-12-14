@@ -771,6 +771,7 @@ export const STRINGS = {
   'adm.bcEmployers': { ar: 'أصحاب العمل فقط', en: 'Employers only' },
   'adm.send': { ar: 'إرسال', en: 'Send' },
   'adm.cancel': { ar: 'إلغاء', en: 'Cancel' },
+  'adm.bcEmpty': { ar: 'اكتب نص الإشعار الأول', en: 'Write the notice text first' },
   'adm.bcSent': { ar: 'تم إرسال الإشعار لـ {n}', en: 'Notice sent to {n}' },
   'adm.wordUser1': { ar: 'مستخدم', en: 'user' },
   'adm.wordUser2': { ar: 'مستخدمين', en: 'two users' },

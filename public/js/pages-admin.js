@@ -91,12 +91,17 @@ export async function adminPage() {
       footer: '<button class="btn btn-primary" id="bcSend">' + esc(ui('adm.send')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#bcSend').addEventListener('click', async function () {
-          const res = await api('/admin/broadcast', {
-            method: 'POST',
-            body: { text: root.querySelector('#bcText').value, role: root.querySelector('#bcRole').value }
-          });
-          close();
-          toast(ui('adm.bcSent', { n: arPhrase(res.sent, ui('adm.wordUser1'), ui('adm.wordUser2'), ui('adm.wordUserMany')) }), 'success');
+          const text = root.querySelector('#bcText').value.trim();
+          // نص فاضي = السيرفر بيرفض، وكان الزرار بيسكت خالص من غير أي رسالة
+          if (!text) { toast(ui('adm.bcEmpty'), 'error'); root.querySelector('#bcText').focus(); return; }
+          try {
+            const res = await api('/admin/broadcast', {
+              method: 'POST',
+              body: { text: text, role: root.querySelector('#bcRole').value }
+            });
+            close();
+            toast(ui('adm.bcSent', { n: arPhrase(res.sent, ui('adm.wordUser1'), ui('adm.wordUser2'), ui('adm.wordUserMany')) }), 'success');
+          } catch (err) { toast(err.message, 'error'); }
         });
       }
     });
@@ -302,11 +307,13 @@ export async function adminJobsPage() {
   function bindMod() {
     document.querySelectorAll('[data-mod]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
-          method: 'POST', body: { action: b.getAttribute('data-act') }
-        });
-        toast(ui('adm.actionDone'), 'success');
-        adminJobsPage();
+        try {
+          await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
+            method: 'POST', body: { action: b.getAttribute('data-act') }
+          });
+          toast(ui('adm.actionDone'), 'success');
+          adminJobsPage();
+        } catch (err) { toast(err.message, 'error'); }
       });
     });
   }
@@ -315,15 +322,6 @@ export async function adminJobsPage() {
   document.getElementById('jobStatus').addEventListener('change', function (e) { jState.status = e.target.value; paintJobs(); });
   paintJobs();
 
-  document.querySelectorAll('[data-mod]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
-        method: 'POST', body: { action: b.getAttribute('data-act') }
-      });
-      toast(ui('adm.actionDone'), 'success');
-      adminJobsPage();
-    });
-  });
 }
 
 function auditLabel(action) {
@@ -494,28 +492,36 @@ export async function managePage() {
 
   main().querySelectorAll('[data-approve]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/admin/jobs/' + b.getAttribute('data-approve') + '/review', { method: 'POST', body: { approve: true } });
-      toast(ui('adm.mpApproved'), 'success');
-      managePage();
+      try {
+        await api('/admin/jobs/' + b.getAttribute('data-approve') + '/review', { method: 'POST', body: { approve: true } });
+        toast(ui('adm.mpApproved'), 'success');
+        managePage();
+      } catch (err) { toast(err.message, 'error'); }
     });
   });
   main().querySelectorAll('[data-reject]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: ui('adm.mpRejectNote') } });
-      toast(ui('adm.mpRejected'), 'success');
-      managePage();
+      try {
+        await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: ui('adm.mpRejectNote') } });
+        toast(ui('adm.mpRejected'), 'success');
+        managePage();
+      } catch (err) { toast(err.message, 'error'); }
     });
   });
   main().querySelectorAll('[data-verify]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: b.getAttribute('data-on') !== '1' } });
-      managePage();
+      try {
+        await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: b.getAttribute('data-on') !== '1' } });
+        managePage();
+      } catch (err) { toast(err.message, 'error'); }
     });
   });
   main().querySelectorAll('[data-premod]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: b.getAttribute('data-on') !== '1' } });
-      managePage();
+      try {
+        await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: b.getAttribute('data-on') !== '1' } });
+        managePage();
+      } catch (err) { toast(err.message, 'error'); }
     });
   });
   main().querySelectorAll('[data-delcompany]').forEach(function (b) {
