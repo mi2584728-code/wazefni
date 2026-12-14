@@ -94,68 +94,68 @@ export async function homePage() {
 
   main().innerHTML =
     '<section class="hero">' +
-      '<h1>لاقي شغلك الجاي مع وظفني</h1>' +
-      '<p>منصة توظيف عربية: ابحث بين مئات الوظائف، قدّم بضغطة واحدة، وتابع كل طلب خطوة بخطوة. وأصحاب العمل يلاقوا الشخص المناسب بترتيب ذكي.</p>' +
+      '<h1>' + esc(t('pub.home.title')) + '</h1>' +
+      '<p>' + esc(t('pub.home.lead')) + '</p>' +
       '<form class="hero-search" id="heroSearch">' +
         '<div class="search-input" style="flex:2;min-width:200px">' +
           '<span class="icon">' + icon('search') + '</span>' +
-          '<input class="input" name="q" placeholder="المسمى الوظيفي أو المهارة" aria-label="ابحث" />' +
+          '<input class="input" name="q" placeholder="' + esc(t('pub.home.searchPh')) + '" aria-label="' + esc(t('pub.home.searchAria')) + '" />' +
         '</div>' +
-        '<select class="select" name="city" style="flex:1;min-width:140px" aria-label="المدينة">' +
-          '<option value="">كل المدن</option>' +
+        '<select class="select" name="city" style="flex:1;min-width:140px" aria-label="' + esc(t('pub.home.cityAria')) + '">' +
+          '<option value="">' + esc(t('pub.home.allCities')) + '</option>' +
           meta.cities.map(function (c) { return '<option value="' + esc(c.value) + '">' + esc(c.value) + '</option>'; }).join('') +
         '</select>' +
-        '<button class="btn btn-primary btn-lg" type="submit">ابحث</button>' +
+        '<button class="btn btn-primary btn-lg" type="submit">' + esc(t('pub.home.searchBtn')) + '</button>' +
       '</form>' +
       '<div class="hero-stats">' +
-        '<div><strong>' + stats.jobs + '</strong><span>' + arNoun(stats.jobs, 'وظيفة متاحة', 'وظيفتان متاحتان', 'وظائف متاحة') + '</span></div>' +
-        '<div><strong>' + stats.companies + '</strong><span>' + arNoun(stats.companies, 'شركة مسجلة', 'شركتان مسجلتان', 'شركات مسجلة') + '</span></div>' +
-        '<div><strong>' + stats.applications + '</strong><span>' + arNoun(stats.applications, 'طلب مقدَّم', 'طلبان مقدَّمان', 'طلبات مقدَّمة') + '</span></div>' +
-        '<div><strong>' + stats.hired + '</strong><span>تعيين ناجح</span></div>' +
+        '<div><strong>' + LRI + stats.jobs + PDI + '</strong><span>' + esc(arNoun(stats.jobs, t('pub.home.statJobsOne'), t('pub.home.statJobsTwo'), t('pub.home.statJobsMany'))) + '</span></div>' +
+        '<div><strong>' + LRI + stats.companies + PDI + '</strong><span>' + esc(arNoun(stats.companies, t('pub.home.statCoOne'), t('pub.home.statCoTwo'), t('pub.home.statCoMany'))) + '</span></div>' +
+        '<div><strong>' + LRI + stats.applications + PDI + '</strong><span>' + esc(arNoun(stats.applications, t('pub.home.statApOne'), t('pub.home.statApTwo'), t('pub.home.statApMany'))) + '</span></div>' +
+        '<div><strong>' + LRI + stats.hired + PDI + '</strong><span>' + esc(t('pub.home.statHired')) + '</span></div>' +
       '</div>' +
     '</section>' +
 
     '<section class="section">' +
-      '<div class="section-head"><h2>أقسام بتوظف دلوقتي</h2>' +
-        '<a href="/jobs" data-link class="small">شوف كل الوظائف ' + icon('arrow', 15) + '</a></div>' +
+      '<div class="section-head"><h2>' + esc(t('pub.home.deptsTitle')) + '</h2>' +
+        '<a href="/jobs" data-link class="small">' + esc(t('pub.home.seeAllJobs')) + ' ' + icon('arrow', 15) + '</a></div>' +
       '<div class="cat-grid">' +
         meta.depts.slice(0, 8).map(function (d) {
           return '<a class="cat" href="/jobs?dept=' + encodeURIComponent(d.value) + '" data-link>' +
             '<strong>' + esc(LABELS.dept[d.value] || d.value) + '</strong>' +
-            '<span>' + arPhrase(d.count, 'وظيفة', 'وظيفتين', 'وظائف') + '</span></a>';
+            '<span>' + esc(arPhrase(d.count, t('pub.co.jobOne'), t('pub.co.jobTwo'), t('pub.co.jobMany'))) + '</span></a>';
         }).join('') +
       '</div>' +
     '</section>' +
 
     '<section class="section">' +
-      '<div class="section-head"><h2>وظائف مميزة</h2>' +
-        '<a href="/jobs?featured=1" data-link class="small">كل المميزة ' + icon('arrow', 15) + '</a></div>' +
+      '<div class="section-head"><h2>' + esc(t('pub.home.featuredTitle')) + '</h2>' +
+        '<a href="/jobs?featured=1" data-link class="small">' + esc(t('pub.home.allFeatured')) + ' ' + icon('arrow', 15) + '</a></div>' +
       '<div class="stack">' + featured.jobs.map(jobCard).join('') + '</div>' +
     '</section>' +
 
     '<section class="section">' +
-      '<div class="section-head"><h2>أحدث الوظائف</h2></div>' +
+      '<div class="section-head"><h2>' + esc(t('pub.home.latestTitle')) + '</h2></div>' +
       '<div class="stack">' + latest.jobs.map(jobCard).join('') + '</div>' +
     '</section>' +
 
     '<section class="section">' +
-      '<div class="section-head"><h2>إزاي بيشتغل</h2></div>' +
+      '<div class="section-head"><h2>' + esc(t('pub.home.howTitle')) + '</h2></div>' +
       '<div class="steps">' +
-        '<div class="step"><div class="num">1</div><h3>اعمل حسابك وملفك</h3>' +
-          '<p class="muted">سجّل في دقيقة، ضيف مهاراتك وخبرتك، وارفع سيرتك الذاتية أو ابنيها من الموقع.</p></div>' +
-        '<div class="step"><div class="num">2</div><h3>ابحث وقدّم</h3>' +
-          '<p class="muted">فلتر بالمدينة أو طريقة العمل أو الراتب، احفظ بحثك، وقدّم بضغطة واحدة.</p></div>' +
-        '<div class="step"><div class="num">3</div><h3>تابع كل خطوة</h3>' +
-          '<p class="muted">شوف حالة كل طلب: مراجعة، قائمة مختصرة، مقابلة، عرض. وتواصل مع صاحب العمل مباشرة.</p></div>' +
+        '<div class="step"><div class="num">' + LRI + '1' + PDI + '</div><h3>' + esc(t('pub.home.step1Title')) + '</h3>' +
+          '<p class="muted">' + esc(t('pub.home.step1Body')) + '</p></div>' +
+        '<div class="step"><div class="num">' + LRI + '2' + PDI + '</div><h3>' + esc(t('pub.home.step2Title')) + '</h3>' +
+          '<p class="muted">' + esc(t('pub.home.step2Body')) + '</p></div>' +
+        '<div class="step"><div class="num">' + LRI + '3' + PDI + '</div><h3>' + esc(t('pub.home.step3Title')) + '</h3>' +
+          '<p class="muted">' + esc(t('pub.home.step3Body')) + '</p></div>' +
       '</div>' +
     '</section>' +
 
     '<section class="section">' +
       '<div class="cta-band">' +
-        '<div><h2 class="mb-1">عندك وظيفة فاضية؟</h2>' +
-          '<p class="muted mb-0">انشر إعلانك في دقايق، وشوف المتقدمين مرتبين حسب توافقهم مع المتطلبات.</p></div>' +
-        '<div class="row"><a class="btn btn-outline" href="/register" data-link>حساب صاحب عمل</a>' +
-        '<a class="btn btn-primary" href="/employer/jobs/new" data-link>انشر وظيفة</a></div>' +
+        '<div><h2 class="mb-1">' + esc(t('pub.home.ctaTitle')) + '</h2>' +
+          '<p class="muted mb-0">' + esc(t('pub.home.ctaBody')) + '</p></div>' +
+        '<div class="row"><a class="btn btn-outline" href="/register" data-link>' + esc(t('pub.home.ctaEmployer')) + '</a>' +
+        '<a class="btn btn-primary" href="/employer/jobs/new" data-link>' + esc(t('pub.home.ctaPost')) + '</a></div>' +
       '</div>' +
     '</section>';
 
