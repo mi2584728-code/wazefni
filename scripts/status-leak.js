@@ -46,11 +46,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function login(page, role) {
   await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 20000 });
-  const csrf = await page.evaluate(() => (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '');
-  await page.evaluate((c, r) => fetch('/api/auth/demo', {
+  // كوكي الـCSRF مش بيكون موجود لحظة التحميل على السيرفر البعيد — بنستناه بدل ما نبعت طلب من غير توكن
+  // ونسيب الفحص يعدّي كأنه «صفر تسريب» وهو أصلًا مش داخل بحساب.
+  let csrf = '';
+  for (let i = 0; i < 20; i++) {
+    csrf = await page.evaluate(() => (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '');
+    if (csrf) break;
+    await sleep(200);
+  }
+  if (!csrf) throw new Error('مفيش كوكي CSRF — مش هينفع الدخول');
+  const status = await page.evaluate((c, r) => fetch('/api/auth/demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': c },
     body: JSON.stringify({ role: r }), credentials: 'same-origin'
-  }), csrf, role);
+  }).then((res) => res.status), csrf, role);
+  if (status !== 200) throw new Error('الدخول فشل بكود ' + status);
   await sleep(500);
 }
 
