@@ -1021,14 +1021,14 @@ export async function companyPage() {
   main().innerHTML =
     '<h1>' + esc(ui('emp.co.title')) + '</h1><p class="muted">' + esc(ui('emp.co.sub')) + '</p>' +
     '<form class="card" id="companyForm" style="max-width:720px">' +
-      '<div class="field"><label>' + esc(ui('emp.co.name')) + '</label><input class="input" name="name" value="' + esc(c.name || '') + '" /></div>' +
+      '<div class="field"><label>' + esc(ui('emp.co.name')) + '</label><input class="input" name="name" value="' + esc(c.name || '') + '" required minlength="2" maxlength="120" /></div>' +
       '<div class="grid grid-2">' +
-        '<div class="field"><label>' + esc(ui('emp.co.industry')) + '</label><input class="input" name="industry" value="' + esc(c.industry || '') + '" /></div>' +
-        '<div class="field"><label>' + esc(ui('emp.co.size')) + '</label><input class="input" name="size" value="' + esc(c.size || '') + '" /></div>' +
-        '<div class="field"><label>' + esc(ui('emp.co.city')) + '</label><input class="input" name="city" value="' + esc(c.city || '') + '" /></div>' +
-        '<div class="field"><label>' + esc(ui('emp.co.website')) + '</label><input class="input" name="website" value="' + esc(c.website || '') + '" dir="ltr" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.industry')) + '</label><input class="input" name="industry" value="' + esc(c.industry || '') + '" maxlength="120" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.size')) + '</label><input class="input" name="size" value="' + esc(c.size || '') + '" maxlength="40" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.city')) + '</label><input class="input" name="city" value="' + esc(c.city || '') + '" required minlength="2" maxlength="60" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.website')) + '</label><input class="input" name="website" value="' + esc(c.website || '') + '" dir="ltr" maxlength="120" placeholder="https://example.com" /></div>' +
       '</div>' +
-      '<div class="field"><label>' + esc(ui('emp.co.about')) + '</label><textarea class="textarea" name="about" rows="5">' + esc(c.about || '') + '</textarea></div>' +
+      '<div class="field"><label>' + esc(ui('emp.co.about')) + '</label><textarea class="textarea" name="about" rows="5" maxlength="2000">' + esc(c.about || '') + '</textarea></div>' +
       '<div class="grid grid-2">' +
         '<div class="field"><label>' + esc(ui('emp.co.nameEn')) + '</label><input class="input" dir="ltr" name="nameEn" value="' + esc(c.nameEn || '') + '" /></div>' +
         '<div class="field"><label>' + esc(ui('emp.co.industryEn')) + '</label><input class="input" dir="ltr" name="industryEn" value="' + esc(c.industryEn || '') + '" /></div>' +
@@ -1108,6 +1108,7 @@ export async function companyPage() {
         await api('/employer/company/photos/' + b.getAttribute('data-delphoto'), { method: 'DELETE' });
         const me = await api('/auth/me');
         state.user = me.user;
+        toast(ui('emp.co.photoDeleted'), 'success');
         companyPage();
       } catch (err) { toast(err.message, 'error'); }
     });

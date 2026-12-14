@@ -394,6 +394,7 @@ export const STRINGS = {
   'emp.co.photosMax': { ar: '6 صور كحد أقصى.', en: 'Up to 6 photos.' },
   'emp.co.savedToast': { ar: 'تم حفظ بيانات الشركة', en: 'Company details saved' },
   'emp.co.logoToast': { ar: 'اترفع الشعار', en: 'Logo uploaded' },
+  'emp.co.photoDeleted': { ar: 'اتشالت الصورة', en: 'Photo removed' },
   'emp.co.photosToast': { ar: 'اترفعت الصور', en: 'Photos uploaded' },
   'emp.co.integrations': { ar: 'التكاملات', en: 'Integrations' },
   'emp.co.webhookLabel': { ar: 'Webhook لإشعار نظامك عند وصول طلب', en: 'Webhook to notify your system when an application arrives' },
