@@ -1138,6 +1138,9 @@ export async function companyPage() {
           '<div class="hint">' + esc(ui('emp.co.webhookHttps')) + (integrations.webhookLast ? esc(ui('emp.co.webhookLast', { at: integrations.webhookLast.at.slice(0, 16).replace('T', ' '), status: String(integrations.webhookLast.status || '') })) : esc(ui('emp.co.webhookNever'))) + '</div></div>' +
         '<div class="row"><button class="btn btn-primary btn-sm" id="saveWebhook">' + esc(ui('emp.co.saveWebhook')) + '</button>' +
           '<button class="btn btn-outline btn-sm" id="rotateSecret">' + esc(ui('emp.co.rotateSecret')) + '</button></div>' +
+        '<div class="field mt-1"><label>' + esc(ui('emp.co.webhookSecret')) + '</label>' +
+          '<input class="input" id="webhookSecret" dir="ltr" readonly value="' + esc(integrations.webhookSecret || ui('emp.co.noSecret')) + '" />' +
+          '<div class="hint">' + esc(ui('emp.co.webhookSecretHint')) + '</div></div>' +
         '<div class="divider"></div>' +
         '<div class="field"><label>' + esc(ui('emp.co.apiKey')) + '</label>' +
           '<input class="input" id="apiKey" dir="ltr" readonly value="' + esc(integrations.apiKey || ui('emp.co.noKey')) + '" /></div>' +
@@ -1160,12 +1163,27 @@ export async function companyPage() {
       } catch (err) { toast(err.message, 'error'); }
     });
     document.getElementById('rotateSecret').addEventListener('click', async function () {
+      // تدوير السر بيبطّل التكامل الشغال عند صاحب العمل — بنسأل قبلها
+      if (integrations.webhookSecret) {
+        const ok = await confirmDialog(ui('emp.co.rotateTitle'), ui('emp.co.rotateBody'), ui('emp.co.rotateSecret'));
+        if (!ok) return;
+      }
       try {
-        await api('/employer/integrations', { method: 'PUT', body: { rotateSecret: true } });
+        const res = await api('/employer/integrations', { method: 'PUT', body: { rotateSecret: true } });
+        const box = document.getElementById('webhookSecret');
+        if (box && res.webhookSecret) box.value = res.webhookSecret;
+        integrations.webhookSecret = res.webhookSecret || integrations.webhookSecret;
         toast(ui('emp.co.secretToast'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
     document.getElementById('genKey').addEventListener('click', async function () {
+      // توليد مفتاح جديد بيلغي القديم — تأكيد لو فيه مفتاح شغال
+      const current = document.getElementById('apiKey').value;
+      const hasKey = current && current !== ui('emp.co.noKey');
+      if (hasKey) {
+        const ok = await confirmDialog(ui('emp.co.genKeyTitle'), ui('emp.co.genKeyBody'), ui('emp.co.genKey'));
+        if (!ok) return;
+      }
       try {
         const res = await api('/employer/integrations', { method: 'PUT', body: { generateKey: true } });
         document.getElementById('apiKey').value = res.apiKey;
@@ -1173,6 +1191,10 @@ export async function companyPage() {
       } catch (err) { toast(err.message, 'error'); }
     });
     document.getElementById('revokeKey').addEventListener('click', async function () {
+      const current = document.getElementById('apiKey').value;
+      if (!current || current === ui('emp.co.noKey')) { toast(ui('emp.co.noKeyToRevoke'), 'error'); return; }
+      const ok = await confirmDialog(ui('emp.co.revokeTitle'), ui('emp.co.revokeBody'), ui('emp.co.revokeKey'));
+      if (!ok) return;
       try {
         await api('/employer/integrations', { method: 'PUT', body: { revokeKey: true } });
         document.getElementById('apiKey').value = ui('emp.co.noKey');
