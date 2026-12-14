@@ -454,7 +454,7 @@ export async function cvPage() {
   function cvHtml() {
     const exp = (user.experience || []).map(function (e) {
       return '<li style="margin-bottom:8px"><strong>' + esc(e.role) + '</strong> — ' + esc(e.company) +
-        ' <span style="color:#666">(' + esc(e.from || '') + ' - ' + esc(e.current ? 'الآن' : (e.to || '')) + ')</span>' +
+        ' <span style="color:#666">(' + esc(e.from || '') + ' - ' + esc(e.current ? ui('me.cv.now') : (e.to || '')) + ')</span>' +
         (e.desc ? '<div>' + esc(e.desc) + '</div>' : '') + '</li>';
     }).join('');
     const edu = (user.education || []).map(function (e) {
@@ -466,15 +466,15 @@ export async function cvPage() {
         (c.year ? ' <span style="color:#666">(' + esc(c.year) + ')</span>' : '') + '</li>';
     }).join('');
     const sections = {
-      bio: user.bio ? '<h2>نبذة</h2><div>' + esc(user.bio) + '</div>' : '',
-      skills: (user.skills || []).length ? '<h2>المهارات</h2><div>' + user.skills.map(function (sk) {
+      bio: user.bio ? '<h2>' + esc(ui('me.cv.secBio')) + '</h2><div>' + esc(user.bio) + '</div>' : '',
+      skills: (user.skills || []).length ? '<h2>' + esc(ui('me.cv.secSkills')) + '</h2><div>' + user.skills.map(function (sk) {
         const t = (user.skillTests || {})[sk];
         return esc(sk) + (t && t.passed ? ' ✓' : '');
       }).join(' · ') + '</div>' : '',
-      experience: exp ? '<h2>الخبرة العملية</h2><ul>' + exp + '</ul>' : '',
-      education: edu ? '<h2>التعليم</h2><ul>' + edu + '</ul>' : '',
-      certifications: certs ? '<h2>الشهادات والدورات</h2><ul>' + certs + '</ul>' : '',
-      links: (user.links || []).length ? '<h2>روابط</h2><div>' +
+      experience: exp ? '<h2>' + esc(ui('me.cv.secExp')) + '</h2><ul>' + exp + '</ul>' : '',
+      education: edu ? '<h2>' + esc(ui('me.cv.secEdu')) + '</h2><ul>' + edu + '</ul>' : '',
+      certifications: certs ? '<h2>' + esc(ui('me.cv.secCerts')) + '</h2><ul>' + certs + '</ul>' : '',
+      links: (user.links || []).length ? '<h2>' + esc(ui('me.cv.secLinks')) + '</h2><div>' +
         user.links.map(function (l) { return esc(l.label) + ': ' + esc(l.url); }).join('<br/>') + '</div>' : ''
     };
     const order = user.cvSections || ['bio', 'skills', 'experience', 'education', 'certifications', 'links'];
@@ -491,33 +491,33 @@ export async function cvPage() {
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">سيرتي الذاتية</h1>' +
-      '<p class="muted mb-0">بتتبني تلقائي من ملفك الشخصي. عدّل القالب أو اطبعها PDF.</p></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.cv.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('me.cv.sub')) + '</p></div>' +
       '<div class="row no-print">' +
-        '<button class="btn btn-outline btn-sm" id="downloadHtml">' + icon('download', 15) + ' تحميل HTML</button>' +
-        '<button class="btn btn-outline btn-sm" id="copyText">نسخ كنص</button>' +
-        '<a class="btn btn-outline btn-sm" href="/api/me/cv/docx" id="docxBtn">تحميل Word</a>' +
-        '<button class="btn btn-outline btn-sm" id="coverBtn">خطاب تعريفي</button>' +
-        '<button class="btn btn-outline btn-sm" id="matchBtn">فحص التوافق</button>' +
-        '<button class="btn btn-outline btn-sm" id="analyzeBtn">تحليل السيرة</button>' +
-        '<button class="btn btn-primary btn-sm" id="printCv">' + icon('doc', 15) + ' طباعة / PDF</button>' +
+        '<button class="btn btn-outline btn-sm" id="downloadHtml">' + icon('download', 15) + ' ' + esc(ui('me.cv.dlHtml')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="copyText">' + esc(ui('me.cv.copyText')) + '</button>' +
+        '<a class="btn btn-outline btn-sm" href="/api/me/cv/docx" id="docxBtn">' + esc(ui('me.cv.dlWord')) + '</a>' +
+        '<button class="btn btn-outline btn-sm" id="coverBtn">' + esc(ui('me.cv.cover')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="matchBtn">' + esc(ui('me.cv.matchBtn')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="analyzeBtn">' + esc(ui('me.cv.analyze')) + '</button>' +
+        '<button class="btn btn-primary btn-sm" id="printCv">' + icon('doc', 15) + ' ' + esc(ui('me.cv.print')) + '</button>' +
       '</div></div>' +
     '<div class="cv-layout">' +
       '<div class="stack no-print">' +
-        '<div class="card"><h3>القالب</h3>' +
+        '<div class="card"><h3>' + esc(ui('me.cv.template')) + '</h3>' +
           '<div class="stack">' +
-            '<label class="check"><input type="radio" name="tpl" value="1" ' + (template === '1' ? 'checked' : '') + ' /> أخضر كلاسيك</label>' +
-            '<label class="check"><input type="radio" name="tpl" value="2" ' + (template === '2' ? 'checked' : '') + ' /> أزرق احترافي</label>' +
-            '<label class="check"><input type="radio" name="tpl" value="3" ' + (template === '3' ? 'checked' : '') + ' /> بني دافئ</label>' +
+            '<label class="check"><input type="radio" name="tpl" value="1" ' + (template === '1' ? 'checked' : '') + ' /> ' + esc(ui('me.cv.tpl1')) + '</label>' +
+            '<label class="check"><input type="radio" name="tpl" value="2" ' + (template === '2' ? 'checked' : '') + ' /> ' + esc(ui('me.cv.tpl2')) + '</label>' +
+            '<label class="check"><input type="radio" name="tpl" value="3" ' + (template === '3' ? 'checked' : '') + ' /> ' + esc(ui('me.cv.tpl3')) + '</label>' +
           '</div></div>' +
-        '<div class="card"><h3>ترتيب الأقسام</h3><p class="small muted">اسحب أو استخدم الأسهم لتغيير ترتيب السيرة.</p>' +
+        '<div class="card"><h3>' + esc(ui('me.cv.order')) + '</h3><p class="small muted">' + esc(ui('me.cv.orderHint')) + '</p>' +
           '<div id="sectionOrder" class="stack"></div></div>' +
-        '<div class="card"><h3>نصايح سريعة</h3><ul class="small muted" style="padding-inline-start:18px">' +
-          '<li>خلّي المسمى الوظيفي واضح في أول السيرة.</li>' +
-          '<li>اكتب في كل خبرة رقم أو نتيجة حققتها.</li>' +
-          '<li>3 مهارات قوية أفضل من 15 مهارة ضعيفة.</li>' +
-          '<li>راجع الإملاء قبل الإرسال.</li></ul>' +
-          '<a class="btn btn-outline btn-sm btn-block" href="/me/profile" data-link>تعديل بيانات الملف</a></div>' +
+        '<div class="card"><h3>' + esc(ui('me.cv.tips')) + '</h3><ul class="small muted" style="padding-inline-start:18px">' +
+          '<li>' + esc(ui('me.cv.tip1')) + '</li>' +
+          '<li>' + esc(ui('me.cv.tip2')) + '</li>' +
+          '<li>' + esc(ui('me.cv.tip3')) + '</li>' +
+          '<li>' + esc(ui('me.cv.tip4')) + '</li></ul>' +
+          '<a class="btn btn-outline btn-sm btn-block" href="/me/profile" data-link>' + esc(ui('me.cv.editProfile')) + '</a></div>' +
       '</div>' +
       '<div>' + cvHtml() + '</div>' +
     '</div>';
@@ -531,27 +531,27 @@ export async function cvPage() {
   });
   document.getElementById('printCv').addEventListener('click', function () { window.print(); });
   document.getElementById('downloadHtml').addEventListener('click', function () {
-    const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السيرة الذاتية — ' +
-      esc(user.name) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;line-height:1.8;max-width:800px;margin:40px auto;padding:0 20px;color:#1a1a1a}h1{color:#0b6553;margin-bottom:2px}h2{font-size:1rem;color:#0b6553;border-bottom:2px solid #0b6553;padding-bottom:3px;margin-top:18px}ul{padding-inline-start:18px}</style></head><body>' +
+    const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(ui('me.cv.dlTitle', { name: user.name })) + '</title>' +
+      '<style>body{font-family:Cairo,Tahoma,sans-serif;line-height:1.8;max-width:800px;margin:40px auto;padding:0 20px;color:#1a1a1a}h1{color:#0b6553;margin-bottom:2px}h2{font-size:1rem;color:#0b6553;border-bottom:2px solid #0b6553;padding-bottom:3px;margin-top:18px}ul{padding-inline-start:18px}</style></head><body>' +
       document.getElementById('cvPaper').innerHTML + '</body></html>';
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'cv-' + user.name.replace(/\s+/g, '-') + '.html';
     a.click();
-    toast('تم تحميل السيرة', 'success');
+    toast(ui('me.cv.dlDone'), 'success');
   });
   document.getElementById('copyText').addEventListener('click', async function () {
     const text = document.getElementById('cvPaper').innerText;
     try {
       await navigator.clipboard.writeText(text);
-      toast('تم نسخ السيرة كنص', 'success');
-    } catch (e) { toast('المتصفح منع النسخ', 'error'); }
+      toast(ui('me.cv.copyDone'), 'success');
+    } catch (e) { toast(ui('me.cv.copyBlocked'), 'error'); }
   });
 
   const SECTION_LABELS = {
-    bio: 'نبذة', skills: 'المهارات', experience: 'الخبرة العملية',
-    education: 'التعليم', certifications: 'الشهادات', links: 'روابط'
+    bio: ui('me.cv.secBio'), skills: ui('me.cv.secSkills'), experience: ui('me.cv.secExp'),
+    education: ui('me.cv.secEdu'), certifications: ui('me.cv.secCerts'), links: ui('me.cv.secLinks')
   };
   let order = (user.cvSections || ['bio', 'skills', 'experience', 'education', 'certifications', 'links']).slice();
   function renderOrder() {
@@ -594,20 +594,20 @@ export async function cvPage() {
     user.cvSections = order.slice();
     document.querySelector('.cv-paper').outerHTML = cvHtml();
     try { await api('/me/profile', { method: 'PATCH', body: { cvSections: order } }); } catch (e) {}
-    toast('تم حفظ ترتيب الأقسام', 'success');
+    toast(ui('me.cv.orderSaved'), 'success');
   }
   renderOrder();
 
   document.getElementById('coverBtn').addEventListener('click', async function () {
     const jobs = await api('/jobs?limit=30');
     openModal({
-      title: 'خطاب تعريفي جاهز',
+      title: ui('me.cv.coverTitle'),
       wide: true,
-      body: '<div class="field"><label>اختار الوظيفة</label><select class="select" id="clJob">' +
+      body: '<div class="field"><label>' + esc(ui('me.cv.pickJob')) + '</label><select class="select" id="clJob">' +
         jobs.jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.title) + ' — ' + esc(j.company ? j.company.name : '') + '</option>'; }).join('') +
-        '</select></div><button class="btn btn-primary btn-sm" id="genCl">توليد الخطاب</button>' +
+        '</select></div><button class="btn btn-primary btn-sm" id="genCl">' + esc(ui('me.cv.generate')) + '</button>' +
         '<textarea class="textarea mt-2" id="clText" rows="10"></textarea>' +
-        '<button class="btn btn-outline btn-sm mt-1" id="copyCl">نسخ</button>',
+        '<button class="btn btn-outline btn-sm mt-1" id="copyCl">' + esc(ui('me.cv.copy')) + '</button>',
       onMount: function (root) {
         root.querySelector('#genCl').addEventListener('click', async function () {
           const res = await api('/me/cover-letter', { method: 'POST', body: { jobId: root.querySelector('#clJob').value } });
@@ -624,17 +624,17 @@ export async function cvPage() {
   document.getElementById('matchBtn').addEventListener('click', async function () {
     const jobs = await api('/jobs?limit=30');
     openModal({
-      title: 'فحص توافق سيرتك مع وظيفة',
-      body: '<div class="field"><label>اختار الوظيفة</label><select class="select" id="mJob">' +
+      title: ui('me.cv.matchTitle'),
+      body: '<div class="field"><label>' + esc(ui('me.cv.pickJob')) + '</label><select class="select" id="mJob">' +
         jobs.jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.title) + '</option>'; }).join('') +
-        '</select></div><button class="btn btn-primary btn-sm" id="runMatch">افحص</button><div id="matchOut" class="mt-2"></div>',
+        '</select></div><button class="btn btn-primary btn-sm" id="runMatch">' + esc(ui('me.cv.runMatch')) + '</button><div id="matchOut" class="mt-2"></div>',
       onMount: function (root) {
         root.querySelector('#runMatch').addEventListener('click', async function () {
           const res = await api('/me/cv/match', { method: 'POST', body: { jobId: root.querySelector('#mJob').value } });
           root.querySelector('#matchOut').innerHTML =
-            '<div class="card"><div class="row-between"><strong>التوافق الكلي</strong><strong>' + res.overall + '%</strong></div>' +
+            '<div class="card"><div class="row-between"><strong>' + esc(ui('me.cv.overall')) + '</strong><strong>' + LRI + res.overall + '%' + PDI + '</strong></div>' +
             '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + res.overall + '%"></i></div>' +
-            '<div class="small muted mt-1">مهارات: ' + res.skillScore + '% · نص السيرة: ' + res.textScore + '%</div>' +
+            '<div class="small muted mt-1">' + esc(ui('me.cv.matchSub', { a: res.skillScore, b: res.textScore })) + '</div>' +
             '<div class="row mt-1">' + res.matched.map(function (x) { return '<span class="chip chip-brand">' + esc(x) + '</span>'; }).join('') + '</div>' +
             '<p class="small mt-1">' + esc(res.advice) + '</p></div>';
         });
@@ -649,23 +649,22 @@ export async function cvPage() {
     try {
       const res = await api('/me/cv/analyze', { method: 'POST' });
       openModal({
-        title: 'تحليل السيرة الذاتية',
+        title: ui('me.cv.analyzeTitle'),
         wide: true,
         body:
           '<div class="card mb-2" style="background:var(--surface-2)">' +
-            '<div class="row-between"><strong>درجة السيرة</strong><strong>' + res.score + ' / 100 — ' + esc(res.grade) + '</strong></div>' +
+            '<div class="row-between"><strong>' + esc(ui('me.cv.scoreLabel')) + '</strong><strong>' + esc(ui('me.cv.scoreLine', { n: res.score, grade: res.grade })) + '</strong></div>' +
             '<div class="score-bar" style="width:100%;margin-top:8px"><i style="width:' + res.score + '%"></i></div>' +
-            '<div class="small muted mt-1">' + res.stats.experienceWords + ' كلمة في الخبرة · ' +
-              res.stats.actionVerbs + ' فعل قوي · ' + res.stats.numbers + ' رقم ملموس · ' + res.stats.skills + ' مهارة</div>' +
+            '<div class="small muted mt-1">' + esc(ui('me.cv.stats', { w: res.stats.experienceWords, a: res.stats.actionVerbs, n: res.stats.numbers, s: res.stats.skills })) + '</div>' +
           '</div>' +
-          '<h4>الأقسام</h4><div class="row mb-2">' + res.sections.map(function (s) {
+          '<h4>' + esc(ui('me.cv.sections')) + '</h4><div class="row mb-2">' + res.sections.map(function (s) {
             return '<span class="chip ' + (s.ok ? 'chip-brand' : 'chip-danger') + '">' + (s.ok ? '✓ ' : '✗ ') + esc(s.label) + '</span>';
           }).join('') + '</div>' +
-          '<h4>اقتراحات للتحسين</h4>' +
+          '<h4>' + esc(ui('me.cv.improve')) + '</h4>' +
           (res.tips.length ? '<ul class="small" style="padding-inline-start:18px">' + res.tips.map(function (t) {
             return '<li>' + esc(t) + '</li>';
-          }).join('') + '</ul>' : '<p class="small muted">سيرتك جاهزة ومكتملة.</p>'),
-        footer: '<button class="btn btn-ghost" data-close>تمام</button>'
+          }).join('') + '</ul>' : '<p class="small muted">' + esc(ui('me.cv.allGood')) + '</p>'),
+        footer: '<button class="btn btn-ghost" data-close>' + esc(ui('me.cv.ok')) + '</button>'
       });
     } catch (err) { toast(err.message, 'error'); }
     analyzeBtn.disabled = false;

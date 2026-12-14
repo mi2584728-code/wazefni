@@ -127,7 +127,7 @@ case "$PART" in
     # ٨ بيدخل بحساب باحث عن عمل: صفحات الباحث بصاحب العمل فاضية (صفر كتلة) — الفحص كان بيعدّيها
     # كأنها سليمة وهي ما فيهاش داتا أصلًا. الفحص ده بيقيس نفس الصفحات وفيها طلبات وتوافق وأسماء ملفات.
     echo "— ٨ اتجاه الأرقام بصفحات الباحث (لوحده) —"
-    ( export LOGIN='sara@example.com:demo1234'
+    ( export LOGIN='ahmed@example.com:demo1234'
       export ROUTES='/me/applications,/me/profile,/me/saved,/me/cv,/messages'
       phase bidiseeker 3130 scripts/bidi.js "٨ اتجاه الأرقام (باحث)" )
     gate_translation
