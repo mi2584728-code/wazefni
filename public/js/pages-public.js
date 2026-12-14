@@ -18,18 +18,32 @@ function starLabel(n) {
     : tPlural('rating.stars', n);
 }
 
+// سطر الميتا في كارت الوظيفة: الشركة · المدينة · الطريقة · النوع
+// من غير تكرار: لما مدينة الشركة نفسها «عن بعد»، الطريقة ما تتكتبش تاني
+function jobMeta(j) {
+  const parts = [
+    j.company ? j.company.name : '',
+    j.city,
+    LABELS.mode[j.workMode] || j.workMode,
+    LABELS.type[j.type] || j.type
+  ].filter(function (x) { return x && String(x).trim(); });
+  const seen = {};
+  const uniq = parts.filter(function (x) {
+    const k = String(x).trim();
+    if (seen[k]) return false;
+    seen[k] = 1;
+    return true;
+  });
+  return uniq.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<span>·</span>');
+}
+
 function jobCard(j, opts) {
   const o = opts || {};
   return '<a class="job-card card-hover" href="/jobs/' + esc(j.id) + '" data-link>' +
     '<div class="top">' + jobLogo(j.company) +
       '<div style="flex:1;min-width:0">' +
         '<div class="job-title">' + esc(j.title) + '</div>' +
-        '<div class="job-meta">' +
-          '<span>' + esc(j.company ? j.company.name : '') + '</span>' +
-          '<span>·</span><span>' + esc(j.city) + '</span>' +
-          '<span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode) + '</span>' +
-          '<span>·</span><span>' + esc(LABELS.type[j.type] || j.type) + '</span>' +
-        '</div>' +
+        '<div class="job-meta">' + jobMeta(j) + '</div>' +
       '</div>' +
       (j.featured ? '<span class="chip chip-accent">مميزة</span>' : '') +
     '</div>' +

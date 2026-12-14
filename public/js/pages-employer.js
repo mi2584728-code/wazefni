@@ -628,7 +628,7 @@ export async function applicantsPage(ctx) {
       return;
     }
     box.innerHTML = '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th style="width:34px"></th><th>' + esc(ui('emp.app.thApplicant')) + '</th><th>' + esc(ui('emp.app.thJob')) + '</th><th>' + esc(ui('emp.app.thSource')) + '</th><th>' + esc(ui('emp.app.thMatch')) + '</th><th>' + esc(ui('emp.app.thStage')) + '</th><th>' + esc(ui('emp.app.thRating')) + '</th><th>' + esc(ui('emp.app.thApplied')) + '</th><th></th></tr></thead><tbody>' +
+      '<thead><tr><th style="width:34px"></th><th>' + esc(ui('emp.app.thApplicant')) + '</th><th>' + esc(ui('emp.app.thJob')) + '</th><th>' + esc(ui('emp.app.thSource')) + '</th><th>' + esc(ui('emp.app.thMatch')) + '</th><th>' + esc(ui('emp.app.thStage')) + '</th><th>' + esc(ui('emp.app.thRating')) + '</th><th>' + esc(ui('emp.app.thApplied')) + '</th><th>' + esc(ui('emp.th.action')) + '</th></tr></thead><tbody>' +
       list.map(function (a) {
         const score = a.match ? a.match.total : 0;
         return '<tr>' +

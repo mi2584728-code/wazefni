@@ -1100,7 +1100,7 @@ export async function savedPage() {
   if (pauseAll) pauseAll.addEventListener('click', async function () {
     const turningOn = !list.some(function (s) { return s.alerts; });
     await api('/saved-searches/pause-all', { method: 'POST', body: { alerts: turningOn } });
-    toast(turningOn ? 'اتفعّلت تنبيهات كل البحثات' : 'اتوقّفت تنبيهات كل البحثات', 'success');
+    toast(turningOn ? 'اتفعّلت تنبيهات كل الأبحاث المحفوظة' : 'اتوقّفت تنبيهات كل الأبحاث المحفوظة', 'success');
     savedPage();
   });
 
