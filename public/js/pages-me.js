@@ -676,12 +676,12 @@ export async function applicationsPage() {
   const stages = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected', 'withdrawn'];
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">طلباتي</h1>' +
-      '<p class="muted mb-0">' + arPhrase(data.applications.length, 'طلب', 'طلبين', 'طلبات') + ' — تابع كل خطوة.</p></div>' +
-      '<div class="row"><button class="btn btn-outline btn-sm" id="cmpApps">مقارنة طلبات</button>' +
-      '<a class="btn btn-outline btn-sm" href="/api/me/applications/export">تصدير CSV</a>' +
-      '<a class="btn btn-outline btn-sm" href="/me/activity" data-link>نشاطي</a>' +
-      '<a class="btn btn-primary btn-sm" href="/jobs" data-link>ابحث عن وظيفة</a></div></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.ap.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('me.ap.sub', { n: uiPlural('me.ap.count', data.applications.length) })) + '</p></div>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="cmpApps">' + esc(ui('me.ap.compare')) + '</button>' +
+      '<a class="btn btn-outline btn-sm" href="/api/me/applications/export">' + esc(ui('me.ap.csv')) + '</a>' +
+      '<a class="btn btn-outline btn-sm" href="/me/activity" data-link>' + esc(ui('me.ap.activity')) + '</a>' +
+      '<a class="btn btn-primary btn-sm" href="/jobs" data-link>' + esc(ui('me.ap.findJob')) + '</a></div></div>' +
     '<div id="reminders"></div>' +
     '<div class="kpis mb-2">' +
       stages.slice(0, 5).map(function (s) {
@@ -689,7 +689,7 @@ export async function applicationsPage() {
       }).join('') +
     '</div>' +
     '<div class="row mb-2" id="stageFilter">' +
-      '<button class="chip chip-click chip-brand" data-stage="">الكل (' + data.applications.length + ')</button>' +
+      '<button class="chip chip-click chip-brand" data-stage="">' + esc(ui('me.ap.all', { n: data.applications.length })) + '</button>' +
       stages.map(function (s) {
         return '<button class="chip chip-click" data-stage="' + s + '">' + LABELS.stage[s] + ' (' + (data.counts[s] || 0) + ')</button>';
       }).join('') +
@@ -702,8 +702,8 @@ export async function applicationsPage() {
       : data.applications.filter(function (a) { return a.status !== 'withdrawn'; });
     const box = document.getElementById('appList');
     if (!list.length) {
-      box.innerHTML = '<div class="empty"><div class="icon">📄</div><h3>مفيش طلبات هنا</h3>' +
-        '<p>ابدأ بالتقديم على وظيفة تناسب مهاراتك.</p><a class="btn btn-primary" href="/jobs" data-link>الوظائف</a></div>';
+      box.innerHTML = '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.ap.emptyTitle')) + '</h3>' +
+        '<p>' + esc(ui('me.ap.emptyBody')) + '</p><a class="btn btn-primary" href="/jobs" data-link>' + esc(ui('me.ap.emptyCta')) + '</a></div>';
       return;
     }
     box.innerHTML = list.map(function (a) {
@@ -714,26 +714,26 @@ export async function applicationsPage() {
             '<div class="muted small">' + esc(a.company ? a.company.name : '') + ' · ' + esc(a.job ? a.job.city : '') + ' · ' + fmtRelative(a.createdAt) + '</div></div>' +
           '</div>' +
           '<div class="row">' + badge(a.status) +
-            (a.match ? '<span class="chip chip-brand">توافق ' + a.match.total + '%</span>' : '') +
+            (a.match ? '<span class="chip chip-brand">' + esc(ui('me.ap.matchChip', { n: a.match.total })) + '</span>' : '') +
           '</div>' +
         '</div>' +
         '<div class="divider"></div>' +
         '<div class="grid grid-2" style="gap:14px">' +
-          '<div><h4 class="mb-1">مسار الطلب</h4><ul class="timeline">' +
+          '<div><h4 class="mb-1">' + esc(ui('me.ap.track')) + '</h4><ul class="timeline">' +
             a.timeline.map(function (t) {
               return '<li><strong>' + LABELS.stage[t.status] + '</strong>' +
                 '<span class="when">' + fmtDateTime(t.at) + '</span></li>';
             }).join('') + '</ul></div>' +
-          '<div><h4 class="mb-1">تفاصيل</h4>' +
-            '<div class="small muted">' + (a.cvFile ? 'السيرة المرفقة: <span class="filename" dir="ltr">' + esc(a.cvFile) + '</span>' : 'بدون سيرة مرفقة') + '</div>' +
+          '<div><h4 class="mb-1">' + esc(ui('me.ap.details')) + '</h4>' +
+            '<div class="small muted">' + (a.cvFile ? esc(ui('me.ap.cvAttached')) + ' <span class="filename" dir="ltr">' + esc(a.cvFile) + '</span>' : esc(ui('me.ap.noCv'))) + '</div>' +
             (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
             '<div class="row mt-1">' +
-              '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">نظرة سريعة</button>' +
-              '<a class="btn btn-ghost btn-sm" data-link href="/me/applications/' + esc(a.id) + '">صفحة الطلب</a>' +
-              '<button class="btn btn-ghost btn-sm" data-cmp="' + a.id + '">قارن</button>' +
-              '<button class="btn btn-outline btn-sm" data-msg="' + a.id + '">مراسلة</button>' +
+              '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">' + esc(ui('me.ap.quick')) + '</button>' +
+              '<a class="btn btn-ghost btn-sm" data-link href="/me/applications/' + esc(a.id) + '">' + esc(ui('me.ap.page')) + '</a>' +
+              '<button class="btn btn-ghost btn-sm" data-cmp="' + a.id + '">' + esc(ui('me.ap.compareBtn')) + '</button>' +
+              '<button class="btn btn-outline btn-sm" data-msg="' + a.id + '">' + esc(ui('me.ap.message')) + '</button>' +
               (['hired', 'withdrawn'].indexOf(a.status) === -1
-                ? '<button class="btn btn-ghost btn-sm" data-withdraw="' + a.id + '" style="color:var(--danger)">سحب الطلب</button>' : '') +
+                ? '<button class="btn btn-ghost btn-sm" data-withdraw="' + a.id + '" style="color:var(--danger)">' + esc(ui('me.ap.withdraw')) + '</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -744,26 +744,26 @@ export async function applicationsPage() {
       b.addEventListener('click', function () {
         const app = data.applications.filter(function (x) { return x.id === b.getAttribute('data-view'); })[0];
         openModal({
-          title: 'طلب: ' + (app.job ? app.job.title : ''),
+          title: ui('me.ap.modalTitle', { title: app.job ? app.job.title : '' }),
           body: '<div class="row-between mb-2"><span>' + badge(app.status) + '</span>' +
             '<span class="muted small">' + fmtDateTime(app.createdAt) + '</span></div>' +
-            (app.match ? '<div class="card mb-2" style="background:var(--surface-2)"><strong>درجة التوافق: ' + app.match.total + '%</strong>' +
-              '<div class="small muted mt-1">مهارات متطابقة: ' + (app.match.matchedSkills.join('، ') || 'لا شيء') + '</div>' +
-              '<div class="small muted">مهارات ناقصة: ' + (app.match.missingSkills.join('، ') || 'لا شيء') + '</div></div>' : '') +
-            '<h4>الرسالة التعريفية</h4><p class="small">' + esc(app.coverLetter || 'لا يوجد') + '</p>' +
-            (app.answers.length ? '<h4>إجابات الأسئلة</h4>' + app.answers.map(function (x) {
+            (app.match ? '<div class="card mb-2" style="background:var(--surface-2)"><strong>' + esc(ui('me.ap.scoreLine', { n: app.match.total })) + '</strong>' +
+              '<div class="small muted mt-1">' + esc(ui('me.ap.matched', { list: app.match.matchedSkills.join('، ') || ui('me.ap.none') })) + '</div>' +
+              '<div class="small muted">' + esc(ui('me.ap.missing', { list: app.match.missingSkills.join('، ') || ui('me.ap.none') })) + '</div></div>' : '') +
+            '<h4>' + esc(ui('me.ap.cover')) + '</h4><p class="small">' + esc(app.coverLetter || ui('me.ap.noCover')) + '</p>' +
+            (app.answers.length ? '<h4>' + esc(ui('me.ap.answers')) + '</h4>' + app.answers.map(function (x) {
               return '<div class="small mb-1"><strong>' + esc(x.q) + '</strong><div class="muted">' + esc(x.a) + '</div></div>';
             }).join('') : '') +
-            '<h4>المسار</h4><ul class="timeline">' + app.timeline.map(function (t) {
+            '<h4>' + esc(ui('me.ap.trackShort')) + '</h4><ul class="timeline">' + app.timeline.map(function (t) {
               return '<li><strong>' + LABELS.stage[t.status] + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
             }).join('') + '</ul>' +
-            '<h4>قيّم تجربتك</h4><div class="row" id="expStars">' +
+            '<h4>' + esc(ui('me.ap.rateExp')) + '</h4><div class="row" id="expStars">' +
               [1, 2, 3, 4, 5].map(function (n) {
                 return '<button class="icon-btn" data-exp="' + n + '" style="color:' +
                   (app.experience && app.experience.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
               }).join('') + '</div>' +
             '<div id="expDone" class="small muted mt-1">' +
-              (app.experience ? 'قيّمت التجربة ' + app.experience.rating + '/5' : '') + '</div>',
+              (app.experience ? esc(ui('me.ap.rated', { n: app.experience.rating })) : '') + '</div>',
           onMount: function (root) {
             root.querySelectorAll('[data-exp]').forEach(function (b) {
               b.addEventListener('click', async function () {
@@ -772,8 +772,8 @@ export async function applicationsPage() {
                 root.querySelectorAll('[data-exp]').forEach(function (x) {
                   x.style.color = Number(x.getAttribute('data-exp')) <= rating ? '#f59e0b' : 'var(--muted)';
                 });
-                root.querySelector('#expDone').textContent = 'تم تسجيل تقييمك ' + rating + '/5';
-                toast('شكراً على تقييمك', 'success');
+                root.querySelector('#expDone').textContent = ui('me.ap.ratedToast', { n: rating });
+                toast(ui('me.ap.thanksToast'), 'success');
               });
             });
           }
@@ -785,7 +785,7 @@ export async function applicationsPage() {
       b.addEventListener('click', function () {
         const id = b.getAttribute('data-cmp');
         const i = cmpIds.indexOf(id);
-        if (i === -1) { cmpIds.push(id); b.classList.add('btn-primary'); toast('اتضاف للمقارنة (' + cmpIds.length + ')'); }
+        if (i === -1) { cmpIds.push(id); b.classList.add('btn-primary'); toast(ui('me.ap.addedCmp', { n: cmpIds.length })); }
         else { cmpIds.splice(i, 1); b.classList.remove('btn-primary'); }
       });
     });
@@ -801,10 +801,10 @@ export async function applicationsPage() {
 
     box.querySelectorAll('[data-withdraw]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        if (!(await confirmDialog('سحب الطلب', 'هيتم سحب طلبك من الوظيفة دي. متأكد؟', 'سحب'))) return;
+        if (!(await confirmDialog(ui('me.ap.wdTitle'), ui('me.ap.wdBody'), ui('me.ap.wdOk')))) return;
         try {
           await api('/applications/' + b.getAttribute('data-withdraw') + '/withdraw', { method: 'POST' });
-          toast('تم سحب الطلب');
+          toast(ui('me.ap.wdToast'));
           applicationsPage();
         } catch (e) { toast(e.message, 'error'); }
       });
@@ -823,19 +823,19 @@ export async function applicationsPage() {
   const cmpBtn = document.getElementById('cmpApps');
   let cmpIds = [];
   cmpBtn.addEventListener('click', async function () {
-    if (cmpIds.length < 2) return toast('اختار طلبين من القائمة الأول (زرار «قارن» على كل طلب)', 'error');
+    if (cmpIds.length < 2) return toast(ui('me.ap.needTwo'), 'error');
     const res = await api('/me/applications/compare?ids=' + cmpIds.join(','));
     openModal({
-      title: 'مقارنة الطلبات',
+      title: ui('me.ap.cmpTitle'),
       wide: true,
       body: '<div class="table-wrap"><table class="table"><thead><tr><th></th>' +
         res.applications.map(function (a) { return '<th>' + esc(a.title) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        [['المرحلة', function (a) { return badge(a.status); }],
-         ['التوافق', function (a) { return a.score + '%'; }],
-         ['المدينة', function (a) { return esc(a.city); }],
-         ['الراتب المعلن', function (a) { return a.salary ? fmtSalary(a.salary, a.salary) : '—'; }],
-         ['عدد التحديثات', function (a) { return a.steps; }],
-         ['تاريخ التقديم', function (a) { return fmtDate(a.createdAt); }]].map(function (row) {
+        [[ui('me.ap.rowStage'), function (a) { return badge(a.status); }],
+         [ui('me.ap.rowScore'), function (a) { return a.score + '%'; }],
+         [ui('me.ap.rowCity'), function (a) { return esc(a.city); }],
+         [ui('me.ap.rowSalary'), function (a) { return a.salary ? fmtSalary(a.salary, a.salary) : '—'; }],
+         [ui('me.ap.rowSteps'), function (a) { return a.steps; }],
+         [ui('me.ap.rowApplied'), function (a) { return fmtDate(a.createdAt); }]].map(function (row) {
           return '<tr><td class="muted small">' + row[0] + '</td>' +
             res.applications.map(function (a) { return '<td>' + row[1](a) + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>'
