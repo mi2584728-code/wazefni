@@ -677,8 +677,23 @@ export async function applicantsPage(ctx) {
     return list;
   }
 
+  // رابط التصدير كان بياخد رقم الوظيفة بس، فالملف يطلع مختلف عن اللي على الشاشة
+  function syncExportHref() {
+    const a = document.getElementById('exportApplicants');
+    if (!a) return;
+    const p = [];
+    if (jobId) p.push('jobId=' + encodeURIComponent(jobId));
+    if (filters.status) p.push('status=' + encodeURIComponent(filters.status));
+    if (filters.q) p.push('q=' + encodeURIComponent(filters.q));
+    if (filters.minScore) p.push('minScore=' + encodeURIComponent(filters.minScore));
+    if (filters.starred) p.push('starred=1');
+    if (filters.sort) p.push('sort=' + encodeURIComponent(filters.sort));
+    a.setAttribute('href', '/api/employer/applicants/export' + (p.length ? '?' + p.join('&') : ''));
+  }
+
   function render() {
     const list = applyFilters();
+    syncExportHref();
     // العدّاد + تلميح الترتيب الحالي (ديناميكي عشان ما يكذبش لو المستخدم غيّر الترتيب)
     const hintKey = filters.sort === 'new' ? 'emp.app.hintNew' : filters.sort === 'rating' ? 'emp.app.hintRating' : 'emp.app.hintScore';
     document.getElementById('appCount').textContent = ui('emp.app.countLine', {
