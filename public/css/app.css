@@ -353,9 +353,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: .87rem; }
 .thread-item .preview { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-panel { display: flex; flex-direction: column; height: 100%; }
 .chat-messages { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
-.bubble { max-width: 74%; padding: 9px 13px; border-radius: 14px; font-size: .88rem; background: var(--surface); border: 1px solid var(--line); align-self: flex-start; }
+.bubble { max-width: 74%; padding: 9px 13px; border-radius: 14px; font-size: .88rem; background: var(--surface); border: 1px solid var(--line); align-self: flex-start;
+  /* رابط طويل أو كلمة من غير مسافات كانت بتطلع بره الفقاعة وتعدّي حدود الشاشة */
+  overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 .bubble.mine { align-self: flex-end; background: var(--brand); color: #fff; border-color: var(--brand); }
 .bubble .when { display: block; font-size: .68rem; opacity: .7; margin-top: 3px; }
+.bubble a { word-break: break-all; }
 .chat-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--surface); }
 
 /* ---------- تجاوب ---------- */
