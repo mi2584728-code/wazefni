@@ -1510,37 +1510,37 @@ export async function comparePage() {
 export async function termsPage() {
   main().innerHTML =
     '<div style="max-width:820px;margin:0 auto">' +
-      '<h1>شروط الاستخدام</h1>' +
-      '<p class="muted">آخر تحديث: ديسمبر 2026</p>' +
+      '<h1>' + esc(t('pub.terms.title')) + '</h1>' +
+      '<p class="muted">' + esc(t('pub.terms.updated')) + '</p>' +
       '<div class="card stack">' +
-        '<h2>1. الحساب</h2><p class="muted">لازم تكون فوق 16 سنة، وتكتب بيانات صحيحة. إنت المسؤول عن سرية كلمة المرور وعن كل نشاط على حسابك.</p>' +
-        '<h2>2. المحتوى</h2><p class="muted">ممنوع تنشر إعلان وهمي، أو تطلب فلوس من المتقدمين، أو محتوى مخالف للقانون أو مسيء. إحنا بنراجع الإبلاغات وممكن نشيل الإعلان أو نوقف الحساب.</p>' +
-        '<h2>3. التقديم</h2><p class="muted">لما تبعت طلب، بياناتك (الاسم، السيرة، الإجابات) بتظهر لصاحب العمل صاحب الإعلان بس. تقدر تسحب الطلب في أي وقت.</p>' +
-        '<h2>4. الاستخدام العادل</h2><p class="muted">ممنوع استخدام الموقع لإرسال رسائل جماعية أو تجميع بيانات المتقدمين لأغراض تانية، أو محاولة تعطيل الخدمة.</p>' +
-        '<h2>5. النسخة التجريبية</h2><p class="muted">دي نسخة تجريبية مجانية على استضافة مجانية. ممكن السيرفر ينام أو البيانات التجريبية تترجع من أول وجديد، ومفيش ضمان استمرارية أو تعويض.</p>' +
-        '<h2>6. التغييرات</h2><p class="muted">ممكن نحدّث الشروط، وأي تغيير مهم هنعلن عنه على الموقع.</p>' +
+        '<h2>' + esc(t('pub.terms.h1')) + '</h2><p class="muted">' + esc(t('pub.terms.p1')) + '</p>' +
+        '<h2>' + esc(t('pub.terms.h2')) + '</h2><p class="muted">' + esc(t('pub.terms.p2')) + '</p>' +
+        '<h2>' + esc(t('pub.terms.h3')) + '</h2><p class="muted">' + esc(t('pub.terms.p3')) + '</p>' +
+        '<h2>' + esc(t('pub.terms.h4')) + '</h2><p class="muted">' + esc(t('pub.terms.p4')) + '</p>' +
+        '<h2>' + esc(t('pub.terms.h5')) + '</h2><p class="muted">' + esc(t('pub.terms.p5')) + '</p>' +
+        '<h2>' + esc(t('pub.terms.h6')) + '</h2><p class="muted">' + esc(t('pub.terms.p6')) + '</p>' +
       '</div>' +
-      '<div class="row mt-2"><a class="btn btn-outline" href="/salaries" data-link>الرواتب حسب المدينة</a>' +
-      '<a class="btn btn-outline" href="/privacy" data-link>سياسة الخصوصية</a>' +
-      '<a class="btn btn-ghost" href="/about" data-link>إزاي بيشتغل؟</a></div>' +
+      '<div class="row mt-2"><a class="btn btn-outline" href="/salaries" data-link>' + esc(t('pub.sal.title')) + '</a>' +
+      '<a class="btn btn-outline" href="/privacy" data-link>' + esc(t('pub.prv.title')) + '</a>' +
+      '<a class="btn btn-ghost" href="/about" data-link>' + esc(t('pub.terms.howLink')) + '</a></div>' +
     '</div>';
 }
 
 export async function privacyPage() {
   main().innerHTML =
     '<div style="max-width:820px;margin:0 auto">' +
-      '<h1>سياسة الخصوصية</h1>' +
-      '<p class="muted">آخر تحديث: ديسمبر 2026</p>' +
+      '<h1>' + esc(t('pub.prv.title')) + '</h1>' +
+      '<p class="muted">' + esc(t('pub.terms.updated')) + '</p>' +
       '<div class="card stack">' +
-        '<h2>إيه اللي بنجمعه</h2><p class="muted">بيانات الحساب (الاسم، البريد، المدينة)، بيانات الملف (المهارات، الخبرة، التعليم، السيرة، الصورة لو رفعتها)، والطلبات والرسائل اللي بتبعتها على المنصة.</p>' +
-        '<h2>مين بيشوف بياناتك</h2><p class="muted">صاحب العمل بيشوف طلبك والبيانات اللي بعتّها معاه بس. تقدر تخفي ملفك من الظهور العام، وتقدر تخفي أقسام معينة من ملفك العام.</p>' +
-        '<h2>الإشعارات</h2><p class="muted">بتقدر تتحكم في كل نوع إشعار من إعدادات حسابك، أو تقفلهم كلهم.</p>' +
-        '<h2>التخزين</h2><p class="muted">البيانات محفوظة على سيرفر المنصة. في النسخة التجريبية ممكن تُمسح لو الاستضافة أعدت التشغيل، وبنرجع البيانات التجريبية بس.</p>' +
-        '<h2>حذف حسابك</h2><p class="muted">من صفحة الملف الشخصي تقدر تحذف حسابك نهائياً، وكل بياناتك وطلباتك بتتشال معاه.</p>' +
-        '<h2>حقوقك</h2><p class="muted">تصدّر بياناتك في أي وقت كملف JSON من صفحة الملف الشخصي، وتطلب حذفها.</p>' +
-        '<h2>التواصل</h2><p class="muted">لأي سؤال عن الخصوصية استخدم صفحة <a href="/about" data-link>إزاي بيشتغل</a> أو راسلنا من داخل الموقع.</p>' +
+        '<h2>' + esc(t('pub.prv.h1')) + '</h2><p class="muted">' + esc(t('pub.prv.p1')) + '</p>' +
+        '<h2>' + esc(t('pub.prv.h2')) + '</h2><p class="muted">' + esc(t('pub.prv.p2')) + '</p>' +
+        '<h2>' + esc(t('pub.prv.h3')) + '</h2><p class="muted">' + esc(t('pub.prv.p3')) + '</p>' +
+        '<h2>' + esc(t('pub.prv.h4')) + '</h2><p class="muted">' + esc(t('pub.prv.p4')) + '</p>' +
+        '<h2>' + esc(t('pub.prv.h5')) + '</h2><p class="muted">' + esc(t('pub.prv.p5')) + '</p>' +
+        '<h2>' + esc(t('pub.prv.h6')) + '</h2><p class="muted">' + esc(t('pub.prv.p6')) + '</p>' +
+        '<h2>' + esc(t('pub.prv.h7')) + '</h2><p class="muted">' + esc(t('pub.prv.p7Pre')) + ' <a href="/about" data-link>' + esc(t('pub.terms.howLinkBare')) + '</a>' + esc(t('pub.prv.p7Post')) + '</p>' +
       '</div>' +
-      '<div class="row mt-2"><a class="btn btn-outline" href="/terms" data-link>شروط الاستخدام</a></div>' +
+      '<div class="row mt-2"><a class="btn btn-outline" href="/terms" data-link>' + esc(t('pub.terms.title')) + '</a></div>' +
     '</div>';
 }
 
@@ -1552,13 +1552,13 @@ export async function sharedSearchPage(ctx) {
   try {
     data = await api('/shared-searches/' + token);
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>الرابط مش موجود</h2><p>' + esc(err.message) + '</p>' +
-      '<a class="btn btn-primary" href="/jobs" data-link>شوف كل الوظائف</a></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(t('pub.sh.notFound')) + '</h2><p>' + esc(err.message) + '</p>' +
+      '<a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.sh.seeAll')) + '</a></div>';
     return;
   }
   main().innerHTML =
     '<h1>' + esc(data.name) + '</h1>' +
-    '<p class="muted">بحث مشترك — ' + arPhrase(data.total, 'وظيفة مطابقة دلوقتي', 'وظيفتين مطابقتين دلوقتي', 'وظائف مطابقة دلوقتي') + '.</p>' +
+    '<p class="muted">' + esc(t('pub.sh.lead', { list: arPhrase(data.total, t('pub.sh.one'), t('pub.sh.two'), t('pub.sh.many')) })) + '</p>' +
     '<div class="stack mt-2">' +
       (data.jobs.length ? data.jobs.map(function (j) {
         return '<a class="job-card card-hover" href="/jobs/' + esc(j.id) + '" data-link>' +
@@ -1566,10 +1566,10 @@ export async function sharedSearchPage(ctx) {
           '<div class="job-meta"><span>' + esc(j.company ? j.company.name : '') + '</span><span>·</span>' +
           '<span>' + esc(j.city) + '</span><span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode) + '</span>' +
           '<span>·</span><span>' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span></div></a>';
-      }).join('') : '<div class="empty">مفيش وظائف مطابقة دلوقتي</div>') +
+      }).join('') : '<div class="empty">' + esc(t('pub.sh.empty')) + '</div>') +
     '</div>' +
-    '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>شوف كل الوظائف</a>' +
-    '<a class="btn btn-outline" href="/register" data-link>اعمل حساب مجاني</a></div>';
+    '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.sh.seeAll')) + '</a>' +
+    '<a class="btn btn-outline" href="/register" data-link>' + esc(t('pub.sh.signup')) + '</a></div>';
 }
 // ---------- مقارنة الرواتب بين المدن ----------
 
@@ -1667,7 +1667,7 @@ export async function embedPage(ctx) {
   try {
     data = await api('/public/jobs/' + id);
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>الوظيفة مش متاحة</h2><p>' + esc(err.message) + '</p></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(t('pub.emb.notFound')) + '</h2><p>' + esc(err.message) + '</p></div>';
     return;
   }
   const j = data.job;
@@ -1681,16 +1681,16 @@ export async function embedPage(ctx) {
       '<div class="row mb-2">' + (j.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') + '</div>' +
       '<form id="embedForm">' +
         '<div class="grid grid-2">' +
-          '<div class="field"><label>الاسم *</label><input class="input" name="name" required /></div>' +
-          '<div class="field"><label>البريد الإلكتروني *</label><input class="input" type="email" name="email" dir="ltr" required /></div>' +
-          '<div class="field"><label>الموبايل</label><input class="input" name="phone" dir="ltr" /></div>' +
-          '<div class="field"><label>المدينة</label><input class="input" name="city" /></div>' +
+          '<div class="field"><label>' + esc(t('pub.emb.name')) + '</label><input class="input" name="name" required /></div>' +
+          '<div class="field"><label>' + esc(t('pub.emb.email')) + '</label><input class="input" type="email" name="email" dir="ltr" required /></div>' +
+          '<div class="field"><label>' + esc(t('pub.emb.phone')) + '</label><input class="input" name="phone" dir="ltr" /></div>' +
+          '<div class="field"><label>' + esc(t('pub.co.city')) + '</label><input class="input" name="city" /></div>' +
         '</div>' +
-        '<div class="field"><label>رسالة تعريفية</label><textarea class="textarea" name="coverLetter" rows="3"></textarea></div>' +
+        '<div class="field"><label>' + esc(t('pub.emb.cover')) + '</label><textarea class="textarea" name="coverLetter" rows="3"></textarea></div>' +
         '<div id="embedMsg"></div>' +
-        '<button class="btn btn-primary btn-block" type="submit">قدّم على الوظيفة</button>' +
+        '<button class="btn btn-primary btn-block" type="submit">' + esc(t('pub.emb.submit')) + '</button>' +
       '</form>' +
-      '<p class="small muted mt-2">التقديم بيتم على وظفني — تقدر تعمل حساب بعدين وتتابع طلبك.</p>' +
+      '<p class="small muted mt-2">' + esc(t('pub.emb.note')) + '</p>' +
     '</div>';
 
   document.getElementById('embedForm').addEventListener('submit', async function (e) {
@@ -1700,8 +1700,8 @@ export async function embedPage(ctx) {
     try {
       const res = await api('/public/apply', { method: 'POST', body: body });
       document.getElementById('embedMsg').innerHTML =
-        '<div class="card mb-2" style="background:var(--brand-100)"><strong>تم إرسال طلبك ✓</strong>' +
-        '<div class="small">صاحب العمل هيشوف طلبك. ' + (res.created ? 'تقدر تعمل حساب بنفس البريد وتتابع الطلب.' : '') + '</div></div>';
+        '<div class="card mb-2" style="background:var(--brand-100)"><strong>' + esc(t('pub.emb.sent')) + '</strong>' +
+        '<div class="small">' + esc(t('pub.emb.sentBody')) + ' ' + (res.created ? esc(t('pub.emb.sentCreated')) : '') + '</div></div>';
       e.target.querySelector('button[type=submit]').disabled = true;
     } catch (err) {
       document.getElementById('embedMsg').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
