@@ -1216,25 +1216,25 @@ export async function companyPage(ctx) {
 
 export async function aboutPage() {
   main().innerHTML =
-    '<h1>إزاي وظفني بيشتغل؟</h1>' +
+    '<h1>' + esc(t('pub.about.title')) + '</h1>' +
     '<div class="grid grid-2 mt-2">' +
-      '<div class="card"><h2>لو بتبحث عن شغل</h2><ol>' +
-        '<li>اعمل حساب مجاني واختار "باحث عن عمل".</li>' +
-        '<li>كمّل ملفك: مهاراتك، خبرتك، تعليمك — أو ابني سيرتك الذاتية من الموقع.</li>' +
-        '<li>ابحث وفلتر، احفظ البحث عشان يوصلك تنبيه بالجديد.</li>' +
-        '<li>قدّم بضغطة، وتابع حالة الطلب من "طلباتي".</li>' +
-        '<li>رد على رسائل أصحاب العمل، وحدد مقابلاتك من نفس الصفحة.</li></ol></div>' +
-      '<div class="card"><h2>لو بتوظّف</h2><ol>' +
-        '<li>اعمل حساب صاحب عمل وحدد اسم شركتك.</li>' +
-        '<li>انشر وظيفة: المهام، المهارات، الراتب، أسئلة الفرز.</li>' +
-        '<li>شوف المتقدمين مرتبين بدرجة توافق محسوبة من المهارات والخبرة والمؤهل والمدينة.</li>' +
-        '<li>حرّك المتقدم بين المراحل: مراجعة ← مختصرة ← مقابلة ← عرض ← تعيين.</li>' +
-        '<li>تواصل معه من نفس الصفحة، وسجّل ملاحظاتك وتقييمك.</li></ol></div>' +
+      '<div class="card"><h2>' + esc(t('pub.about.seekerTitle')) + '</h2><ol>' +
+        '<li>' + esc(t('pub.about.s1')) + '</li>' +
+        '<li>' + esc(t('pub.about.s2')) + '</li>' +
+        '<li>' + esc(t('pub.about.s3')) + '</li>' +
+        '<li>' + esc(t('pub.about.s4')) + '</li>' +
+        '<li>' + esc(t('pub.about.s5')) + '</li></ol></div>' +
+      '<div class="card"><h2>' + esc(t('pub.about.empTitle')) + '</h2><ol>' +
+        '<li>' + esc(t('pub.about.e1')) + '</li>' +
+        '<li>' + esc(t('pub.about.e2')) + '</li>' +
+        '<li>' + esc(t('pub.about.e3')) + '</li>' +
+        '<li>' + esc(t('pub.about.e4')) + '</li>' +
+        '<li>' + esc(t('pub.about.e5')) + '</li></ol></div>' +
     '</div>' +
-    '<div class="card mt-2"><h2>الأسئلة الشائعة</h2>' +
-      '<h4>هل البيانات بتبقى محفوظة؟</h4><p class="muted">دي نسخة تجريبية على استضافة مجانية، فالسيرفر ممكن ينام ويعيد البيانات التجريبية من أول وجديد. أي حساب تنشئه بيتحفظ طالما السيرفر شغال.</p>' +
-      '<h4>هل التقديم مجاني؟</h4><p class="muted">أيوه، مجاني بالكامل للباحثين وأصحاب العمل في النسخة التجريبية.</p>' +
-      '<h4>إيه معنى درجة التوافق؟</h4><p class="muted">رقم من 100 بيتحسب من تطابق المهارات (50)، سنوات الخبرة (20)، المؤهل (10)، المدينة (10)، واكتمال الملف (10).</p>' +
+    '<div class="card mt-2"><h2>' + esc(t('pub.about.faq')) + '</h2>' +
+      '<h4>' + esc(t('pub.about.q1')) + '</h4><p class="muted">' + esc(t('pub.about.a1')) + '</p>' +
+      '<h4>' + esc(t('pub.about.q2')) + '</h4><p class="muted">' + esc(t('pub.about.a2')) + '</p>' +
+      '<h4>' + esc(t('pub.about.q3')) + '</h4><p class="muted">' + esc(t('pub.about.a3')) + '</p>' +
     '</div>';
 }
 
@@ -1420,41 +1420,41 @@ export async function publicProfilePage(ctx) {
           '<h1 class="mb-0">' + esc(p.name) + '</h1>' +
           '<div class="muted">' + esc(p.title || '') + ' · ' + esc(p.city || '') + '</div>' +
           '<div class="row mt-1">' +
-            (p.openToWork ? '<span class="chip chip-brand">متاح للعمل</span>' : '<span class="chip">مش متاح حالياً</span>') +
-            '<span class="chip">' + arPhrase(p.years, 'سنة خبرة', 'سنتين خبرة', 'سنوات خبرة') + '</span>' +
-            '<span class="chip">اكتمال الملف ' + p.completeness + '%</span>' +
+            (p.openToWork ? '<span class="chip chip-brand">' + esc(t('pub.pf.openToWork')) + '</span>' : '<span class="chip">' + esc(t('pub.pf.notAvailable')) + '</span>') +
+            '<span class="chip">' + esc(arPhrase(p.years, t('pub.pf.yearOne'), t('pub.pf.yearTwo'), t('pub.pf.yearMany'))) + '</span>' +
+            '<span class="chip">' + esc(t('pub.pf.completeness', { n: LRI + p.completeness + '%' + PDI })) + '</span>' +
           '</div>' +
         '</div>' +
-        '<button class="btn btn-outline btn-sm" id="copyProfile">نسخ الرابط</button>' +
+        '<button class="btn btn-outline btn-sm" id="copyProfile">' + esc(t('pub.pf.copyLink')) + '</button>' +
       '</div>' +
       (p.contact
         ? '<div class="divider"></div><div class="row"><span class="chip">' + esc(p.contact.email || '') + '</span>' +
           (p.contact.phone ? '<span class="chip" dir="ltr">' + esc(p.contact.phone) + '</span>' : '') + '</div>'
-        : (p.contactHidden ? '<p class="small muted mt-2">صاحب الملف اختار إخفاء بيانات التواصل.</p>' : '')) +
-      (p.videoUrl ? '<div class="mt-2"><a class="btn btn-outline btn-sm" href="' + esc(p.videoUrl) + '" target="_blank" rel="noopener">فيديو تعريفي</a></div>' : '') +
+        : (p.contactHidden ? '<p class="small muted mt-2">' + esc(t('pub.pf.contactHidden')) + '</p>' : '')) +
+      (p.videoUrl ? '<div class="mt-2"><a class="btn btn-outline btn-sm" href="' + esc(p.videoUrl) + '" target="_blank" rel="noopener">' + esc(t('pub.pf.video')) + '</a></div>' : '') +
     '</div>' +
-    (p.bio ? '<div class="card mt-2"><h2>نبذة</h2><p>' + esc(p.bio) + '</p></div>' : '') +
+    (p.bio ? '<div class="card mt-2"><h2>' + esc(t('pub.pf.bio')) + '</h2><p>' + esc(p.bio) + '</p></div>' : '') +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><h3>الخبرة</h3>' +
+      '<div class="card"><h3>' + esc(t('pub.pf.experience')) + '</h3>' +
         ((p.experience || []).length ? '<ul class="timeline">' + p.experience.map(function (e) {
           return '<li><strong>' + esc(e.role) + ' — ' + esc(e.company) + '</strong>' +
-            '<span class="when">' + esc(e.from || '') + ' - ' + esc(e.current ? 'الآن' : (e.to || '')) + '</span>' +
+            '<span class="when">' + esc(e.from || '') + ' - ' + esc(e.current ? t('pub.pf.now') : (e.to || '')) + '</span>' +
             (e.desc ? '<div class="small muted">' + esc(e.desc) + '</div>' : '') + '</li>';
-        }).join('') + '</ul>' : '<p class="muted small">مفيش خبرات مضافة</p>') +
+        }).join('') + '</ul>' : '<p class="muted small">' + esc(t('pub.pf.noExp')) + '</p>') +
       '</div>' +
       '<div class="stack">' +
-        '<div class="card"><h3>المهارات</h3><div class="job-tags">' +
+        '<div class="card"><h3>' + esc(t('pub.pf.skills')) + '</h3><div class="job-tags">' +
           (p.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') +
         '</div></div>' +
-        '<div class="card"><h3>التعليم</h3>' +
+        '<div class="card"><h3>' + esc(t('pub.pf.education')) + '</h3>' +
           ((p.education || []).length ? '<ul class="small">' + p.education.map(function (e) {
             return '<li><strong>' + esc(e.degree) + '</strong> — ' + esc(e.school) + ' (' + esc(e.from || '') + ' - ' + esc(e.to || '') + ')</li>';
-          }).join('') + '</ul>' : '<p class="muted small">مفيش مؤهلات</p>') +
+          }).join('') + '</ul>' : '<p class="muted small">' + esc(t('pub.pf.noEdu')) + '</p>') +
         '</div>' +
-        '<div class="card"><h3>الشهادات</h3>' +
+        '<div class="card"><h3>' + esc(t('pub.pf.certs')) + '</h3>' +
           ((p.certifications || []).length ? '<ul class="small">' + p.certifications.map(function (c) {
             return '<li><strong>' + esc(c.name) + '</strong>' + (c.issuer ? ' — ' + esc(c.issuer) : '') + (c.year ? ' (' + esc(c.year) + ')' : '') + '</li>';
-          }).join('') + '</ul>' : '<p class="muted small">مفيش شهادات</p>') +
+          }).join('') + '</ul>' : '<p class="muted small">' + esc(t('pub.pf.noCerts')) + '</p>') +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1462,8 +1462,8 @@ export async function publicProfilePage(ctx) {
   document.getElementById('copyProfile').addEventListener('click', async function () {
     try {
       await navigator.clipboard.writeText(location.href);
-      toast('تم نسخ رابط الملف', 'success');
-    } catch (e) { toast('المتصفح منع النسخ', 'error'); }
+      toast(t('pub.pf.linkCopied'), 'success');
+    } catch (e) { toast(t('pub.pf.copyBlocked'), 'error'); }
   });
 }
 
