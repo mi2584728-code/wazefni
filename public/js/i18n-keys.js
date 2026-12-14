@@ -57,6 +57,8 @@ export const STRINGS = {
   'emp.th.action': { ar: 'الإجراء', en: 'Action' },
   'emp.status.published': { ar: 'منشورة', en: 'Published' },
   'emp.status.draft': { ar: 'مسودة', en: 'Draft' },
+  'emp.status.review': { ar: 'بانتظار المراجعة', en: 'Pending review' },
+  'emp.ed.sentToReview': { ar: 'اتبعتت للمراجعة — هتظهر للباحثين بعد موافقة الإدارة', en: 'Sent for review — it goes live after the admin approves it' },
   'emp.status.closed': { ar: 'مقفولة', en: 'Closed' },
   'emp.viewApplicants': { ar: 'عرض المتقدمين', en: 'View applicants' },
   'emp.noJobs': { ar: 'مفيش إعلانات بعد', en: 'No jobs yet' },

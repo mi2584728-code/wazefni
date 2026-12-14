@@ -133,7 +133,7 @@ export async function dashboardPage() {
         (stats.byJob.length ? stats.byJob.map(function (j) {
           const rate = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
           return '<tr><td><strong>' + esc(j.title) + '</strong></td>' +
-            '<td>' + (j.status === 'published' ? '<span class="chip chip-brand">' + esc(ui('emp.status.published')) + '</span>' : j.status === 'draft' ? '<span class="chip">' + esc(ui('emp.status.draft')) + '</span>' : '<span class="chip chip-danger">' + esc(ui('emp.status.closed')) + '</span>') + '</td>' +
+            '<td>' + statusChip(j.status) + '</td>' +
             '<td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td>' +
             '<td>' + rate + '%</td>' +
             '<td><a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(ui('emp.viewApplicants')) + '</a></td></tr>';
@@ -245,6 +245,15 @@ export async function reportPage() {
 
 // ---------- وظائفي ----------
 
+// شريحة حالة الإعلان: كانت أي حالة غير published/draft بتطلع «مغلق» بالأحمر،
+// فالإعلان اللي مستني مراجعة كان بيبان لصاحب العمل كأنه اتقفل.
+function statusChip(status) {
+  if (status === 'published') return '<span class="chip chip-brand">' + esc(ui('emp.status.published')) + '</span>';
+  if (status === 'draft') return '<span class="chip">' + esc(ui('emp.status.draft')) + '</span>';
+  if (status === 'pending_review') return '<span class="chip chip-accent">' + esc(ui('emp.status.review')) + '</span>';
+  return '<span class="chip chip-danger">' + esc(ui('emp.status.closed')) + '</span>';
+}
+
 export async function jobsPage() {
   if (!guard()) return;
   const data = await api('/employer/jobs');
@@ -276,7 +285,7 @@ export async function jobsPage() {
           '<div class="muted small">' + esc(j.city) + ' · ' + esc(LABELS.type[j.type]) + ' · ' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</div></div>' +
         '</div>' +
         '<div class="row">' +
-          (j.status === 'published' ? '<span class="chip chip-brand">' + esc(ui('emp.status.published')) + '</span>' : j.status === 'draft' ? '<span class="chip">' + esc(ui('emp.status.draft')) + '</span>' : '<span class="chip chip-danger">' + esc(ui('emp.status.closed')) + '</span>') +
+          statusChip(j.status) +
           '<span class="chip">' + uiPlural('emp.jobs.applicantChip', j.applicants) + '</span>' +
           '<span class="chip">' + esc(ui('emp.jobs.viewsChip', { n: j.views })) + '</span>' +
         '</div></div>' +
@@ -284,8 +293,8 @@ export async function jobsPage() {
         '<div class="row">' +
           '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(ui('emp.jobs.applicants')) + '</a>' +
           '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(j.id) + '/edit" data-link>' + esc(ui('emp.jobs.edit')) + '</a>' +
-          '<button class="btn btn-ghost btn-sm" data-status="' + esc(j.id) + '" data-to="' + (j.status === 'published' ? 'closed' : 'published') + '">' +
-            esc(j.status === 'published' ? ui('emp.jobs.close') : ui('emp.jobs.publish')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm" data-status="' + esc(j.id) + '" data-to="' + ((j.status === 'published' || j.status === 'pending_review') ? 'closed' : 'published') + '">' +
+            esc((j.status === 'published' || j.status === 'pending_review') ? ui('emp.jobs.close') : ui('emp.jobs.publish')) + '</button>' +
           '<button class="btn btn-ghost btn-sm" data-dup="' + esc(j.id) + '">' + esc(ui('emp.jobs.duplicate')) + '</button>' +
           '<button class="btn btn-ghost btn-sm" data-del="' + esc(j.id) + '" style="color:var(--danger)">' + esc(ui('emp.jobs.delete')) + '</button>' +
         '</div></div>';
@@ -467,11 +476,12 @@ export async function jobEditorPage(ctx) {
     data.questions = questions.filter(function (q) { return q.text; });
     data.status = mode;
     try {
-      if (id) await api('/jobs/' + id, { method: 'PUT', body: data });
-      else await api('/jobs', { method: 'POST', body: data });
-      toast(id
+      const res = id ? await api('/jobs/' + id, { method: 'PUT', body: data }) : await api('/jobs', { method: 'POST', body: data });
+      const sentToReview = mode === 'published' && res && res.job && res.job.status === 'pending_review';
+      const fallback = id
         ? (mode === 'published' ? ui('emp.ed.savedChanges') : ui('emp.ed.savedDraft'))
-        : (mode === 'published' ? ui('emp.ed.published') : ui('emp.ed.savedDraft')), 'success');
+        : (mode === 'published' ? ui('emp.ed.published') : ui('emp.ed.savedDraft'));
+      toast(sentToReview ? ui('emp.ed.sentToReview') : fallback, 'success');
       navigate('/employer/jobs');
     } catch (err) { toast(err.message, 'error'); }
   });
