@@ -1023,6 +1023,7 @@ export async function savedPage() {
         (q ? ' · ' + ui('me.sv.showing', { n: rows.length }) : '');
     }
 
+    savedState.rows = rows;
     box.innerHTML = rows.length ? rows.map(function (j) {
       const checked = savedState.sel[j.id] ? ' checked' : '';
       return '<div class="card"><div class="row-between" style="gap:10px;align-items:flex-start">' +
@@ -1096,7 +1097,9 @@ export async function savedPage() {
     });
     const csv = document.getElementById('savedCsv');
     if (csv) csv.addEventListener('click', function () {
-      const rows = [[ui('me.sv.csvJob'), ui('me.sv.csvCompany'), ui('me.sv.csvCity'), ui('me.sv.csvSalary'), ui('me.sv.csvDeadline'), ui('me.sv.csvLink')]].concat(savedJobs.map(function (j) {
+      // التصدير كان بيطلّع كل المحفوظات حتى لو على الشاشة فلتر/بحث — بقى يصدّر اللي ظاهر
+      const shown = (savedState.rows && savedState.rows.length) ? savedState.rows : savedJobs;
+      const rows = [[ui('me.sv.csvJob'), ui('me.sv.csvCompany'), ui('me.sv.csvCity'), ui('me.sv.csvSalary'), ui('me.sv.csvDeadline'), ui('me.sv.csvLink')]].concat(shown.map(function (j) {
         return [j.title, (j.company && j.company.name) || '', j.city || '', fmtSalary(j.salaryMin, j.salaryMax), j.deadline ? fmtDate(j.deadline) : '', location.origin + '/jobs/' + j.id];
       }));
       const body = rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
@@ -1106,7 +1109,7 @@ export async function savedPage() {
       a.download = 'وظائف-محفوظة.csv';
       document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      toast(ui('me.sv.exportToast', { n: uiPlural('me.sv.savedCount', savedJobs.length) }), 'success');
+      toast(ui('me.sv.exportToast', { n: uiPlural('me.sv.savedCount', shown.length) }), 'success');
     });
   }
 
