@@ -210,6 +210,25 @@ label { font-size: .86rem; font-weight: 600; color: var(--ink); display: block; 
 .badge-hired { background: var(--brand); color: #fff; }
 .badge-rejected { background: var(--danger-100); color: var(--danger); }
 .badge-withdrawn { background: var(--surface-2); color: var(--muted); }
+/* شرائح الحالة في الوضع الليلي: كانت بتاخد لون الفاتح (أخضر/برتقالي غامق)
+   على خلفية غامقة، فالتباين كان ٢.٧:١ — أقل من ٤.٥:١. */
+html[data-theme="dark"] .chip-brand { background: #10322c; color: #6ee7b7; }
+/* الأزرار الأساسية: الأبيض على الأخضر الفاتح (--brand في الليلي) كان ٣.٢٥:١ */
+html[data-theme="dark"] .btn-primary { background: #0b6553; color: #fff; }
+/* زرار «تخطَّ إلى المحتوى» بيبان لما ياخد فوكس، فلازم يبقى مقروء */
+html[data-theme="dark"] .skip-link { background: #0b6553; color: #fff; }
+html[data-theme="dark"] .btn-primary:hover { background: #094f42; }
+/* أحمر الحذف على الخلفية الغامقة كان ٣.٦:١ */
+html[data-theme="dark"] [style*="color:var(--danger)"],
+html[data-theme="dark"] [style*="color: var(--danger)"] { color: #fca5a5 !important; }
+/* نفس المشكلة في شرائح مراحل الطلب: accent/info الغامق على خلفية غامقة (تباين ١.٨ و٢.٦) */
+html[data-theme="dark"] .badge-screening { background: #10233f; color: #93c5fd; }
+html[data-theme="dark"] .badge-shortlisted { background: #3a2c0a; color: #fbbf24; }
+html[data-theme="dark"] .badge-hired { background: #0b6553; color: #d1fae5; }
+html[data-theme="dark"] .badge-rejected { background: #3d1512; color: #fca5a5; }
+html[data-theme="dark"] .chip-accent { background: #3a2c0a; color: #fbbf24; }
+html[data-theme="dark"] .chip-info { background: #10233f; color: #93c5fd; }
+html[data-theme="dark"] .chip-danger { background: #3d1512; color: #fca5a5; }
 html[data-theme="dark"] .badge-interview { background: #2b1e5c; color: #c4b5fd; }
 html[data-theme="dark"] .badge-offer { background: #06392c; color: #6ee7b7; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
