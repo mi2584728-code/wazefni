@@ -7,13 +7,14 @@ import {
   state, api, esc, icon, avatar, badge, fmtDate, fmtDateTime, fmtRelative, fmtDayShort,
   LABELS, toast, openModal, confirmDialog, navigate, formData, arPhrase
 } from './core.js';
+import { t as ui } from './i18n-keys.js';
 
 const main = function () { return document.getElementById('main'); };
 
 function guard() {
   if (!state.user) { navigate('/login?next=/admin'); return false; }
   if (state.user.role !== 'admin') {
-    main().innerHTML = '<div class="empty"><h2>لوحة الإدارة</h2><p>الحساب ده مش حساب إدارة.</p></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('adm.panel')) + '</h2><p>' + esc(ui('adm.notAdmin')) + '</p></div>';
     return false;
   }
   return true;
@@ -27,7 +28,7 @@ function adminNav(active) {
     }
   }, 30);
   return '<div class="pill-tabs mb-2">' +
-    [['/admin', 'نظرة عامة'], ['/admin/users', 'المستخدمون'], ['/admin/jobs', 'الإعلانات'], ['/admin/audit', 'السجل']]
+    [['/admin', ui('adm.navOverview')], ['/admin/users', ui('adm.navUsers')], ['/admin/jobs', ui('adm.navJobs')], ['/admin/audit', ui('adm.navAudit')]]
       .map(function (i) {
         return '<a class="btn btn-sm ' + (active === i[0] ? 'btn-primary' : 'btn-ghost') + '"' +
           (active === i[0] ? ' data-active="1" aria-current="page"' : '') + ' href="' + i[0] + '" data-link>' + i[1] + '</a>';
@@ -43,30 +44,30 @@ export async function adminPage() {
   const maxCity = Math.max.apply(null, cityRows.map(function (r) { return r.v; }).concat([1]));
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">لوحة الإدارة</h1>' +
-      '<p class="muted mb-0">آخر زرع للبيانات: ' + fmtDateTime(s.seededAt) + '</p></div>' +
-      '<div class="row"><button class="btn btn-outline btn-sm" id="broadcastBtn">إشعار جماعي</button>' +
-      '<a class="btn btn-outline btn-sm" href="/api/admin/export/users">تصدير المستخدمين CSV</a>' +
-      '<button class="btn btn-outline btn-sm" id="reseedBtn">إعادة زرع البيانات التجريبية</button></div></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('adm.panel')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('adm.seededAt', { t: fmtDateTime(s.seededAt) })) + '</p></div>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="broadcastBtn">' + esc(ui('adm.broadcast')) + '</button>' +
+      '<a class="btn btn-outline btn-sm" href="/api/admin/export/users">' + esc(ui('adm.exportUsers')) + '</a>' +
+      '<button class="btn btn-outline btn-sm" id="reseedBtn">' + esc(ui('adm.reseedBtn')) + '</button></div></div>' +
     adminNav('/admin') +
     '<div class="kpis">' +
-      '<div class="stat"><div class="label">مستخدمون</div><div class="value">' + s.users + '</div>' +
-        '<div class="delta">' + s.seekers + ' باحث · ' + s.employers + ' صاحب عمل</div></div>' +
-      '<div class="stat"><div class="label">شركات</div><div class="value">' + s.companies + '</div></div>' +
-      '<div class="stat"><div class="label">إعلانات</div><div class="value">' + s.jobs + '</div>' +
-        '<div class="delta">' + s.published + ' منشور · ' + s.drafts + ' مسودة</div></div>' +
-      '<div class="stat"><div class="label">طلبات</div><div class="value">' + s.applications + '</div></div>' +
-      '<div class="stat"><div class="label">تعيينات</div><div class="value">' + s.hired + '</div></div>' +
-      '<div class="stat"><div class="label">محظورون</div><div class="value">' + s.blocked + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.kUsers')) + '</div><div class="value">' + s.users + '</div>' +
+        '<div class="delta">' + esc(ui('adm.deltaUsers', { s: s.seekers, e: s.employers })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.kCompanies')) + '</div><div class="value">' + s.companies + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.kJobs')) + '</div><div class="value">' + s.jobs + '</div>' +
+        '<div class="delta">' + esc(ui('adm.deltaJobs', { p: s.published, d: s.drafts })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.kApps')) + '</div><div class="value">' + s.applications + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.kHired')) + '</div><div class="value">' + s.hired + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.kBlocked')) + '</div><div class="value">' + s.blocked + '</div></div>' +
     '</div>' +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><h3>الإعلانات حسب المدينة</h3><div class="funnel">' +
+      '<div class="card"><h3>' + esc(ui('adm.byCity')) + '</h3><div class="funnel">' +
         cityRows.map(function (r) {
           return '<div class="funnel-row"><span>' + esc(r.k) + '</span>' +
             '<div class="funnel-bar" style="width:' + Math.round((r.v / maxCity) * 100) + '%"></div>' +
             '<strong>' + r.v + '</strong></div>';
         }).join('') + '</div></div>' +
-      '<div class="card"><h3>الإعلانات حسب نوع الدوام</h3><div class="funnel">' +
+      '<div class="card"><h3>' + esc(ui('adm.byType')) + '</h3><div class="funnel">' +
         Object.keys(s.byType).map(function (k) {
           const max = Math.max.apply(null, Object.values(s.byType).concat([1]));
           return '<div class="funnel-row"><span>' + esc(LABELS.type[k] || k) + '</span>' +
@@ -74,20 +75,20 @@ export async function adminPage() {
             '<strong>' + s.byType[k] + '</strong></div>';
         }).join('') + '</div></div>' +
     '</div>' +
-    '<div class="card mt-2"><h3>صحة المنصة</h3>' +
-      '<div class="row-between small"><span class="muted">رسائل متبادلة</span><strong>' + s.messages + '</strong></div>' +
-      '<div class="row-between small"><span class="muted">إعلانات مقفولة</span><strong>' + s.closed + '</strong></div>' +
-      '<div class="row-between small"><span class="muted">نسبة التعيين من الطلبات</span><strong>' +
+    '<div class="card mt-2"><h3>' + esc(ui('adm.health')) + '</h3>' +
+      '<div class="row-between small"><span class="muted">' + esc(ui('adm.messages')) + '</span><strong>' + s.messages + '</strong></div>' +
+      '<div class="row-between small"><span class="muted">' + esc(ui('adm.closedJobs')) + '</span><strong>' + s.closed + '</strong></div>' +
+      '<div class="row-between small"><span class="muted">' + esc(ui('adm.hireRate')) + '</span><strong>' +
         (s.applications ? Math.round((s.hired / s.applications) * 100) : 0) + '%</strong></div>' +
     '</div>';
 
   document.getElementById('broadcastBtn').addEventListener('click', function () {
     openModal({
-      title: 'إشعار جماعي',
-      body: '<div class="field"><label>نص الإشعار</label><textarea class="textarea" id="bcText" rows="3" maxlength="300"></textarea></div>' +
-        '<div class="field"><label>المستلمون</label><select class="select" id="bcRole">' +
-        '<option value="">الكل</option><option value="seeker">الباحثون فقط</option><option value="employer">أصحاب العمل فقط</option></select></div>',
-      footer: '<button class="btn btn-primary" id="bcSend">إرسال</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: ui('adm.broadcast'),
+      body: '<div class="field"><label>' + esc(ui('adm.bcText')) + '</label><textarea class="textarea" id="bcText" rows="3" maxlength="300"></textarea></div>' +
+        '<div class="field"><label>' + esc(ui('adm.bcRecipients')) + '</label><select class="select" id="bcRole">' +
+        '<option value="">' + esc(ui('adm.bcAll')) + '</option><option value="seeker">' + esc(ui('adm.bcSeekers')) + '</option><option value="employer">' + esc(ui('adm.bcEmployers')) + '</option></select></div>',
+      footer: '<button class="btn btn-primary" id="bcSend">' + esc(ui('adm.send')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#bcSend').addEventListener('click', async function () {
           const res = await api('/admin/broadcast', {
@@ -95,16 +96,16 @@ export async function adminPage() {
             body: { text: root.querySelector('#bcText').value, role: root.querySelector('#bcRole').value }
           });
           close();
-          toast('تم إرسال الإشعار لـ ' + arPhrase(res.sent, 'مستخدم', 'مستخدمين', 'مستخدمين'), 'success');
+          toast(ui('adm.bcSent', { n: arPhrase(res.sent, ui('adm.wordUser1'), ui('adm.wordUser2'), ui('adm.wordUserMany')) }), 'success');
         });
       }
     });
   });
 
   document.getElementById('reseedBtn').addEventListener('click', async function () {
-    if (!(await confirmDialog('إعادة الزرع', 'كل البيانات الحالية (بما فيها الحسابات الجديدة) هتتمسح وتُستبدل بالبيانات التجريبية. متأكد؟', 'إعادة الزرع'))) return;
+    if (!(await confirmDialog(ui('adm.reseedTitle'), ui('adm.reseedBody'), ui('adm.reseedTitle')))) return;
     await api('/admin/reseed', { method: 'POST' });
-    toast('تم إعادة زرع البيانات', 'success');
+    toast(ui('adm.reseedDone'), 'success');
     window.__wz.refreshHeader();
     adminPage();
   });
@@ -119,35 +120,35 @@ export async function usersPage() {
   const uState = { status: '', sort: 'recent' };
 
   main().innerHTML =
-    '<h1>المستخدمون</h1>' + adminNav('/admin/users') +
+    '<h1>' + esc(ui('adm.navUsers')) + '</h1>' + adminNav('/admin/users') +
     '<div class="card mb-2" style="background:var(--surface-2)"><div class="row" style="flex-wrap:wrap;gap:6px">' +
       '<select class="select" id="roleFilter" style="max-width:170px">' +
-        '<option value="">كل الأنواع</option><option value="seeker">باحث عن عمل</option>' +
-        '<option value="employer">صاحب عمل</option><option value="admin">إدارة</option></select>' +
+        '<option value="">' + esc(ui('adm.allRoles')) + '</option><option value="seeker">' + esc(ui('adm.roleSeeker')) + '</option>' +
+        '<option value="employer">' + esc(ui('adm.roleEmployer')) + '</option><option value="admin">' + esc(ui('adm.roleAdmin')) + '</option></select>' +
       '<select class="select" id="statusFilter" style="max-width:150px">' +
-        '<option value="">كل الحالات</option><option value="active">نشط</option><option value="blocked">موقوف</option></select>' +
+        '<option value="">' + esc(ui('adm.allStatuses')) + '</option><option value="active">' + esc(ui('adm.stActive')) + '</option><option value="blocked">' + esc(ui('adm.stBlocked')) + '</option></select>' +
       '<select class="select" id="userSort" style="max-width:170px">' +
-        '<option value="recent">الأحدث تسجيلًا</option><option value="login">آخر دخول</option>' +
-        '<option value="apps">الأكثر طلبات</option></select>' +
-      '<input class="input" id="userSearch" placeholder="ابحث بالاسم أو البريد" style="max-width:220px" />' +
-      '<button class="btn btn-ghost btn-sm" id="usersCsv">تصدير CSV</button>' +
+        '<option value="recent">' + esc(ui('adm.sortRecent')) + '</option><option value="login">' + esc(ui('adm.sortLogin')) + '</option>' +
+        '<option value="apps">' + esc(ui('adm.sortApps')) + '</option></select>' +
+      '<input class="input" id="userSearch" placeholder="' + esc(ui('adm.searchUsers')) + '" style="max-width:220px" />' +
+      '<button class="btn btn-ghost btn-sm" id="usersCsv">' + esc(ui('adm.exportCsv')) + '</button>' +
     '</div><div class="sum-note mt-1" id="usersCount"></div></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
-      '<thead><tr><th>المستخدم</th><th>النوع</th><th>المدينة</th><th>طلبات/إعلانات</th><th>الحالة</th><th>آخر دخول</th><th>إجراءات</th></tr></thead>' +
+      '<thead><tr><th>' + esc(ui('adm.thUser')) + '</th><th>' + esc(ui('adm.thRole')) + '</th><th>' + esc(ui('adm.thCity')) + '</th><th>' + esc(ui('adm.thCounts')) + '</th><th>' + esc(ui('adm.thStatus')) + '</th><th>' + esc(ui('adm.thLogin')) + '</th><th>' + esc(ui('adm.thActions')) + '</th></tr></thead>' +
       '<tbody id="usersBody"></tbody></table></div></div>';
 
   function rows(list) {
     return list.map(function (u) {
       return '<tr><td><div class="row">' + avatar(u, 'sm') + '<div><strong>' + esc(u.name) + '</strong>' +
         '<div class="muted small" dir="ltr">' + esc(u.email) + '</div></div></div></td>' +
-        '<td>' + (u.role === 'seeker' ? 'باحث' : u.role === 'employer' ? 'صاحب عمل' : 'إدارة') + '</td>' +
+        '<td>' + (u.role === 'seeker' ? esc(ui('adm.rSeeker')) : u.role === 'employer' ? esc(ui('adm.rEmployer')) : esc(ui('adm.rAdmin'))) + '</td>' +
         '<td class="small">' + esc(u.city || '—') + '</td>' +
         '<td class="small">' + u.applications + ' / ' + u.jobs + '</td>' +
-        '<td>' + (u.status === 'blocked' ? '<span class="chip chip-danger">موقوف</span>' : '<span class="chip chip-brand">نشط</span>') + '</td>' +
+        '<td>' + (u.status === 'blocked' ? '<span class="chip chip-danger">' + esc(ui('adm.stBlocked')) + '</span>' : '<span class="chip chip-brand">' + esc(ui('adm.stActive')) + '</span>') + '</td>' +
         '<td class="small muted">' + (u.lastLoginAt ? fmtRelative(u.lastLoginAt) : '—') + '</td>' +
         '<td>' + (u.role !== 'admin' ? '<button class="btn btn-ghost btn-sm" data-block="' + esc(u.id) + '" data-status="' + esc(u.status || 'active') + '">' +
-          (u.status === 'blocked' ? 'تفعيل' : 'إيقاف') + '</button>' : '') + '</td></tr>';
-    }).join('') || '<tr><td colspan="7" class="muted">مفيش نتائج</td></tr>';
+          (u.status === 'blocked' ? esc(ui('adm.btnActivate')) : esc(ui('adm.btnSuspend'))) + '</button>' : '') + '</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="muted">' + esc(ui('adm.noResults')) + '</td></tr>';
   }
 
   function decorate(list) {
@@ -167,11 +168,11 @@ export async function usersPage() {
     const blocked = list.filter(function (u) { return u.status === 'blocked'; }).length;
     const shown = decorate(list).length;
     const box = document.getElementById('usersCount');
-    box.innerHTML = '<span>الظاهر ' + shown + ' من ' + list.length + '</span>' +
-      ' · <button class="sum-chip" data-filter-role="seeker">باحث ' + seekers + '</button>' +
-      ' · <button class="sum-chip" data-filter-role="employer">صاحب عمل ' + employers + '</button>' +
-      ' · <button class="sum-chip" data-filter-role="admin">إدارة ' + admins + '</button>' +
-      ' · <button class="sum-chip' + (blocked ? ' is-on' : '') + '" data-filter-status="blocked">موقوف ' + blocked + '</button>';
+    box.innerHTML = '<span>' + esc(ui('adm.shownOf', { a: shown, b: list.length })) + '</span>' +
+      ' · <button class="sum-chip" data-filter-role="seeker">' + esc(ui('adm.chipSeeker', { n: seekers })) + '</button>' +
+      ' · <button class="sum-chip" data-filter-role="employer">' + esc(ui('adm.chipEmployer', { n: employers })) + '</button>' +
+      ' · <button class="sum-chip" data-filter-role="admin">' + esc(ui('adm.chipAdmin', { n: admins })) + '</button>' +
+      ' · <button class="sum-chip' + (blocked ? ' is-on' : '') + '" data-filter-status="blocked">' + esc(ui('adm.chipBlocked', { n: blocked })) + '</button>';
     box.querySelectorAll('[data-filter-role]').forEach(function (b) {
       b.addEventListener('click', function () {
         role = b.getAttribute('data-filter-role');
@@ -203,11 +204,11 @@ export async function usersPage() {
         const prev = b.getAttribute('data-status') === 'blocked' ? 'blocked' : 'active';
         const next = prev === 'blocked' ? 'active' : 'blocked';
         await api('/admin/users/' + id, { method: 'PATCH', body: { status: next } });
-        toast(next === 'blocked' ? 'اتوقف المستخدم' : 'اتفعّل المستخدم', 'success', {
-          action: 'تراجع',
+        toast(next === 'blocked' ? ui('adm.userBlocked') : ui('adm.userActivated'), 'success', {
+          action: ui('adm.undo'),
           onAction: async function () {
             await api('/admin/users/' + id, { method: 'PATCH', body: { status: prev } });
-            toast('رجع لحالته', 'success');
+            toast(ui('adm.backToPrev'), 'success');
             reload();
           }
         });
@@ -222,16 +223,16 @@ export async function usersPage() {
     const res = await api('/admin/users' + (role ? '?role=' + role : ''));
     const list = decorate(res.users || []);
     const rowsCsv = [['الاسم', 'البريد', 'النوع', 'المدينة', 'طلبات', 'إعلانات', 'الحالة', 'آخر دخول']].concat(list.map(function (u) {
-      return [u.name, u.email, u.role === 'seeker' ? 'باحث' : u.role === 'employer' ? 'صاحب عمل' : 'إدارة', u.city || '',
-        u.applications, u.jobs, u.status === 'blocked' ? 'موقوف' : 'نشط', u.lastLoginAt ? fmtDate(u.lastLoginAt) : ''];
+      return [u.name, u.email, u.role === 'seeker' ? ui('adm.rSeeker') : u.role === 'employer' ? ui('adm.rEmployer') : ui('adm.rAdmin'), u.city || '',
+        u.applications, u.jobs, u.status === 'blocked' ? ui('adm.stBlocked') : ui('adm.stActive'), u.lastLoginAt ? fmtDate(u.lastLoginAt) : ''];
     }));
     const body = rowsCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'مستخدمين-وظفني.csv';
+    a.href = URL.createObjectURL(blob); a.download = ui('adm.csvName');
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('اتصدّر ' + arPhrase(list.length, 'مستخدم', 'مستخدمين', 'مستخدمين'), 'success');
+    toast(ui('adm.csvExported', { n: arPhrase(list.length, ui('adm.wordUser1'), ui('adm.wordUser2'), ui('adm.wordUserMany')) }), 'success');
   });
   document.getElementById('userSearch').addEventListener('input', function () {
     clearTimeout(window.__ut);
