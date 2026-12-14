@@ -345,8 +345,10 @@ function auditExtra(v) {
 export async function auditPage() {
   if (!guard()) return;
   const data = await api('/admin/audit');
-  const all = (data.audit || []).slice();
-  const aState = { action: '', q: '' };
+  // السيرفر بيرجّع آخر ٢٠٠ بس — بنحتفظ بالإجمالي الحقيقي عشان العدّاد مايكدبش
+  let all = (data.audit || []).slice();
+  let totalAll = data.total || all.length;
+  const aState = { action: '', q: '', from: '', to: '' };
 
   const actions = [];
   all.forEach(function (a) { if (actions.indexOf(a.action) === -1) actions.push(a.action); });
@@ -358,6 +360,9 @@ export async function auditPage() {
         actions.map(function (a) { return '<option value="' + esc(a) + '">' + esc(auditLabel(a)) + '</option>'; }).join('') +
       '</select>' +
       '<input class="input" id="auditQ" placeholder="' + esc(ui('adm.auditSearch')) + '" style="max-width:240px" />' +
+      '<input class="input" id="auditFrom" type="date" style="max-width:160px" title="' + esc(ui('adm.auditFrom')) + '" />' +
+      '<input class="input" id="auditTo" type="date" style="max-width:160px" title="' + esc(ui('adm.auditTo')) + '" />' +
+      '<button class="btn btn-ghost btn-sm" id="auditReset">' + esc(ui('adm.auditReset')) + '</button>' +
       '<button class="btn btn-ghost btn-sm" id="auditCsv">' + esc(ui('adm.exportCsv')) + '</button>' +
     '</div><div class="sum-note mt-1" id="auditCount"></div></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
@@ -403,7 +408,8 @@ export async function auditPage() {
     });
     document.getElementById('auditBody').innerHTML = out ||
       '<tr><td colspan="5" class="muted">' + esc(ui('adm.noAuditMatch')) + '</td></tr>';
-    document.getElementById('auditCount').textContent = ui('adm.auditCount', { a: list.length, b: all.length });
+    document.getElementById('auditCount').textContent = ui('adm.auditCount', { a: list.length, b: totalAll }) +
+      (totalAll > all.length ? ' · ' + ui('adm.auditTruncated', { n: all.length }) : '');
   }
 
   function entityLabel(entity) {
@@ -418,6 +424,34 @@ export async function auditPage() {
 
   document.getElementById('auditAction').addEventListener('change', function (e) { aState.action = e.target.value; paint(); });
   document.getElementById('auditQ').addEventListener('input', function (e) { aState.q = e.target.value; paint(); });
+  // فلتر التاريخ كان موجود في السيرفر من غير أي واجهة — بقى له خانتين من/إلى
+  async function reloadAudit() {
+    const params = [];
+    if (aState.from) params.push('from=' + encodeURIComponent(aState.from));
+    if (aState.to) params.push('to=' + encodeURIComponent(aState.to));
+    const res = await api('/admin/audit' + (params.length ? '?' + params.join('&') : ''));
+    all = (res.audit || []).slice();
+    totalAll = res.total || all.length;
+    paint();
+  }
+  document.getElementById('auditFrom').addEventListener('change', function (e) {
+    aState.from = e.target.value;
+    if (aState.to && aState.from && aState.from > aState.to) { toast(ui('adm.auditRangeBad'), 'error'); return; }
+    reloadAudit();
+  });
+  document.getElementById('auditTo').addEventListener('change', function (e) {
+    aState.to = e.target.value;
+    if (aState.from && aState.to && aState.from > aState.to) { toast(ui('adm.auditRangeBad'), 'error'); return; }
+    reloadAudit();
+  });
+  document.getElementById('auditReset').addEventListener('click', function () {
+    aState.from = ''; aState.to = ''; aState.q = ''; aState.action = '';
+    document.getElementById('auditFrom').value = '';
+    document.getElementById('auditTo').value = '';
+    document.getElementById('auditQ').value = '';
+    document.getElementById('auditAction').value = '';
+    reloadAudit();
+  });
   document.getElementById('auditCsv').addEventListener('click', function () {
     const list = filtered();
     // قبل كده كان بينزّل ملف فيه العناوين بس من غير أي تنبيه
