@@ -1034,6 +1034,7 @@ export const STRINGS = {
   'emp.iv.newWhen': { ar: 'الميعاد الجديد', en: 'New time' },
   'emp.iv.noteOptional': { ar: 'ملاحظة (اختياري)', en: 'Note (optional)' },
   'emp.iv.saveWhen': { ar: 'حفظ الميعاد', en: 'Save time' },
+  'emp.iv.errPast': { ar: 'ميعاد المقابلة لازم يكون بعد دلوقتي', en: 'The interview time must be in the future' },
   'emp.iv.pickTime': { ar: 'اختار الميعاد', en: 'Pick a time' },
   'emp.iv.timeChangedToast': { ar: 'اتغير الميعاد', en: 'Time updated' },
   'emp.iv.feedbackTitle': { ar: 'تقييم المقابلة', en: 'Interview feedback' },

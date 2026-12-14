@@ -985,6 +985,8 @@ function openApplicant(app, onChanged) {
           footer: '<button class="btn btn-primary" id="saveInt">' + esc(ui('emp.m.save')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
           onMount: function (r2, c2) {
             r2.querySelector('#saveInt').addEventListener('click', async function () {
+              const whenIso = dtFieldsValue(r2, 'when');
+              if (whenIso && new Date(whenIso).getTime() < Date.now() - 60000) { toast(ui('emp.iv.errPast'), 'error'); return; }
               try {
                 await api('/applications/' + app.id + '/interview', {
                   method: 'POST',
@@ -1870,6 +1872,8 @@ export async function applicantPage(ctx) {
       onMount: function (root, closeFn) {
         root.querySelector('#ivSend').addEventListener('click', async function () {
           const btn = root.querySelector('#ivSend');
+          const ivIso = dtFieldsValue(root, 'ivWhen');
+          if (ivIso && new Date(ivIso).getTime() < Date.now() - 60000) { toast(ui('emp.iv.errPast'), 'error'); return; }
           btn.disabled = true;
           try {
             await api('/applications/' + encodeURIComponent(id) + '/interview', {
