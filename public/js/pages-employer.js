@@ -1293,7 +1293,10 @@ export async function offersPage() {
   const data = await api('/offers');
   const list = data.offers || [];
   const chips = { sent: 'chip-info', pending: 'chip-info', accepted: 'chip-brand', declined: 'chip-danger', cancelled: 'chip-danger', expired: 'chip' };
-  const labels = { sent: 'مستني رد', pending: 'مستني رد', accepted: 'مقبول', declined: 'مرفوض', cancelled: 'اتلغى', expired: 'منتهي' };
+  const labels = {
+    sent: ui('emp.of.stSent'), pending: ui('emp.of.stSent'), accepted: ui('emp.of.stAccepted'),
+    declined: ui('emp.of.stDeclined'), cancelled: ui('emp.of.stCancelled'), expired: ui('emp.of.stExpired')
+  };
   let filter = 'all';
   let q = '';
   let sort = 'new';
@@ -1310,32 +1313,32 @@ export async function offersPage() {
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">عروض العمل</h1>' +
-      '<p class="muted mb-0">كل عرض بعتّه، وحالته لحظة بلحظة.</p></div>' +
-      '<a class="btn btn-outline btn-sm" href="/employer/applicants" data-link>المتقدمون</a></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.of.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('emp.of.sub')) + '</p></div>' +
+      '<a class="btn btn-outline btn-sm" href="/employer/applicants" data-link>' + esc(ui('emp.of.applicants')) + '</a></div>' +
     '<div class="grid grid-3 mb-2" style="gap:10px">' +
-      '<div class="stat"><div class="label">مستنية رد</div><div class="value">' + pendingCount + '</div></div>' +
-      '<div class="stat"><div class="label">مقبولة</div><div class="value">' + acceptedCount + '</div></div>' +
-      '<div class="stat"><div class="label">مرفوضة</div><div class="value">' + declinedCount + '</div></div>' +
-      '<div class="stat"><div class="label">ملغية</div><div class="value">' + cancelledCount + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiPending')) + '</div><div class="value">' + pendingCount + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiAccepted')) + '</div><div class="value">' + acceptedCount + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiDeclined')) + '</div><div class="value">' + declinedCount + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiCancelled')) + '</div><div class="value">' + cancelledCount + '</div></div>' +
     '</div>' +
     '<div class="card mb-2"><div class="row">' +
       '<select class="select" id="offerFilter" style="max-width:190px">' +
-        '<option value="all">كل الحالات</option>' +
-        '<option value="sent">مستني رد</option>' +
-        '<option value="accepted">مقبول</option>' +
-        '<option value="declined">مرفوض</option>' +
-        '<option value="cancelled">ملغي</option>' +
+        '<option value="all">' + esc(ui('emp.of.allStatuses')) + '</option>' +
+        '<option value="sent">' + esc(ui('emp.of.stSent')) + '</option>' +
+        '<option value="accepted">' + esc(ui('emp.of.stAccepted')) + '</option>' +
+        '<option value="declined">' + esc(ui('emp.of.stDeclined')) + '</option>' +
+        '<option value="cancelled">' + esc(ui('emp.of.stCancelled')) + '</option>' +
       '</select>' +
-      '<input class="input" id="offerSearch" placeholder="ابحث باسم المتقدم" style="max-width:230px" />' +
+      '<input class="input" id="offerSearch" placeholder="' + esc(ui('emp.of.searchPlaceholder')) + '" style="max-width:230px" />' +
       '<select class="select" id="offerSort" style="max-width:190px">' +
-        '<option value="new">الأحدث أولاً</option><option value="old">الأقدم أولاً</option>' +
-        '<option value="salary">الأعلى راتباً</option>' +
+        '<option value="new">' + esc(ui('emp.of.sortNew')) + '</option><option value="old">' + esc(ui('emp.of.sortOld')) + '</option>' +
+        '<option value="salary">' + esc(ui('emp.of.sortSalary')) + '</option>' +
       '</select>' +
-      '<button class="btn btn-ghost btn-sm" id="offerReset">مسح الفلاتر</button>' +
+      '<button class="btn btn-ghost btn-sm" id="offerReset">' + esc(ui('emp.of.reset')) + '</button>' +
     '</div></div>' +
     '<div class="card"><div class="table-wrap"><table class="table table-cards"><thead><tr>' +
-      '<th>المتقدم</th><th>الوظيفة</th><th>الراتب</th><th>الحالة</th><th>تاريخ العرض</th><th>الرد</th><th></th>' +
+      '<th>' + esc(ui('emp.of.thApplicant')) + '</th><th>' + esc(ui('emp.of.thJob')) + '</th><th>' + esc(ui('emp.of.thSalary')) + '</th><th>' + esc(ui('emp.of.thStatus')) + '</th><th>' + esc(ui('emp.of.thCreated')) + '</th><th>' + esc(ui('emp.of.thReply')) + '</th><th></th>' +
     '</tr></thead><tbody id="offerRows"></tbody></table></div></div>';
 
   function render() {
@@ -1357,23 +1360,23 @@ export async function offersPage() {
     const body = document.getElementById('offerRows');
     if (!rows.length) {
       body.innerHTML = '<tr><td colspan="7" class="muted">' +
-        (list.length ? 'مفيش عروض مطابقة للفلاتر دي.' : 'مفيش عروض عمل لسه — تقدر تعمل عرض من صفحة المتقدمين.') + '</td></tr>';
+        (list.length ? esc(ui('emp.of.emptyFiltered')) : esc(ui('emp.of.emptyAll'))) + '</td></tr>';
       return;
     }
     body.innerHTML = rows.map(function (o) {
       const left = daysLeft(o.expiresAt);
       const isOpen = o.status === 'sent' || o.status === 'pending';
       const expiry = isOpen && left !== null
-        ? (left === 0 ? '<span class="chip chip-danger">انتهى</span>' : '<span class="small muted">باقي ' + arPhrase(left, 'يوم', 'يومين', 'أيام') + '</span>')
+        ? (left === 0 ? '<span class="chip chip-danger">' + esc(ui('emp.of.expired')) + '</span>' : '<span class="small muted">' + esc(ui('emp.of.daysLeft', { n: uiPlural('emp.of.days', left) })) + '</span>')
         : (o.respondedAt ? '<span class="small muted">' + esc(fmtRelative(o.respondedAt)) + '</span>' : '<span class="small muted">—</span>');
-      return '<tr><td data-label="المتقدم"><strong>' + esc(o.seekerName || 'متقدم') + '</strong></td>' +
-        '<td class="small" data-label="الوظيفة">' + esc((o.job && o.job.title) || '') + '</td>' +
-        '<td class="small" data-label="الراتب">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</td>' +
-        '<td data-label="الحالة"><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
-        '<td class="small muted" data-label="تاريخ العرض">' + esc(fmtDate(o.createdAt)) + '</td>' +
-        '<td data-label="الرد">' + expiry + '</td>' +
-        '<td class="nowrap actions" data-label=""><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">تفاصيل</button>' +
-          (isOpen ? ' <button class="btn btn-ghost btn-sm" data-cancel-offer="' + esc(o.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
+      return '<tr><td data-label="' + esc(ui('emp.of.thApplicant')) + '"><strong>' + esc(o.seekerName || ui('emp.of.unknownApplicant')) + '</strong></td>' +
+        '<td class="small" data-label="' + esc(ui('emp.of.thJob')) + '">' + esc((o.job && o.job.title) || '') + '</td>' +
+        '<td class="small" data-label="' + esc(ui('emp.of.thSalary')) + '">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</td>' +
+        '<td data-label="' + esc(ui('emp.of.thStatus')) + '"><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
+        '<td class="small muted" data-label="' + esc(ui('emp.of.thCreated')) + '">' + esc(fmtDate(o.createdAt)) + '</td>' +
+        '<td data-label="' + esc(ui('emp.of.thReply')) + '">' + expiry + '</td>' +
+        '<td class="nowrap actions" data-label=""><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">' + esc(ui('emp.of.details')) + '</button>' +
+          (isOpen ? ' <button class="btn btn-ghost btn-sm" data-cancel-offer="' + esc(o.id) + '" style="color:var(--danger)">' + esc(ui('emp.of.cancel')) + '</button>' : '') +
         '</td></tr>';
     }).join('');
     bind();
@@ -1386,28 +1389,28 @@ export async function offersPage() {
           const res = await api('/offers/' + b.getAttribute('data-offer'));
           const o = res.offer || {};
           openModal({
-            title: 'تفاصيل العرض',
+            title: ui('emp.of.modalTitle'),
             body: '<div class="grid grid-2" style="gap:10px">' +
-                '<div class="stat"><div class="label">الراتب</div><div class="value" style="font-size:1rem">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</div></div>' +
-                '<div class="stat"><div class="label">الحالة</div><div class="value" style="font-size:1rem">' + (labels[o.status] || o.status || '—') + '</div></div>' +
+                '<div class="stat"><div class="label">' + esc(ui('emp.of.salaryLabel')) + '</div><div class="value" style="font-size:1rem">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</div></div>' +
+                '<div class="stat"><div class="label">' + esc(ui('emp.of.statusLabel')) + '</div><div class="value" style="font-size:1rem">' + (labels[o.status] || o.status || '—') + '</div></div>' +
               '</div>' +
               (o.message ? '<p class="small mt-2">' + esc(o.message) + '</p>' : '') +
-              (o.startDate ? '<p class="small muted">تاريخ البدء: ' + esc(fmtDate(o.startDate)) + '</p>' : '') +
-              (o.expiresAt ? '<p class="small muted">العرض صالح لحد: ' + esc(fmtDate(o.expiresAt)) + '</p>' : ''),
-            footer: '<button class="btn btn-ghost" data-close>إغلاق</button>'
+              (o.startDate ? '<p class="small muted">' + esc(ui('emp.of.startDate', { date: fmtDate(o.startDate) })) + '</p>' : '') +
+              (o.expiresAt ? '<p class="small muted">' + esc(ui('emp.of.validUntil', { date: fmtDate(o.expiresAt) })) + '</p>' : ''),
+            footer: '<button class="btn btn-ghost" data-close>' + esc(ui('emp.of.close')) + '</button>'
           });
         } catch (err) { toast(err.message, 'error'); }
       });
     });
     main().querySelectorAll('[data-cancel-offer]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        const ok = await confirmDialog('إلغاء العرض', 'العرض هيتلغي والمتقدم هيوصله إشعار. تكمل؟', 'إلغاء العرض');
+        const ok = await confirmDialog(ui('emp.of.cancelTitle'), ui('emp.of.cancelBody'), ui('emp.of.cancelOk'));
         if (!ok) return;
         try {
           await api('/offers/' + b.getAttribute('data-cancel-offer') + '/cancel', { method: 'POST', body: {} });
-          toast('اتلغى العرض');
+          toast(ui('emp.of.cancelledToast'));
           offersPage();
-        } catch (err) { toast(err.message || 'مش عارف ألغي العرض'); }
+        } catch (err) { toast(err.message || ui('emp.of.cancelFailedToast')); }
       });
     });
   }
@@ -1485,18 +1488,18 @@ export async function analyticsPage() {
   const jobs = stats.byJob || [];
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">تحليلات التوظيف</h1>' +
-      '<p class="muted mb-0">من التقديم للتعيين — أرقام محسوبة من بياناتك الحقيقية.</p></div>' +
-      '<a class="btn btn-outline btn-sm" href="/employer/report" data-link>تقرير للطباعة</a></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.an.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('emp.an.sub')) + '</p></div>' +
+      '<a class="btn btn-outline btn-sm" href="/employer/report" data-link>' + esc(ui('emp.an.print')) + '</a></div>' +
     '<div class="grid grid-3" style="gap:10px">' +
-      '<div class="stat"><div class="label">إعلانات منشورة</div><div class="value">' + (totals.published || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">إجمالي المتقدمين</div><div class="value">' + (totals.applicants || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">تعيينات</div><div class="value">' + (totals.hired || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">مقابلات</div><div class="value">' + (totals.interviews || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">مشاهدات الإعلانات</div><div class="value">' + (totals.views || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">متوسط التوافق</div><div class="value">' + (totals.avgScore || 0) + '%</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiPublished')) + '</div><div class="value">' + (totals.published || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiApplicants')) + '</div><div class="value">' + (totals.applicants || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiHired')) + '</div><div class="value">' + (totals.hired || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiInterviews')) + '</div><div class="value">' + (totals.interviews || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiViews')) + '</div><div class="value">' + (totals.views || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiAvgScore')) + '</div><div class="value">' + (totals.avgScore || 0) + '%</div></div>' +
     '</div>' +
-    '<div class="card mt-2"><h3 class="mb-1">مسار التوظيف</h3>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.funnel')) + '</h3>' +
       funnel.map(function (f) {
         const w = Math.round((f.count / maxFunnel) * 100);
         return '<div class="row-between small" style="margin:6px 0"><span style="min-width:110px">' + esc(funnelPhrase(f)) + '</span>' +
@@ -1505,7 +1508,7 @@ export async function analyticsPage() {
           '<strong>' + funnelPercent(f, funnelBase(funnel)) + '</strong></div>';
       }).join('') +
     '</div>' +
-    '<div class="card mt-2"><h3 class="mb-1">طلبات آخر 8 أسابيع</h3>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.weeks')) + '</h3>' +
       (weeks.length ? '<div class="row" style="align-items:flex-end;gap:8px;height:150px">' +
         weeks.map(function (w) {
           const h = Math.max(6, Math.round((w.count / maxWeek) * 110));
@@ -1513,16 +1516,16 @@ export async function analyticsPage() {
             '<div style="height:' + h + 'px;background:var(--brand);border-radius:6px 6px 0 0"></div>' +
             '<div class="small muted" style="margin-top:4px">' + w.count + '</div>' +
             '<div class="small muted" style="font-size:11px;white-space:nowrap">' + esc(w.label || '') + '</div></div>';
-        }).join('') + '</div>' : '<p class="muted small mb-0">مفيش بيانات لسه.</p>') +
+        }).join('') + '</div>' : '<p class="muted small mb-0">' + esc(ui('emp.an.noData')) + '</p>') +
     '</div>' +
-    '<div class="card mt-2"><h3 class="mb-1">أداء كل إعلان</h3><div class="table-wrap"><table class="table"><thead><tr>' +
-      '<th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>قائمة مختصرة</th><th>تعيينات</th><th>التحويل</th></tr></thead><tbody>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.perJob')) + '</h3><div class="table-wrap"><table class="table"><thead><tr>' +
+      '<th>' + esc(ui('emp.an.thJob')) + '</th><th>' + esc(ui('emp.an.thViews')) + '</th><th>' + esc(ui('emp.an.thApplicants')) + '</th><th>' + esc(ui('emp.an.thShortlisted')) + '</th><th>' + esc(ui('emp.an.thHired')) + '</th><th>' + esc(ui('emp.an.thConversion')) + '</th></tr></thead><tbody>' +
       (jobs.length ? jobs.map(function (j) {
         const conv = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
         return '<tr><td><a href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(j.title) + '</a></td>' +
           '<td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td>' +
           '<td>' + conv + '%</td></tr>';
-      }).join('') : '<tr><td colspan="6" class="muted">مفيش إعلانات لسه</td></tr>') +
+      }).join('') : '<tr><td colspan="6" class="muted">' + esc(ui('emp.an.noJobs')) + '</td></tr>') +
     '</tbody></table></div></div>';
 }
 
