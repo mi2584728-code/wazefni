@@ -465,6 +465,8 @@ export const STRINGS = {
   'emp.team.jobTitle': { ar: 'المسمى الوظيفي (اختياري)', en: 'Job title (optional)' },
   'emp.team.addAction': { ar: 'إضافة', en: 'Add' },
   'emp.team.addedToast': { ar: 'اتضاف العضو', en: 'Member added' },
+  'emp.team.removeTitle': { ar: 'شيل عضو من الفريق', en: 'Remove team member' },
+  'emp.team.removeBody': { ar: '«{name}» هيتفصل عن الشركة ومش هيشوف إعلاناتها ولا المتقدمين. متأكد؟', en: '"{name}" will be detached from the company and lose access to its jobs and applicants. Are you sure?' },
   'emp.team.removedToast': { ar: 'اتشال العضو', en: 'Member removed' },
 
   // ---------- المقابلات ----------

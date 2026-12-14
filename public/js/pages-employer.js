@@ -1235,8 +1235,8 @@ export async function teamPage() {
     openModal({
       title: ui('emp.team.modalTitle'),
       body: '<p class="small muted">' + esc(ui('emp.team.modalBody')) + '</p>' +
-        '<div class="field"><label>' + esc(ui('emp.team.email')) + '</label><input class="input" id="memberEmail" dir="ltr" /></div>' +
-        '<div class="field"><label>' + esc(ui('emp.team.jobTitle')) + '</label><input class="input" id="memberTitle" /></div>',
+        '<div class="field"><label>' + esc(ui('emp.team.email')) + '</label><input class="input" id="memberEmail" dir="ltr" maxlength="120" placeholder="name@company.com" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.team.jobTitle')) + '</label><input class="input" id="memberTitle" maxlength="60" /></div>',
       footer: '<button class="btn btn-primary" id="doAdd">' + esc(ui('emp.team.addAction')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#doAdd').addEventListener('click', async function () {
@@ -1256,6 +1256,11 @@ export async function teamPage() {
 
   main().querySelectorAll('[data-remove]').forEach(function (b) {
     b.addEventListener('click', async function () {
+      // شيل عضو بيفصل حسابه عن الشركة — كان بكليك واحد من غير تأكيد
+      const row = b.closest('tr');
+      const name = row && row.querySelector('strong') ? row.querySelector('strong').textContent : '';
+      const ok = await confirmDialog(ui('emp.team.removeTitle'), ui('emp.team.removeBody', { name: name }), ui('emp.team.remove'));
+      if (!ok) return;
       try {
         await api('/employer/team/' + b.getAttribute('data-remove'), { method: 'DELETE' });
         toast(ui('emp.team.removedToast'), 'success');
