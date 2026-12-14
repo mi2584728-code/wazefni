@@ -442,67 +442,67 @@ export async function managePage() {
   ]);
 
   main().innerHTML =
-    '<h1>إدارة المنصة</h1>' +
+    '<h1>' + esc(ui('adm.mpTitle')) + '</h1>' +
     '<div class="grid grid-3 mt-2" style="align-items:start">' +
-      '<div class="card"><h3 class="mb-1">مراجعة الإعلانات</h3>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('adm.mpReview')) + '</h3>' +
         (moderation.pending.length ? moderation.pending.map(function (j) {
           return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
             '<strong class="small">' + esc(j.title) + '</strong>' +
             '<div class="muted small">' + esc(j.company) + ' · ' + esc(j.city) + '</div>' +
-            '<div class="row mt-1"><button class="btn btn-primary btn-sm" data-approve="' + esc(j.id) + '">موافقة</button>' +
-            '<button class="btn btn-ghost btn-sm" data-reject="' + esc(j.id) + '" style="color:var(--danger)">رفض</button></div></div>';
-        }).join('') : '<p class="muted small">مفيش إعلانات مستنية مراجعة.</p>') +
+            '<div class="row mt-1"><button class="btn btn-primary btn-sm" data-approve="' + esc(j.id) + '">' + esc(ui('adm.mpApprove')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" data-reject="' + esc(j.id) + '" style="color:var(--danger)">' + esc(ui('adm.mpReject')) + '</button></div></div>';
+        }).join('') : '<p class="muted small">' + esc(ui('adm.mpNoPending')) + '</p>') +
       '</div>' +
-      '<div class="card"><h3 class="mb-1">تذاكر وشكاوى</h3>' +
-        '<div class="small muted mb-1">' + tickets.open + ' تذكرة مفتوحة · ' + tickets.reports.length + ' إبلاغ</div>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('adm.mpTickets')) + '</h3>' +
+        '<div class="small muted mb-1">' + esc(ui('adm.mpTicketsSub', { n: tickets.open, r: tickets.reports.length })) + '</div>' +
         (tickets.tickets.length ? tickets.tickets.slice(0, 6).map(function (t) {
           return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
             '<strong class="small">' + esc(t.subject) + '</strong>' +
-            '<div class="muted small">' + esc(t.userName) + ' · ' + (t.status === 'open' ? 'مفتوحة' : t.status === 'pending' ? 'قيد المعالجة' : 'مقفولة') + '</div>' +
-            '<button class="btn btn-outline btn-sm mt-1" data-reply="' + esc(t.id) + '">رد</button></div>';
-        }).join('') : '<p class="muted small">مفيش تذاكر.</p>') +
+            '<div class="muted small">' + esc(t.userName) + ' · ' + (t.status === 'open' ? ui('adm.stOpen') : t.status === 'pending' ? ui('adm.stPending') : ui('adm.stTicketClosed')) + '</div>' +
+            '<button class="btn btn-outline btn-sm mt-1" data-reply="' + esc(t.id) + '">' + esc(ui('adm.mpReply')) + '</button></div>';
+        }).join('') : '<p class="muted small">' + esc(ui('adm.mpNoTickets')) + '</p>') +
       '</div>' +
-      '<div class="card"><h3 class="mb-1">زيارات الموقع</h3>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('adm.mpTraffic')) + '</h3>' +
         (traffic.days.length ? traffic.days.slice(-7).map(function (d) {
           return '<div class="row-between small" style="padding:4px 0"><span>' + esc(d.date) + '</span>' +
-            '<span>' + d.views + ' مشاهدة · ' + d.visitors + ' زائر</span></div>';
-        }).join('') : '<p class="muted small">مفيش بيانات لسه.</p>') +
+            '<span>' + esc(ui('adm.mpTrafficRow', { v: d.views, u: d.visitors })) + '</span></div>';
+        }).join('') : '<p class="muted small">' + esc(ui('adm.mpNoTraffic')) + '</p>') +
       '</div>' +
     '</div>' +
-    '<div class="card mt-2"><h3 class="mb-1">الشركات</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>الشركة</th><th>المجال</th><th>إعلانات</th><th>موثقة</th><th>مراجعة قبل النشر</th><th></th></tr></thead><tbody>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('adm.mpCompanies')) + '</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('adm.thCompany')) + '</th><th>' + esc(ui('adm.mpIndustry')) + '</th><th>' + esc(ui('adm.kJobs')) + '</th><th>' + esc(ui('adm.mpVerifiedCol')) + '</th><th>' + esc(ui('adm.mpPreModCol')) + '</th><th></th></tr></thead><tbody>' +
         companies.companies.map(function (c) {
           return '<tr><td><strong>' + esc(c.name) + '</strong><div class="muted small">' + esc(c.city) + '</div></td>' +
             '<td class="small">' + esc(c.industry) + '</td><td>' + c.jobs + '</td>' +
-            '<td>' + (c.verified ? '<span class="chip chip-brand">موثقة</span>' : '<span class="chip">—</span>') + '</td>' +
-            '<td>' + (c.preModeration ? '<span class="chip chip-info">مفعّلة</span>' : '<span class="chip">مقفولة</span>') + '</td>' +
+            '<td>' + (c.verified ? '<span class="chip chip-brand">' + esc(ui('adm.mpVerified')) + '</span>' : '<span class="chip">—</span>') + '</td>' +
+            '<td>' + (c.preModeration ? '<span class="chip chip-info">' + esc(ui('adm.mpOn')) + '</span>' : '<span class="chip">' + esc(ui('adm.mpOff')) + '</span>') + '</td>' +
             '<td><button class="btn btn-ghost btn-sm" data-verify="' + esc(c.id) + '" data-on="' + (c.verified ? '1' : '0') + '">' +
-              (c.verified ? 'إلغاء التوثيق' : 'توثيق') + '</button>' +
+              (c.verified ? ui('adm.mpUnverify') : ui('adm.mpVerify')) + '</button>' +
             '<button class="btn btn-ghost btn-sm" data-premod="' + esc(c.id) + '" data-on="' + (c.preModeration ? '1' : '0') + '">' +
-              (c.preModeration ? 'إيقاف المراجعة' : 'تفعيل المراجعة') + '</button>' +
-            '<button class="btn btn-ghost btn-sm" data-delcompany="' + esc(c.id) + '" style="color:var(--danger)">حذف</button></td></tr>';
+              (c.preModeration ? ui('adm.mpPreModOff') : ui('adm.mpPreModOn')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" data-delcompany="' + esc(c.id) + '" style="color:var(--danger)">' + esc(ui('adm.mpDelete')) + '</button></td></tr>';
         }).join('') +
       '</tbody></table></div></div>' +
-    '<div class="card mt-2"><h3 class="mb-1">صلاحيات الإدارة</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>الاسم</th><th>البريد</th><th>المستوى</th></tr></thead><tbody>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('adm.mpRoles')) + '</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('adm.mpName')) + '</th><th>' + esc(ui('adm.mpEmail')) + '</th><th>' + esc(ui('adm.mpLevel')) + '</th></tr></thead><tbody>' +
         roles.admins.map(function (a) {
           return '<tr><td>' + esc(a.name) + '</td><td class="small" dir="ltr">' + esc(a.email) + '</td>' +
             '<td><span class="chip">' + esc((roles.levels.filter(function (l) { return l.key === a.adminLevel; })[0] || {}).label || a.adminLevel) + '</span></td></tr>';
         }).join('') +
       '</tbody></table></div>' +
-      '<button class="btn btn-outline btn-sm mt-2" id="addAdmin">تعيين أدمن جديد</button></div>';
+      '<button class="btn btn-outline btn-sm mt-2" id="addAdmin">' + esc(ui('adm.mpAddAdmin')) + '</button></div>';
 
   main().querySelectorAll('[data-approve]').forEach(function (b) {
     b.addEventListener('click', async function () {
       await api('/admin/jobs/' + b.getAttribute('data-approve') + '/review', { method: 'POST', body: { approve: true } });
-      toast('اتنشر الإعلان', 'success');
+      toast(ui('adm.mpApproved'), 'success');
       managePage();
     });
   });
   main().querySelectorAll('[data-reject]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: 'مخالف لسياسة النشر' } });
-      toast('اترفض الإعلان', 'success');
+      await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: ui('adm.mpRejectNote') } });
+      toast(ui('adm.mpRejected'), 'success');
       managePage();
     });
   });
@@ -520,11 +520,11 @@ export async function managePage() {
   });
   main().querySelectorAll('[data-delcompany]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const ok = await confirmDialog('حذف الشركة', 'هتتشال الشركة وكل إعلاناتها وطلباتها. متأكد؟', 'حذف');
+      const ok = await confirmDialog(ui('adm.mpDelTitle'), ui('adm.mpDelBody'), ui('adm.mpDelete'));
       if (!ok) return;
       try {
         await api('/admin/companies/' + b.getAttribute('data-delcompany'), { method: 'DELETE' });
-        toast('اتحذفت الشركة', 'success');
+        toast(ui('adm.mpCompanyDeleted'), 'success');
         managePage();
       } catch (err) { toast(err.message, 'error'); }
     });
@@ -532,11 +532,11 @@ export async function managePage() {
   main().querySelectorAll('[data-reply]').forEach(function (b) {
     b.addEventListener('click', function () {
       openModal({
-        title: 'الرد على التذكرة',
-        body: '<div class="field"><label>الرد</label><textarea class="textarea" id="ticketReply" rows="3"></textarea></div>' +
-          '<div class="field"><label>الحالة</label><select class="select" id="ticketStatus">' +
-          '<option value="pending">قيد المعالجة</option><option value="closed">مقفولة</option><option value="open">مفتوحة</option></select></div>',
-        footer: '<button class="btn btn-primary" id="sendReply">إرسال</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        title: ui('adm.mpReplyTitle'),
+        body: '<div class="field"><label>' + esc(ui('adm.mpReplyLabel')) + '</label><textarea class="textarea" id="ticketReply" rows="3"></textarea></div>' +
+          '<div class="field"><label>' + esc(ui('adm.thStatus')) + '</label><select class="select" id="ticketStatus">' +
+          '<option value="pending">' + esc(ui('adm.stPending')) + '</option><option value="closed">' + esc(ui('adm.stTicketClosed')) + '</option><option value="open">' + esc(ui('adm.stOpen')) + '</option></select></div>',
+        footer: '<button class="btn btn-primary" id="sendReply">' + esc(ui('adm.send')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#sendReply').addEventListener('click', async function () {
             try {
@@ -545,7 +545,7 @@ export async function managePage() {
                 body: { body: root.querySelector('#ticketReply').value, status: root.querySelector('#ticketStatus').value }
               });
               close();
-              toast('اترسل الرد', 'success');
+              toast(ui('adm.mpReplySent'), 'success');
               managePage();
             } catch (err) { toast(err.message, 'error'); }
           });
@@ -556,11 +556,11 @@ export async function managePage() {
 
   document.getElementById('addAdmin').addEventListener('click', function () {
     openModal({
-      title: 'تعيين أدمن',
-      body: '<div class="field"><label>بريد المستخدم</label><input class="input" id="adminEmail" dir="ltr" /></div>' +
-        '<div class="field"><label>المستوى</label><select class="select" id="adminLevel">' +
-        '<option value="moderator">مشرف</option><option value="viewer">مشاهدة</option><option value="owner">مالك</option></select></div>',
-      footer: '<button class="btn btn-primary" id="doAddAdmin">تعيين</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: ui('adm.mpAddAdminTitle'),
+      body: '<div class="field"><label>' + esc(ui('adm.mpAdminEmail')) + '</label><input class="input" id="adminEmail" dir="ltr" /></div>' +
+        '<div class="field"><label>' + esc(ui('adm.mpLevel')) + '</label><select class="select" id="adminLevel">' +
+        '<option value="moderator">' + esc(ui('adm.mpLevelModerator')) + '</option><option value="viewer">' + esc(ui('adm.mpLevelViewer')) + '</option><option value="owner">' + esc(ui('adm.mpLevelOwner')) + '</option></select></div>',
+      footer: '<button class="btn btn-primary" id="doAddAdmin">' + esc(ui('adm.mpAssign')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#doAddAdmin').addEventListener('click', async function () {
           try {
@@ -569,7 +569,7 @@ export async function managePage() {
               body: { email: root.querySelector('#adminEmail').value, level: root.querySelector('#adminLevel').value }
             });
             close();
-            toast('اتعين الأدمن', 'success');
+            toast(ui('adm.mpAdminAdded'), 'success');
             managePage();
           } catch (err) { toast(err.message, 'error'); }
         });
