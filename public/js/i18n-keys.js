@@ -738,7 +738,8 @@ export const STRINGS = {
   'me.ap.emptyTitle': { ar: 'مفيش طلبات هنا', en: 'No applications here' },
   'me.ap.emptyBody': { ar: 'ابدأ بالتقديم على وظيفة تناسب مهاراتك.', en: 'Start by applying to a job that fits your skills.' },
   'me.ap.emptyCta': { ar: 'الوظائف', en: 'Jobs' },
-  'me.ap.matchChip': { ar: 'توافق {n}%', en: '{n}% match' },
+  // الرقم مع % جوه نص عربي لازم يتعزل (LRI/PDI) وإلا «43%» بيترسم «%43»
+  'me.ap.matchChip': { ar: 'توافق \u2066{n}%\u2069', en: '{n}% match' },
   'me.ap.track': { ar: 'مسار الطلب', en: 'Application progress' },
   'me.ap.details': { ar: 'تفاصيل', en: 'Details' },
   'me.ap.cvAttached': { ar: 'السيرة المرفقة:', en: 'Attached CV:' },
@@ -749,7 +750,7 @@ export const STRINGS = {
   'me.ap.message': { ar: 'مراسلة', en: 'Message' },
   'me.ap.withdraw': { ar: 'سحب الطلب', en: 'Withdraw application' },
   'me.ap.modalTitle': { ar: 'طلب: {title}', en: 'Application: {title}' },
-  'me.ap.scoreLine': { ar: 'درجة التوافق: {n}%', en: 'Match score: {n}%' },
+  'me.ap.scoreLine': { ar: 'درجة التوافق: \u2066{n}%\u2069', en: 'Match score: {n}%' },
   'me.ap.matched': { ar: 'مهارات متطابقة: {list}', en: 'Matched skills: {list}' },
   'me.ap.missing': { ar: 'مهارات ناقصة: {list}', en: 'Missing skills: {list}' },
   'me.ap.none': { ar: 'لا شيء', en: 'None' },

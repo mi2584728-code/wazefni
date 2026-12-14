@@ -76,6 +76,8 @@ a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
 small, .small { font-size: .82rem; }
 .muted { color: var(--muted); }
+/* اسم ملف أو نص مختلط محتاج اتجاه LTR من غير أي تغيير في الشكل */
+.bidi-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 strong { font-weight: 700; }
 img { max-width: 100%; }
 hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }

@@ -11,6 +11,10 @@ import {
 // ui/uiPlural/uiNoun: نفس أسماء i18n لكن مسمّاة كده عشان الصفحات فيها متغيّرات اسمها t
 import { t as ui, tPlural as uiPlural } from './i18n-keys.js';
 
+// عزل الأرقام جوه نص عربي (نفس اتفاقية core.js)
+const LRI = '\u2066';
+const PDI = '\u2069';
+
 const main = function () { return document.getElementById('main'); };
 
 function requireRole(role) {
@@ -58,7 +62,7 @@ export async function profilePage() {
         '</div>' +
         '<div class="card"><h4>' + esc(ui('me.pf.cvTitle')) + '</h4>' +
           (u.cvFile
-            ? '<div class="row-between"><div><strong>' + esc(u.cvFile.name) + '</strong>' +
+            ? '<div class="row-between"><div><strong class="bidi-ltr" dir="ltr">' + esc(u.cvFile.name) + '</strong>' +
               '<div class="muted small">' + esc(ui('me.pf.kb', { n: Math.round(u.cvFile.size / 1024) })) + ' · ' + fmtDate(u.cvFile.uploadedAt) + '</div></div>' +
               '<a class="btn btn-sm btn-outline" href="/api/me/cv" target="_blank">' + esc(ui('me.pf.view')) + '</a></div>' +
               '<button class="btn btn-ghost btn-sm mt-1" id="removeCv">' + esc(ui('me.pf.removeCv')) + '</button>'
@@ -393,7 +397,7 @@ export async function profilePage() {
       }).join('') || '<li>' + esc(ui('me.pf.ready')) + '</li>');
       document.getElementById('verifiedSkills').innerHTML = Object.keys(u.skillTests || {}).map(function (k) {
         const t = u.skillTests[k];
-        return '<span class="chip ' + (t.passed ? 'chip-brand' : '') + '">' + esc(k) + ' ' + t.score + '%</span>';
+        return '<span class="chip ' + (t.passed ? 'chip-brand' : '') + '">' + esc(k) + ' ' + LRI + t.score + '%' + PDI + '</span>';
       }).join('');
     } catch (e) { /* صامت */ }
   })();

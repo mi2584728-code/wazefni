@@ -790,7 +790,7 @@ function openApplyModal(job) {
       '<div class="card mb-2" style="background:var(--surface-2)">' +
         '<div class="row-between"><div><strong>' + esc(state.user.name) + '</strong>' +
         '<div class="muted small">' + esc(state.user.title || 'بدون مسمى وظيفي') + ' · ' + esc(state.user.city || '') + '</div></div>' +
-        '<span class="chip ' + (hasCv ? 'chip-brand' : 'chip-danger') + '">' + (hasCv ? 'سيرتك مرفقة: ' + esc(state.user.cvFile.name) : 'مفيش سيرة مرفوعة') + '</span></div>' +
+        '<span class="chip ' + (hasCv ? 'chip-brand' : 'chip-danger') + '">' + (hasCv ? 'سيرتك مرفقة: ' + LRI + esc(state.user.cvFile.name) + PDI : 'مفيش سيرة مرفوعة') + '</span></div>' +
         (hasCv ? '' : '<p class="small muted mt-1 mb-0">تقدر ترفع سيرتك من <a href="/me/profile" data-link>ملفك الشخصي</a>، أو تكمل التقديم بملفك الحالي.</p>') +
       '</div>' +
       '<div class="field"><label>رسالة تعريفية (اختياري)</label>' +
@@ -823,10 +823,10 @@ function openApplyModal(job) {
         const files = root.querySelector('#applyFiles').files;
         const bits = [];
         bits.push('الاسم: ' + state.user.name);
-        bits.push(hasCv ? 'السيرة: ' + state.user.cvFile.name : 'بدون سيرة مرفقة');
+        bits.push(hasCv ? 'السيرة: ' + LRI + state.user.cvFile.name + PDI : 'بدون سيرة مرفقة');
         bits.push(cover ? 'رسالة تعريفية: ' + (cover.length > 90 ? cover.slice(0, 90) + '…' : cover) : 'بدون رسالة تعريفية');
         bits.push('إجابات الأسئلة: ' + answers.length + ' من ' + (job.questions || []).length);
-        if (files && files.length) bits.push('مرفقات: ' + Array.from(files).map(function (f) { return f.name; }).join('، '));
+        if (files && files.length) bits.push('مرفقات: ' + Array.from(files).map(function (x) { return LRI + x.name + PDI; }).join('، '));
         previewBox.innerHTML = '<ul class="small" style="margin:6px 0 0;padding-inline-start:18px">' +
           bits.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
       }
