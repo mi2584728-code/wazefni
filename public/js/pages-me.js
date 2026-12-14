@@ -2039,14 +2039,20 @@ export async function notificationsPage() {
   });
   main().querySelectorAll('[data-read]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/notifications/' + b.getAttribute('data-read') + '/read', { method: 'POST' });
-      notificationsPage();
+      try {
+        await api('/notifications/' + b.getAttribute('data-read') + '/read', { method: 'POST' });
+        toast(ui('me.nt.markOneToast'), 'success');
+        notificationsPage();
+      } catch (e) { toast(e.message, 'error'); }
     });
   });
   main().querySelectorAll('[data-delnotif]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/notifications/' + b.getAttribute('data-delnotif'), { method: 'DELETE' });
-      notificationsPage();
+      try {
+        await api('/notifications/' + b.getAttribute('data-delnotif'), { method: 'DELETE' });
+        toast(ui('me.nt.deletedToast'), 'success');
+        notificationsPage();
+      } catch (e) { toast(e.message, 'error'); }
     });
   });
 }

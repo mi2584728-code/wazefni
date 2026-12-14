@@ -1199,6 +1199,8 @@ export const STRINGS = {
   'me.nt.read': { ar: 'مقروء', en: 'Read' },
   'me.nt.unread': { ar: 'غير مقروء', en: 'Unread' },
   'me.nt.csvToast': { ar: 'اتصدّر {n}', en: 'Exported {n}' },
+  'me.nt.markOneToast': { ar: 'اتعلّم الإشعار كمقروء', en: 'Notification marked as read' },
+  'me.nt.deletedToast': { ar: 'اتحذف الإشعار', en: 'Notification deleted' },
   'me.nt.markAllToast': { ar: 'اتعلمت كل الإشعارات كمقروءة', en: 'All notifications marked as read' },
   'me.nt.clearedToast': { ar: 'اتحذف {n}', en: 'Deleted {n}' },
   'me.nt.cleared': { ar: ['إشعار مقروء', 'إشعارين مقروءين', 'إشعارات مقروءة'], en: ['read notification', 'read notifications'] },
