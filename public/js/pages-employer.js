@@ -1041,6 +1041,7 @@ export async function companyPage() {
         (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover" />' : '<span class="muted small">' + esc(ui('emp.co.noLogo')) + '</span>') +
         '<label class="btn btn-outline btn-sm" style="cursor:pointer">' + esc(ui('emp.co.uploadLogo')) +
           '<input type="file" id="logoInput" accept="image/*" style="display:none" /></label>' +
+        (c.logoUrl ? '<button class="btn btn-ghost btn-sm" id="removeLogo" style="color:var(--danger)">' + esc(ui('emp.co.removeLogo')) + '</button>' : '') +
       '</div></div>' +
     '<div class="card mt-2" style="max-width:720px"><h3>' + esc(ui('emp.co.photos')) + '</h3>' +
       '<div class="row" id="officePhotos" style="gap:8px;flex-wrap:wrap">' +
@@ -1088,6 +1089,18 @@ export async function companyPage() {
       const me = await api('/auth/me');
       state.user = me.user;
       toast(ui('emp.co.logoToast'), 'success');
+      companyPage();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  const removeLogoBtn = document.getElementById('removeLogo');
+  if (removeLogoBtn) removeLogoBtn.addEventListener('click', async function () {
+    try {
+      await api('/employer/company/logo', { method: 'DELETE' });
+      const me = await api('/auth/me');
+      state.user = me.user;
+      window.__wz.refreshHeader();
+      toast(ui('emp.co.logoRemoved'), 'success');
       companyPage();
     } catch (err) { toast(err.message, 'error'); }
   });
