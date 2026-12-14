@@ -510,16 +510,20 @@ export async function managePage() {
   });
   main().querySelectorAll('[data-verify]').forEach(function (b) {
     b.addEventListener('click', async function () {
+      const turningOn = b.getAttribute('data-on') !== '1';
       try {
-        await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: b.getAttribute('data-on') !== '1' } });
+        await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: turningOn } });
+        toast(turningOn ? ui('adm.mpVerifiedToast') : ui('adm.mpUnverifiedToast'), 'success');
         managePage();
       } catch (err) { toast(err.message, 'error'); }
     });
   });
   main().querySelectorAll('[data-premod]').forEach(function (b) {
     b.addEventListener('click', async function () {
+      const turningOn = b.getAttribute('data-on') !== '1';
       try {
-        await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: b.getAttribute('data-on') !== '1' } });
+        await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: turningOn } });
+        toast(turningOn ? ui('adm.mpPreModOnToast') : ui('adm.mpPreModOffToast'), 'success');
         managePage();
       } catch (err) { toast(err.message, 'error'); }
     });

@@ -1111,10 +1111,18 @@ export async function savedPage() {
 
   document.querySelectorAll('[data-toggle]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/saved-searches/' + b.getAttribute('data-toggle'), {
-        method: 'PATCH', body: { alerts: b.getAttribute('data-on') !== '1' }
-      });
-      savedPage();
+      const turningOn = b.getAttribute('data-on') !== '1';
+      b.disabled = true;
+      try {
+        await api('/saved-searches/' + b.getAttribute('data-toggle'), {
+          method: 'PATCH', body: { alerts: turningOn }
+        });
+        toast(turningOn ? ui('me.sv.alertOnOne') : ui('me.sv.alertOffOne'), 'success');
+        savedPage();
+      } catch (e) {
+        b.disabled = false;
+        toast(e.message, 'error');
+      }
     });
   });
 
