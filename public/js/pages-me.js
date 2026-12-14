@@ -707,6 +707,13 @@ export async function applicationsPage() {
         return '<div class="stat"><div class="label">' + LABELS.stage[s] + '</div><div class="value">' + (data.counts[s] || 0) + '</div></div>';
       }).join('') +
     '</div>' +
+    '<div class="row mb-2" style="gap:8px;flex-wrap:wrap">' +
+      '<select class="select" id="appSort" style="max-width:190px">' +
+        '<option value="new">' + esc(ui('me.ap.sortNew')) + '</option>' +
+        '<option value="old">' + esc(ui('me.ap.sortOld')) + '</option>' +
+        '<option value="match">' + esc(ui('me.ap.sortMatch')) + '</option>' +
+        '<option value="stage">' + esc(ui('me.ap.sortStage')) + '</option>' +
+      '</select></div>' +
     '<div class="row mb-2" id="stageFilter">' +
       '<button class="chip chip-click chip-brand" data-stage="">' + esc(ui('me.ap.all', { n: data.applications.length })) + '</button>' +
       stages.map(function (s) {
@@ -715,10 +722,21 @@ export async function applicationsPage() {
     '</div>' +
     '<div id="appList" class="stack"></div>';
 
+  // ترتيب القائمة: الأحدث/الأقدم/أعلى توافق/أبعد مرحلة في المسار
+  let appSort = 'new';
+  const STAGE_ORDER = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected', 'withdrawn'];
+  function sortApps(list) {
+    const out = list.slice();
+    if (appSort === 'old') out.sort(function (a, b) { return new Date(a.createdAt) - new Date(b.createdAt); });
+    else if (appSort === 'match') out.sort(function (a, b) { return ((b.match && b.match.total) || 0) - ((a.match && a.match.total) || 0); });
+    else if (appSort === 'stage') out.sort(function (a, b) { return STAGE_ORDER.indexOf(b.status) - STAGE_ORDER.indexOf(a.status); });
+    else out.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+    return out;
+  }
   function render(stage) {
-    const list = stage
+    const list = sortApps(stage
       ? data.applications.filter(function (a) { return a.status === stage; })
-      : data.applications.filter(function (a) { return a.status !== 'withdrawn'; });
+      : data.applications.filter(function (a) { return a.status !== 'withdrawn'; }));
     const box = document.getElementById('appList');
     if (!list.length) {
       box.innerHTML = '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.ap.emptyTitle')) + '</h3>' +
@@ -745,7 +763,7 @@ export async function applicationsPage() {
             }).join('') + '</ul></div>' +
           '<div><h4 class="mb-1">' + esc(ui('me.ap.details')) + '</h4>' +
             '<div class="small muted">' + (a.cvFile ? esc(ui('me.ap.cvAttached')) + ' <span class="filename" dir="ltr">' + esc(a.cvFile) + '</span>' : esc(ui('me.ap.noCv'))) + '</div>' +
-            (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.slice(0, 180)) + '...</p>' : '') +
+            (a.coverLetter ? '<p class="small mt-1">' + esc(a.coverLetter.length > 180 ? a.coverLetter.slice(0, 180) + '…' : a.coverLetter) + '</p>' : '') +
             '<div class="row mt-1">' +
               '<button class="btn btn-outline btn-sm" data-view="' + a.id + '">' + esc(ui('me.ap.quick')) + '</button>' +
               '<a class="btn btn-ghost btn-sm" data-link href="/me/applications/' + esc(a.id) + '">' + esc(ui('me.ap.page')) + '</a>' +
@@ -861,13 +879,17 @@ export async function applicationsPage() {
     });
   });
 
+  let curStage = '';
   document.querySelectorAll('#stageFilter [data-stage]').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('#stageFilter [data-stage]').forEach(function (x) { x.className = 'chip chip-click'; });
       b.className = 'chip chip-click chip-brand';
-      render(b.getAttribute('data-stage'));
+      curStage = b.getAttribute('data-stage');
+      render(curStage);
     });
   });
+  const sortSel = document.getElementById('appSort');
+  if (sortSel) sortSel.addEventListener('change', function () { appSort = sortSel.value; render(curStage); });
   render('');
 }
 
