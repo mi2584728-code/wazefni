@@ -343,6 +343,8 @@ export const STRINGS = {
   'emp.ed.saveChanges': { ar: 'حفظ التغييرات', en: 'Save changes' },
   'emp.ed.publish': { ar: 'نشر الوظيفة', en: 'Publish job' },
   'emp.ed.saveDraft': { ar: 'حفظ كمسودة', en: 'Save as draft' },
+  'emp.ed.errSalaryRange': { ar: 'الحد الأدنى للراتب لازم يكون أقل من الحد الأعلى', en: 'Minimum salary must be lower than the maximum' },
+  'emp.ed.errDeadlinePast': { ar: 'آخر موعد للتقديم لازم يكون النهاردة أو بعد كده', en: 'The deadline must be today or later' },
   'emp.ed.savedChanges': { ar: 'اتحفظت التعديلات', en: 'Changes saved' },
   'emp.ed.savedDraft': { ar: 'اتحفظت المسودة', en: 'Draft saved' },
   'emp.ed.published': { ar: 'تم نشر الوظيفة', en: 'Job published' },

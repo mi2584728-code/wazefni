@@ -487,6 +487,19 @@ export async function jobEditorPage(ctx) {
     data.skills = skills;
     data.questions = questions.filter(function (q) { return q.text; });
     data.status = mode;
+    // فحص محلي قبل ما نروح للسيرفر: راتب أدنى أكبر من الأعلى، أو موعد فات
+    const salMin = Number(data.salaryMin) || 0;
+    const salMax = Number(data.salaryMax) || 0;
+    if (salMin > 0 && salMax > 0 && salMin > salMax) { toast(ui('emp.ed.errSalaryRange'), 'error'); return; }
+    if (data.deadline) {
+      const dl = new Date(data.deadline);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      // بنسمح بالموعد القديم لو هو نفسه المحفوظ أصلاً، عشان صاحب الإعلان القديم
+      // يقدر يعدّل أي حاجة تانية من غير ما يتقفل عليه الحفظ
+      const originalDl = job && job.deadline ? new Date(job.deadline).toISOString().slice(0, 10) : null;
+      if (!isNaN(dl.getTime()) && dl.getTime() < today.getTime() && data.deadline !== originalDl) { toast(ui('emp.ed.errDeadlinePast'), 'error'); return; }
+    }
     try {
       const res = id ? await api('/jobs/' + id, { method: 'PUT', body: data }) : await api('/jobs', { method: 'POST', body: data });
       const sentToReview = mode === 'published' && res && res.job && res.job.status === 'pending_review';
