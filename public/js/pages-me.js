@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
-  fmtRelative, fmtSalary, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
+  fmtRelative, fmtSalary, fmtMoney, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, askPushPermission, arPhrase, arNoun
 } from './core.js';
 // ui/uiPlural/uiNoun: نفس أسماء i18n لكن مسمّاة كده عشان الصفحات فيها متغيّرات اسمها t
@@ -2370,54 +2370,59 @@ export async function offersPage() {
   const list = data.offers || [];
   const pending = list.filter(function (o) { return o.status === 'sent'; });
   const rest = list.filter(function (o) { return o.status !== 'sent'; });
+  // فلوس جوه نص عربي: معزولة عشان الترتيب ما يتقلبش
+  function money(n) { return LRI + fmtMoney(n) + PDI; }
 
   function card(o) {
     const b = o.breakdown || {};
+    const chipClass = o.status === 'accepted' ? 'chip-brand' : o.status === 'declined' ? 'chip-danger' : 'chip-info';
+    const chipText = o.status === 'sent' ? ui('me.of.stPending')
+      : o.status === 'accepted' ? ui('me.of.stAccepted')
+      : o.status === 'declined' ? ui('me.of.stDeclined') : o.status;
     return '<div class="card">' +
       '<div class="row-between"><div><strong>' + esc(o.job ? o.job.title : '') + '</strong>' +
-      '<div class="muted small">' + esc(o.company ? o.company.name : '') + ' · راتب ' + fmtMoney(o.salary) + '</div></div>' +
-      '<span class="chip ' + (o.status === 'accepted' ? 'chip-brand' : o.status === 'declined' ? 'chip-danger' : 'chip-info') + '">' +
-        (o.status === 'sent' ? 'مستني ردك' : o.status === 'accepted' ? 'مقبول' : o.status === 'declined' ? 'مرفوض' : o.status) + '</span></div>' +
+      '<div class="muted small">' + esc(o.company ? o.company.name : '') + ' · ' + esc(ui('me.of.salaryLabel')) + ' ' + money(o.salary) + '</div></div>' +
+      '<span class="chip ' + chipClass + '">' + esc(chipText) + '</span></div>' +
       '<div class="grid grid-3 mt-2" style="gap:10px">' +
-        '<div class="stat"><div class="label">الإجمالي</div><div class="value" style="font-size:1.05rem">' + fmtMoney(b.gross || o.salary) + '</div></div>' +
-        '<div class="stat"><div class="label">التأمين (11%)</div><div class="value" style="font-size:1.05rem">' + fmtMoney(b.insuranceEmployee || 0) + '</div></div>' +
-        '<div class="stat"><div class="label">الصافي التقديري</div><div class="value" style="font-size:1.05rem">' + fmtMoney(b.net || 0) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('me.of.gross')) + '</div><div class="value" style="font-size:1.05rem">' + money(b.gross || o.salary) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('me.of.insurance')) + '</div><div class="value" style="font-size:1.05rem">' + money(b.insuranceEmployee || 0) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('me.of.net')) + '</div><div class="value" style="font-size:1.05rem">' + money(b.net || 0) + '</div></div>' +
       '</div>' +
-      '<p class="small muted mt-1">' + esc(b.note || '') + ' · إجازة سنوية ' + (b.annualLeaveDays || 21) + ' يوم · فترة تجربة ' + (o.probationMonths || 3) + ' شهور</p>' +
-      (o.expiresAt ? '<p class="small muted">العرض صالح لحد ' + fmtDate(o.expiresAt) + (o.expired ? ' — منتهي' : '') + '</p>' : '') +
+      '<p class="small muted mt-1">' + esc(b.note || '') + ' · ' + esc(ui('me.of.termsLine', { leave: b.annualLeaveDays || 21, prob: o.probationMonths || 3 })) + '</p>' +
+      (o.expiresAt ? '<p class="small muted">' + esc(ui('me.of.validUntil', { d: fmtDate(o.expiresAt) })) + (o.expired ? ' — ' + esc(ui('me.of.expired')) : '') + '</p>' : '') +
       '<div class="row mt-2">' +
         (o.status === 'sent'
-          ? '<button class="btn btn-primary btn-sm" data-accept="' + esc(o.id) + '">قبول العرض</button>' +
-            '<button class="btn btn-ghost btn-sm" data-decline="' + esc(o.id) + '" style="color:var(--danger)">رفض</button>'
+          ? '<button class="btn btn-primary btn-sm" data-accept="' + esc(o.id) + '">' + esc(ui('me.of.accept')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" data-decline="' + esc(o.id) + '" style="color:var(--danger)">' + esc(ui('me.of.decline')) + '</button>'
           : '') +
-        '<button class="btn btn-outline btn-sm" data-letter="' + esc(o.id) + '">خطاب العرض</button>' +
-        '<button class="btn btn-outline btn-sm" data-sign="' + esc(o.id) + '">توقيع إلكتروني</button>' +
+        '<button class="btn btn-outline btn-sm" data-letter="' + esc(o.id) + '">' + esc(ui('me.of.letter')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" data-sign="' + esc(o.id) + '">' + esc(ui('me.of.sign')) + '</button>' +
       '</div>' +
     '</div>';
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">عروض العمل</h1>' +
-      '<p class="muted mb-0">' + arPhrase(pending.length, 'عرض مستني ردك', 'عرضين مستنيين ردك', 'عروض مستنية ردك') + '.</p></div>' +
-      '<button class="btn btn-ghost btn-sm" id="offerReminders">شغّل تنبيهات العروض</button></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.of.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(uiPlural('me.of.subPending', pending.length)) + '</p></div>' +
+      '<button class="btn btn-ghost btn-sm" id="offerReminders">' + esc(ui('me.of.reminders')) + '</button></div>' +
     (pending.length ? '<div class="stack">' + pending.map(card).join('') + '</div>'
-      : '<div class="empty"><div class="icon">📄</div><h3>مفيش عروض مستنية</h3><p>لما صاحب عمل يبعتلك عرض هتلاقيه هنا.</p></div>') +
-    (rest.length ? '<h2 class="mt-3">عروض سابقة</h2><div class="stack">' + rest.map(card).join('') + '</div>' : '');
+      : '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.of.emptyTitle')) + '</h3><p>' + esc(ui('me.of.emptyBody')) + '</p></div>') +
+    (rest.length ? '<h2 class="mt-3">' + esc(ui('me.of.past')) + '</h2><div class="stack">' + rest.map(card).join('') + '</div>' : '');
 
   document.getElementById('offerReminders').addEventListener('click', async function () {
     try {
       const res = await api('/me/run-offer-reminders', { method: 'POST' });
-      toast(res.created ? 'اتعمل ' + arPhrase(res.created, 'تنبيه', 'تنبيهين', 'تنبيهات') : 'مفيش تنبيهات جديدة', 'success');
+      toast(res.created ? uiPlural('me.of.remindersMade', res.created) : ui('me.of.noReminders'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 
   main().querySelectorAll('[data-accept]').forEach(function (btn) {
     btn.addEventListener('click', async function () {
-      const ok = await confirmDialog('قبول العرض', 'بالقبول هتتحول حالتك لـ "تم التعيين" ويتقفل الطلب. تكمل؟', 'قبول');
+      const ok = await confirmDialog(ui('me.of.acceptTitle'), ui('me.of.acceptBody'), ui('me.of.acceptOk'));
       if (!ok) return;
       try {
         await api('/offers/' + btn.getAttribute('data-accept') + '/respond', { method: 'POST', body: { accept: true } });
-        toast('مبروك! قبلت العرض', 'success');
+        toast(ui('me.of.acceptedToast'), 'success');
         offersPage();
       } catch (err) { toast(err.message, 'error'); }
     });
@@ -2426,9 +2431,9 @@ export async function offersPage() {
   main().querySelectorAll('[data-decline]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       openModal({
-        title: 'رفض العرض',
-        body: '<div class="field"><label>سبب الرفض (اختياري)</label><textarea class="textarea" id="declReason" rows="2"></textarea></div>',
-        footer: '<button class="btn btn-danger" id="doDecline">رفض العرض</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        title: ui('me.of.declineTitle'),
+        body: '<div class="field"><label>' + esc(ui('me.of.reasonLabel')) + '</label><textarea class="textarea" id="declReason" rows="2"></textarea></div>',
+        footer: '<button class="btn btn-danger" id="doDecline">' + esc(ui('me.of.declineOk')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#doDecline').addEventListener('click', async function () {
             try {
@@ -2436,7 +2441,7 @@ export async function offersPage() {
                 method: 'POST', body: { accept: false, reason: root.querySelector('#declReason').value }
               });
               close();
-              toast('اتسجل رفضك', 'success');
+              toast(ui('me.of.declinedToast'), 'success');
               offersPage();
             } catch (err) { toast(err.message, 'error'); }
           });
@@ -2450,22 +2455,24 @@ export async function offersPage() {
       const res = await api('/offers/' + btn.getAttribute('data-letter'));
       const o = res.offer;
       openModal({
-        title: 'خطاب عرض عمل',
+        title: ui('me.of.letterTitle'),
         wide: true,
         body: '<div id="offerLetter" class="card" style="background:#fff;color:#111;padding:24px">' +
           '<h2 style="margin:0 0 6px">' + esc(o.company ? o.company.name : '') + '</h2>' +
           '<p style="margin:0 0 16px;color:#555">' + fmtDate(o.createdAt) + '</p>' +
-          '<p>السيد/ة: <strong>' + esc(o.seeker ? o.seeker.name : '') + '</strong></p>' +
-          '<p>يسعدنا إبلاغك بقبولك في وظيفة <strong>' + esc(o.job ? o.job.title : '') + '</strong> براتب إجمالي شهري ' +
-            esc(fmtMoney(o.salary)) + ' جنيه مصري، على أن يبدأ العمل في ' +
-            (o.startDate ? fmtDate(o.startDate) : 'موعد يُتفق عليه') + '.</p>' +
-          '<p>فترة التجربة: ' + (o.probationMonths || 3) + ' شهور. الإجازة السنوية: ' + (o.breakdown.annualLeaveDays || 21) + ' يوم.</p>' +
-          (o.benefits ? '<p>مزايا إضافية: ' + esc(o.benefits) + '</p>' : '') +
-          '<p>الصافي التقديري بعد التأمين والضريبة: ' + esc(fmtMoney(o.breakdown.net)) + ' جنيه (تقديري).</p>' +
-          (o.signatures && o.signatures.employer ? '<p>توقيع صاحب العمل: <strong>' + esc(o.signatures.employer.name) + '</strong> — ' + fmtDateTime(o.signatures.employer.at) + '</p>' : '') +
-          (o.signatures && o.signatures.seeker ? '<p>توقيعك: <strong>' + esc(o.signatures.seeker.name) + '</strong> — ' + fmtDateTime(o.signatures.seeker.at) + '</p>' : '') +
+          '<p>' + esc(ui('me.of.letterTo', { name: o.seeker ? o.seeker.name : '' })) + '</p>' +
+          '<p>' + esc(ui('me.of.letterBody', {
+            job: o.job ? o.job.title : '',
+            salary: money(o.salary),
+            start: o.startDate ? fmtDate(o.startDate) : ui('me.of.tbd')
+          })) + '</p>' +
+          '<p>' + esc(ui('me.of.letterTerms', { prob: o.probationMonths || 3, leave: o.breakdown.annualLeaveDays || 21 })) + '</p>' +
+          (o.benefits ? '<p>' + esc(ui('me.of.letterBenefits', { b: o.benefits })) + '</p>' : '') +
+          '<p>' + esc(ui('me.of.letterNet', { n: money(o.breakdown.net) })) + '</p>' +
+          (o.signatures && o.signatures.employer ? '<p>' + esc(ui('me.of.letterEmployerSign', { name: o.signatures.employer.name, at: fmtDateTime(o.signatures.employer.at) })) + '</p>' : '') +
+          (o.signatures && o.signatures.seeker ? '<p>' + esc(ui('me.of.letterSeekerSign', { name: o.signatures.seeker.name, at: fmtDateTime(o.signatures.seeker.at) })) + '</p>' : '') +
         '</div>',
-        footer: '<button class="btn btn-primary" id="printLetter">طباعة / PDF</button><button class="btn btn-ghost" data-close>إغلاق</button>',
+        footer: '<button class="btn btn-primary" id="printLetter">' + esc(ui('me.of.print')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('me.of.close')) + '</button>',
         onMount: function (root) {
           root.querySelector('#printLetter').addEventListener('click', function () { window.print(); });
         }
@@ -2476,11 +2483,11 @@ export async function offersPage() {
   main().querySelectorAll('[data-sign]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       openModal({
-        title: 'توقيع إلكتروني على العرض',
-        body: '<p class="small muted">اكتب اسمك بالكامل كتوقيع إلكتروني، ووافق على بنود العرض.</p>' +
-          '<div class="field"><label>الاسم بالكامل</label><input class="input" id="signName" value="' + esc(state.user.name) + '" /></div>' +
-          '<label class="check"><input type="checkbox" id="signAgree" /> أوافق على بنود العرض المذكورة في الخطاب</label>',
-        footer: '<button class="btn btn-primary" id="doSign">توقيع</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        title: ui('me.of.signTitle'),
+        body: '<p class="small muted">' + esc(ui('me.of.signHint')) + '</p>' +
+          '<div class="field"><label>' + esc(ui('me.of.signName')) + '</label><input class="input" id="signName" value="' + esc(state.user.name) + '" /></div>' +
+          '<label class="check"><input type="checkbox" id="signAgree" /> ' + esc(ui('me.of.signAgree')) + '</label>',
+        footer: '<button class="btn btn-primary" id="doSign">' + esc(ui('me.of.signOk')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#doSign').addEventListener('click', async function () {
             try {
@@ -2489,7 +2496,7 @@ export async function offersPage() {
                 body: { name: root.querySelector('#signName').value, agree: root.querySelector('#signAgree').checked }
               });
               close();
-              toast('اتسجل توقيعك', 'success');
+              toast(ui('me.of.signedToast'), 'success');
               offersPage();
             } catch (err) { toast(err.message, 'error'); }
           });
