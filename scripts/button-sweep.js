@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:3250';
 const ROLE = process.env.ROLE || 'seeker';
 const ROUTES = (process.env.ROUTES || '/me/applications,/me/offers,/me/interviews,/me/saved,/me/settings,/me/profile').split(',');
 // أزرار خطرة أو بتخرج من الصفحة — مش بنلمسها في المسح التلقائي
-const SKIP = /حذف الحساب|تسجيل الخروج|سحب الطلب|إلغاء العرض|رفض|قبول العرض|حظر|إبلاغ/i;
+const SKIP = /حذف الحساب|تسجيل الخروج|سحب الطلب|إلغاء العرض|رفض|قبول العرض|حظر|إبلاغ|إعادة زرع|تصفير/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LOAD = Number(process.env.LOAD || 1500);
 const SETTLE = Number(process.env.SETTLE || 2600);
