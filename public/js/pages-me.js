@@ -8,6 +8,8 @@ import {
   fmtRelative, fmtSalary, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, askPushPermission, arPhrase, arNoun
 } from './core.js';
+// ui/uiPlural/uiNoun: نفس أسماء i18n لكن مسمّاة كده عشان الصفحات فيها متغيّرات اسمها t
+import { t as ui, tPlural as uiPlural } from './i18n-keys.js';
 
 const main = function () { return document.getElementById('main'); };
 
@@ -197,7 +199,7 @@ export async function profilePage() {
           '<div class="field mb-0"><label>من</label><input class="input" data-edu="' + i + '" data-key="from" value="' + esc(e.from || '') + '" /></div>' +
           '<div class="field mb-0"><label>إلى</label><input class="input" data-edu="' + i + '" data-key="to" value="' + esc(e.to || '') + '" /></div>' +
         '</div>' +
-        '<button type="button" class="btn btn-ghost btn-sm mt-1" data-del-edu="' + i + '" style="color:var(--danger)">حذف</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm mt-1" data-del-edu="' + i + '" style="color:var(--danger)">' + esc(ui('me.nt.delete')) + '</button>' +
       '</div>';
     }).join('') || '<p class="small muted">مفيش مؤهلات مضافة.</p>';
     box.querySelectorAll('[data-edu]').forEach(function (input) {
@@ -1881,10 +1883,10 @@ function dayGroups(items) {
   const startOfYesterday = startOfToday - 86400000;
   const weekAgo = startOfToday - 6 * 86400000;
   const groups = [
-    { title: 'النهاردة', items: [] },
-    { title: 'امبارح', items: [] },
-    { title: 'آخر 7 أيام', items: [] },
-    { title: 'أقدم', items: [] }
+    { title: ui('me.day.today'), items: [] },
+    { title: ui('me.day.yesterday'), items: [] },
+    { title: ui('me.day.week'), items: [] },
+    { title: ui('me.day.older'), items: [] }
   ];
   items.forEach(function (n) {
     const ts = new Date(n.createdAt).getTime();
@@ -1911,7 +1913,12 @@ export async function notificationsPage() {
   if (days) qs.push('days=' + encodeURIComponent(days));
   const data = await api('/notifications' + (qs.length ? '?' + qs.join('&') : ''));
   const counts = data.counts || {};
-  const TYPE_LABELS = { application: 'طلبات', interview: 'مقابلات', offer: 'عروض', message: 'رسائل', job: 'وظائف', saved_search: 'بحث محفوظ', deadline: 'مواعيد', suggestion: 'اقتراحات', system: 'النظام' };
+  const TYPE_LABELS = {
+    application: ui('me.nt.type.application'), interview: ui('me.nt.type.interview'),
+    offer: ui('me.nt.type.offer'), message: ui('me.nt.type.message'), job: ui('me.nt.type.job'),
+    saved_search: ui('me.nt.type.savedSearch'), deadline: ui('me.nt.type.deadline'),
+    suggestion: ui('me.nt.type.suggestion'), system: ui('me.nt.type.system')
+  };
   // تحويل مرجع الإشعار (معرّف) لمسار حقيقي بدل ما الزرار يودّي على صفحة مش موجودة
   function notifHref(n) {
     const l = String((n && n.link) || '');
@@ -1937,26 +1944,26 @@ export async function notificationsPage() {
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">الإشعارات' +
-      ((data.unread || 0) ? ' <span class="chip chip-brand">' + data.unread + ' غير مقروء</span>' : '') + '</h1>' +
-      '<p class="muted mb-0">' + arPhrase(data.total || 0, 'إشعار', 'إشعارين', 'إشعارات') + (type ? ' من نوع ' + esc(TYPE_LABELS[type] || type) : '') + (unread ? ' · غير المقروء بس' : '') + '</p></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.nt.title')) +
+      ((data.unread || 0) ? ' <span class="chip chip-brand">' + esc(ui('me.nt.unreadChip', { n: data.unread })) + '</span>' : '') + '</h1>' +
+      '<p class="muted mb-0">' + uiPlural('me.nt.count', data.total || 0) + (type ? ' ' + esc(ui('me.nt.ofType', { type: TYPE_LABELS[type] || type })) : '') + (unread ? ' · ' + esc(ui('me.nt.unreadOnly')) : '') + '</p></div>' +
       '<div class="row" style="flex-wrap:wrap;gap:6px">' +
-        (data.unread ? '<button class="btn btn-outline btn-sm" id="markAll">تعليم الكل كمقروء</button>' : '') +
-        '<button class="btn btn-ghost btn-sm" id="clearRead">حذف المقروء</button>' +
+        (data.unread ? '<button class="btn btn-outline btn-sm" id="markAll">' + esc(ui('me.nt.markAll')) + '</button>' : '') +
+        '<button class="btn btn-ghost btn-sm" id="clearRead">' + esc(ui('me.nt.clearRead')) + '</button>' +
       '</div></div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap">' +
-      '<a class="chip chip-click ' + (!type && !unread ? 'chip-brand' : '') + '" data-link href="' + link({}) + '">الكل (' + (counts.all || 0) + ')</a>' +
-      '<a class="chip chip-click ' + (unread ? 'chip-brand' : '') + '" data-link href="' + link({ unread: true, type: type }) + '">غير مقروء (' + (counts.unread || 0) + ')</a>' +
+      '<a class="chip chip-click ' + (!type && !unread ? 'chip-brand' : '') + '" data-link href="' + link({}) + '">' + esc(ui('me.nt.filterAll', { n: counts.all || 0 })) + '</a>' +
+      '<a class="chip chip-click ' + (unread ? 'chip-brand' : '') + '" data-link href="' + link({ unread: true, type: type }) + '">' + esc(ui('me.nt.filterUnread', { n: counts.unread || 0 })) + '</a>' +
       Object.keys(TYPE_LABELS).filter(function (k) { return counts[k]; }).map(function (k) {
         return '<a class="chip chip-click ' + (type === k ? 'chip-brand' : '') + '" data-link href="' + link({ type: k }) + '">' + TYPE_LABELS[k] + ' (' + counts[k] + ')</a>';
       }).join('') +
-      '<a class="chip chip-click ' + (days === '7' ? 'chip-brand' : '') + '" data-link href="' + (days === '7' ? link({ days: '' }) : link({ days: '7' })) + '">آخر 7 أيام</a>' +
+      '<a class="chip chip-click ' + (days === '7' ? 'chip-brand' : '') + '" data-link href="' + (days === '7' ? link({ days: '' }) : link({ days: '7' })) + '">' + esc(ui('me.nt.last7')) + '</a>' +
     '</div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap">' +
-      '<input class="input" id="notifSearch" placeholder="دوّر في نص الإشعارات" value="' + esc(q) + '" style="max-width:280px" />' +
-      '<button class="btn btn-outline btn-sm" id="notifSearchBtn">بحث</button>' +
-      (q ? '<a class="btn btn-ghost btn-sm" data-link href="' + link({ q: '' }) + '">امسح البحث</a>' : '') +
-      '<button class="btn btn-ghost btn-sm" id="notifCsv">تصدير CSV</button>' +
+      '<input class="input" id="notifSearch" placeholder="' + esc(ui('me.nt.searchPh')) + '" value="' + esc(q) + '" style="max-width:280px" />' +
+      '<button class="btn btn-outline btn-sm" id="notifSearchBtn">' + esc(ui('me.nt.search')) + '</button>' +
+      (q ? '<a class="btn btn-ghost btn-sm" data-link href="' + link({ q: '' }) + '">' + esc(ui('me.nt.clearSearch')) + '</a>' : '') +
+      '<button class="btn btn-ghost btn-sm" id="notifCsv">' + esc(ui('me.nt.csv')) + '</button>' +
     '</div>' +
     (data.notifications.length
       ? dayGroups(data.notifications).map(function (g) {
@@ -1967,14 +1974,14 @@ export async function notificationsPage() {
               '<div><div' + (n.read ? ' class="muted"' : '') + '>' + esc(n.text) + '</div>' +
               '<div class="small muted mt-1">' + esc(TYPE_LABELS[n.type] || n.type) + ' · ' + fmtRelative(n.createdAt) + '</div></div>' +
               '<div class="row" style="gap:6px">' +
-                (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link data-opennotif="' + esc(n.id) + '" href="' + esc(notifHref(n)) + '">افتح</a>' : '') +
-                (n.read ? '' : '<button class="btn btn-ghost btn-sm" data-read="' + esc(n.id) + '">تعليم كمقروء</button>') +
+                (notifHref(n) ? '<a class="btn btn-ghost btn-sm" data-link data-opennotif="' + esc(n.id) + '" href="' + esc(notifHref(n)) + '">' + esc(ui('me.nt.open')) + '</a>' : '') +
+                (n.read ? '' : '<button class="btn btn-ghost btn-sm" data-read="' + esc(n.id) + '">' + esc(ui('me.nt.markRead')) + '</button>') +
                 '<button class="btn btn-ghost btn-sm" data-delnotif="' + esc(n.id) + '" style="color:var(--danger)">حذف</button>' +
               '</div>' +
             '</div></div>';
             }).join('') + '</div>';
         }).join('')
-      : '<div class="empty">مفيش إشعارات' + (type || unread || q || days ? ' بالفلتر ده' : ' لسه') + '</div>');
+      : '<div class="empty">' + esc((type || unread || q || days) ? ui('me.nt.emptyFiltered') : ui('me.nt.emptyAll')) + '</div>');
 
   const searchBtn = document.getElementById('notifSearchBtn');
   const searchInput = document.getElementById('notifSearch');
@@ -1986,8 +1993,8 @@ export async function notificationsPage() {
   const csvBtn = document.getElementById('notifCsv');
   if (csvBtn) {
     csvBtn.addEventListener('click', function () {
-      const rows = [['النوع', 'النص', 'التاريخ', 'الحالة']].concat(data.notifications.map(function (n) {
-        return [TYPE_LABELS[n.type] || n.type, String(n.text || '').replace(/"/g, '""'), fmtDateTime(n.createdAt), n.read ? 'مقروء' : 'غير مقروء'];
+      const rows = [[ui('me.nt.csvType'), ui('me.nt.csvText'), ui('me.nt.csvDate'), ui('me.nt.csvState')]].concat(data.notifications.map(function (n) {
+        return [TYPE_LABELS[n.type] || n.type, String(n.text || '').replace(/"/g, '""'), fmtDateTime(n.createdAt), n.read ? ui('me.nt.read') : ui('me.nt.unread')];
       }));
       const csv = rows.map(function (r) { return r.map(function (c) { return '"' + c + '"'; }).join(','); }).join('\r\n');
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
@@ -1997,7 +2004,7 @@ export async function notificationsPage() {
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      toast('اتصدّر ' + arPhrase(data.notifications.length, 'إشعار', 'إشعارين', 'إشعارات'), 'success');
+      toast(ui('me.nt.csvToast', { n: uiPlural('me.nt.count', data.notifications.length) }), 'success');
     });
   }
   main().querySelectorAll('[data-opennotif]').forEach(function (a) {
@@ -2008,13 +2015,13 @@ export async function notificationsPage() {
   const markAll = document.getElementById('markAll');
   if (markAll) markAll.addEventListener('click', async function () {
     await api('/notifications/read-all', { method: 'POST' });
-    toast('اتعلمت كل الإشعارات كمقروءة', 'success');
+    toast(ui('me.nt.markAllToast'), 'success');
     notificationsPage();
   });
   document.getElementById('clearRead').addEventListener('click', async function () {
     try {
       const res = await api('/notifications/clear-read', { method: 'POST' });
-      toast('اتحذف ' + arPhrase(res.deleted, 'إشعار مقروء', 'إشعارين مقروءين', 'إشعارات مقروءة'), 'success');
+      toast(ui('me.nt.clearedToast', { n: uiPlural('me.nt.cleared', res.deleted) }), 'success');
       notificationsPage();
     } catch (e) { toast(e.message, 'error'); }
   });
