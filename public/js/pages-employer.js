@@ -713,7 +713,12 @@ export async function applicantsPage(ctx) {
       method: 'POST',
       body: { ids: Array.from(selected), status: status, reason: reasonEl ? reasonEl.value : '' }
     });
-    toast(ui('emp.app.updatedToast', { n: uiPlural('emp.app.requestChip', res.updated) }) + (res.skipped ? ui('emp.app.skippedToast', { n: res.skipped }) : ''), 'success');
+    if (!res.updated && res.skipped) {
+      // مفيش طلب اتنقل: السبب أهم من العدّاد
+      toast(res.reason || ui('emp.app.skippedToast', { n: res.skipped }), 'error');
+    } else {
+      toast(ui('emp.app.updatedToast', { n: uiPlural('emp.app.requestChip', res.updated) }) + (res.skipped ? ui('emp.app.skippedToast', { n: res.skipped }) : ''), 'success');
+    }
     selected = new Set();
     applicantsPage(ctx);
   });
