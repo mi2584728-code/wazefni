@@ -198,89 +198,88 @@ export async function jobsPage() {
 
   main().innerHTML =
     '<div class="row-between mb-2">' +
-      '<div><h1 class="mb-0">الوظائف</h1><p class="muted mb-0" id="resultCount">جاري التحميل...</p></div>' +
+      '<div><h1 class="mb-0">' + esc(t('pub.jobs.title')) + '</h1><p class="muted mb-0" id="resultCount">' + esc(t('pub.jobs.loading')) + '</p></div>' +
       '<div class="row">' +
-        '<button class="btn btn-outline btn-sm" id="compareBar">مقارنة (0)</button>' +
-        '<button class="btn btn-outline btn-sm" id="bulkApplyBtn">تقديم على المختار</button>' +
-        '<button class="btn btn-outline btn-sm" id="saveSearchBtn">' + icon('bookmark', 15) + ' احفظ البحث</button>' +
+        '<button class="btn btn-outline btn-sm" id="compareBar">' + esc(t('pub.jobs.compareCount', { n: '\u20660\u2069' })) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="bulkApplyBtn">' + esc(t('pub.jobs.bulkApply')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="saveSearchBtn">' + icon('bookmark', 15) + ' ' + esc(t('pub.jobs.saveSearch')) + '</button>' +
       '</div>' +
     '</div>' +
     '<button class="btn btn-outline btn-block filters-toggle" id="filtersToggle">' +
-      icon('filter', 15) + ' الفلاتر والترتيب</button>' +
+      icon('filter', 15) + ' ' + esc(t('pub.jobs.filtersToggle')) + '</button>' +
     '<div class="jobs-layout">' +
       '<aside class="filters collapsed" id="filtersAside">' +
         '<div class="card">' +
           '<div class="search-input mb-1">' +
             '<span class="icon">' + icon('search') + '</span>' +
-            '<input class="input" id="qInput" list="qSuggest" placeholder="ابحث بكلمة" value="' + esc(filters.q) + '" />' +
+            '<input class="input" id="qInput" list="qSuggest" placeholder="' + esc(t('pub.jobs.searchPh')) + '" value="' + esc(filters.q) + '" />' +
             '<datalist id="qSuggest"></datalist>' +
           '</div>' +
-          '<div class="filter-group"><h4>المدينة</h4><div class="filter-list" data-filter="city">' +
-            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> كل المدن<span class="count">' + (meta.total || 0) + '</span></label>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fCity')) + '</h4><div class="filter-list" data-filter="city">' +
+            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.allCities')) + '<span class="count">' + (meta.total || 0) + '</span></label>' +
             meta.cities.map(function (c) {
               return '<label><input type="radio" name="city" value="' + esc(c.value) + '" ' + (filters.city === c.value ? 'checked' : '') + ' /> ' + esc(c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
           '</div></div>' +
-          '<div class="filter-group"><h4>طريقة العمل</h4><div class="filter-list" data-filter="mode">' +
-            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> الكل<span class="count">' + (meta.total || 0) + '</span></label>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fMode')) + '</h4><div class="filter-list" data-filter="mode">' +
+            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '<span class="count">' + (meta.total || 0) + '</span></label>' +
             meta.modes.map(function (c) {
               return '<label><input type="radio" name="mode" value="' + esc(c.value) + '" ' + (filters.mode === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.mode[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
           '</div></div>' +
-          '<div class="filter-group"><h4>نوع الدوام</h4><div class="filter-list" data-filter="type">' +
-            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> الكل<span class="count">' + (meta.total || 0) + '</span></label>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fType')) + '</h4><div class="filter-list" data-filter="type">' +
+            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '<span class="count">' + (meta.total || 0) + '</span></label>' +
             meta.types.map(function (c) {
               return '<label><input type="radio" name="type" value="' + esc(c.value) + '" ' + (filters.type === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.type[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
           '</div></div>' +
-          '<div class="filter-group"><h4>المستوى</h4><div class="filter-list" data-filter="seniority">' +
-            '<label><input type="radio" name="seniority" value="" ' + (filters.seniority ? '' : 'checked') + ' /> الكل</label>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fSeniority')) + '</h4><div class="filter-list" data-filter="seniority">' +
+            '<label><input type="radio" name="seniority" value="" ' + (filters.seniority ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '</label>' +
             meta.seniorities.map(function (c) {
               return '<label><input type="radio" name="seniority" value="' + esc(c.value) + '" ' + (filters.seniority === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.seniority[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
             }).join('') +
           '</div></div>' +
-          '<div class="filter-group"><h4>الحد الأدنى للراتب</h4>' +
-            '<input class="input" type="number" id="minSalary" placeholder="مثال: 15000" value="' + esc(filters.minSalary) + '" />' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fMinSalary')) + '</h4>' +
+            '<input class="input" type="number" id="minSalary" placeholder="' + esc(t('pub.jobs.minSalaryPh')) + '" value="' + esc(filters.minSalary) + '" />' +
           '</div>' +
-          '<div class="filter-group"><h4>أحدث إعلان</h4>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fPosted')) + '</h4>' +
             '<select class="select" id="postedDays">' +
-              '<option value="">أي وقت</option>' +
-              '<option value="1" ' + (filters.postedDays === '1' ? 'selected' : '') + '>آخر 24 ساعة</option>' +
-              '<option value="7" ' + (filters.postedDays === '7' ? 'selected' : '') + '>آخر أسبوع</option>' +
-              '<option value="30" ' + (filters.postedDays === '30' ? 'selected' : '') + '>آخر شهر</option>' +
+              '<option value="">' + esc(t('pub.jobs.anyTime')) + '</option>' +
+              '<option value="1" ' + (filters.postedDays === '1' ? 'selected' : '') + '>' + esc(t('pub.jobs.last24')) + '</option>' +
+              '<option value="7" ' + (filters.postedDays === '7' ? 'selected' : '') + '>' + esc(t('pub.jobs.lastWeek')) + '</option>' +
+              '<option value="30" ' + (filters.postedDays === '30' ? 'selected' : '') + '>' + esc(t('pub.jobs.lastMonth')) + '</option>' +
             '</select></div>' +
-          '<div class="filter-group"><h4>شركات موثقة فقط</h4>' +
-            '<label class="check"><input type="checkbox" id="verifiedOnly" ' + (filters.verified === '1' ? 'checked' : '') + ' /> موثقة فقط</label></div>' +
-          '<div class="filter-group"><h4>المسافة من موقعي</h4>' +
-            '<div class="row"><input class="input" type="number" id="maxKm" placeholder="كم" style="max-width:90px" value="' + esc(filters.maxKm || '') + '" />' +
-            '<button class="btn btn-outline btn-sm" id="geoBtn">حدد موقعي</button></div>' +
-            '<div class="hint" id="geoHint">' + (filters.lat ? 'المسافة مفعّلة' : 'يفضّل السماح بالموقع') + '</div></div>' +
-          '<div class="filter-group"><h4>الشركة</h4>' +
-            '<select class="select" id="companyFilter"><option value="">كل الشركات</option>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fVerified')) + '</h4>' +
+            '<label class="check"><input type="checkbox" id="verifiedOnly" ' + (filters.verified === '1' ? 'checked' : '') + ' /> ' + esc(t('pub.jobs.verifiedOnly')) + '</label></div>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fDistance')) + '</h4>' +
+            '<div class="row"><input class="input" type="number" id="maxKm" placeholder="' + esc(t('pub.jobs.kmPh')) + '" style="max-width:90px" value="' + esc(filters.maxKm || '') + '" />' +
+            '<button class="btn btn-outline btn-sm" id="geoBtn">' + esc(t('pub.jobs.geoBtn')) + '</button></div>' +
+            '<div class="hint" id="geoHint">' + esc(filters.lat ? t('pub.jobs.geoOn') : t('pub.jobs.geoHint')) + '</div></div>' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fCompany')) + '</h4>' +
+            '<select class="select" id="companyFilter"><option value="">' + esc(t('pub.jobs.allCompanies')) + '</option>' +
               meta.companies.map(function (c) {
                 return '<option value="' + esc(c.id) + '" ' + (filters.company === c.id ? 'selected' : '') + '>' + esc(c.name) + ' (' + c.count + ')</option>';
               }).join('') +
             '</select></div>' +
-          '<div class="filter-group"><h4>المهارة</h4><div class="row">' +
+          '<div class="filter-group"><h4>' + esc(t('pub.jobs.fSkill')) + '</h4><div class="row">' +
             meta.skills.slice(0, 12).map(function (sk) {
               return '<span class="chip chip-click ' + (filters.skill === sk.value ? 'chip-brand' : '') + '" data-skill-chip="' + esc(sk.value) + '">' +
                 esc(sk.value) + '</span>';
             }).join('') +
           '</div></div>' +
-          '<button class="btn btn-ghost btn-sm btn-block" id="clearFilters">مسح كل الفلاتر</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block" id="clearFilters">' + esc(t('pub.jobs.clearFilters')) + '</button>' +
         '</div>' +
       '</aside>' +
       '<div>' +
         '<div class="list-toolbar">' +
-          '<select class="select" id="sortSelect" style="max-width:200px" aria-label="الترتيب">' +
-            ['newest:الأحدث', 'salary:الأعلى راتباً', 'deadline:الأقرب انتهاءً', 'oldest:الأقدم', 'relevance:الأكثر صلة'].map(function (o) {
-              const parts = o.split(':');
-              return '<option value="' + parts[0] + '" ' + (filters.sort === parts[0] ? 'selected' : '') + '>' + parts[1] + '</option>';
+          '<select class="select" id="sortSelect" style="max-width:200px" aria-label="' + esc(t('pub.jobs.sortLabel')) + '">' +
+            ['newest', 'salary', 'deadline', 'oldest', 'relevance'].map(function (k) {
+              return '<option value="' + k + '" ' + (filters.sort === k ? 'selected' : '') + '>' + esc(t('pub.jobs.sort_' + k)) + '</option>';
             }).join('') +
           '</select>' +
           '<div id="activeChips" class="row"></div>' +
         '</div>' +
-        '<div id="jobList">' + loading('بندور على وظائف...') + '</div>' +
+        '<div id="jobList">' + loading(t('pub.jobs.loadingList')) + '</div>' +
         '<div class="pagination" id="pagination"></div>' +
       '</div>' +
     '</div>';
@@ -291,22 +290,22 @@ export async function jobsPage() {
     Object.keys(filters).forEach(function (k) { if (filters[k]) params.set(k, filters[k]); });
     params.set('limit', '8');
     const data = await api('/jobs?' + params.toString());
-    document.getElementById('resultCount').textContent = arPhrase(data.total, 'وظيفة مطابقة', 'وظيفتين مطابقتين', 'وظائف مطابقة');
+    document.getElementById('resultCount').textContent = tPlural('pub.jobs.resultCount', data.total);
     const list = document.getElementById('jobList');
     list.innerHTML = data.jobs.length
       ? data.jobs.map(function (j) {
           return jobCard(j, { compare: true });
         }).join('')
-      : '<div class="empty"><div class="icon">🔍</div><h3>مفيش نتائج بالفلاتر دي</h3><p>جرّب تشيل بعض الفلاتر أو تغيّر كلمة البحث.</p></div>';
+      : '<div class="empty"><div class="icon">🔍</div><h3>' + esc(t('pub.jobs.emptyTitle')) + '</h3><p>' + esc(t('pub.jobs.emptyBody')) + '</p></div>';
 
     // أزرار الصفحات
     const pg = document.getElementById('pagination');
     if (data.pages > 1) {
-      let html = '<button class="page-btn" data-page="' + (data.page - 1) + '" ' + (data.page === 1 ? 'disabled' : '') + '>السابق</button>';
+      let html = '<button class="page-btn" data-page="' + (data.page - 1) + '" ' + (data.page === 1 ? 'disabled' : '') + '>' + esc(t('pub.jobs.prev')) + '</button>';
       for (let i = 1; i <= data.pages; i++) {
         html += '<button class="page-btn ' + (i === data.page ? 'active' : '') + '" data-page="' + i + '">' + i + '</button>';
       }
-      html += '<button class="page-btn" data-page="' + (data.page + 1) + '" ' + (data.page === data.pages ? 'disabled' : '') + '>التالي</button>';
+      html += '<button class="page-btn" data-page="' + (data.page + 1) + '" ' + (data.page === data.pages ? 'disabled' : '') + '>' + esc(t('pub.jobs.next')) + '</button>';
       pg.innerHTML = html;
       pg.querySelectorAll('[data-page]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -335,7 +334,7 @@ export async function jobsPage() {
       return filters[k] && ['sort', 'page'].indexOf(k) === -1;
     });
     chips.innerHTML = active.map(function (k) {
-      const label = k === 'q' ? 'بحث: ' + filters[k] : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
+      const label = k === 'q' ? t('pub.jobs.chipSearch', { v: filters[k] }) : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
       return '<span class="chip chip-brand">' + esc(label) + '<span class="x" data-clear="' + k + '">×</span></span>';
     }).join('');
     chips.querySelectorAll('[data-clear]').forEach(function (x) {
@@ -382,15 +381,15 @@ export async function jobsPage() {
     load();
   });
   document.getElementById('geoBtn').addEventListener('click', function () {
-    if (!navigator.geolocation) return toast('المتصفح مش بيدعم تحديد الموقع', 'error');
+    if (!navigator.geolocation) return toast(t('pub.jobs.geoUnsupported'), 'error');
     navigator.geolocation.getCurrentPosition(function (pos) {
       filters.lat = pos.coords.latitude.toFixed(4);
       filters.lng = pos.coords.longitude.toFixed(4);
       if (!filters.maxKm) filters.maxKm = '30';
       document.getElementById('maxKm').value = filters.maxKm;
-      document.getElementById('geoHint').textContent = 'المسافة مفعّلة';
+      document.getElementById('geoHint').textContent = t('pub.jobs.geoOn');
       load();
-    }, function () { toast('مقدرناش نحدد موقعك', 'error'); });
+    }, function () { toast(t('pub.jobs.geoFailed'), 'error'); });
   });
   document.getElementById('maxKm').addEventListener('change', function (e) {
     filters.maxKm = e.target.value;
@@ -400,20 +399,20 @@ export async function jobsPage() {
   let compareIds = [];
   const compareBtn = document.getElementById('compareBar');
   function refreshCompare() {
-    compareBtn.textContent = 'مقارنة (' + compareIds.length + ')';
+    compareBtn.textContent = t('pub.jobs.compareCount', { n: '\u2066' + compareIds.length + '\u2069' });
   }
   compareBtn.addEventListener('click', function () {
-    if (compareIds.length < 2) return toast('اختار وظيفتين على الأقل', 'error');
+    if (compareIds.length < 2) return toast(t('pub.jobs.needTwo'), 'error');
     navigate('/compare?ids=' + compareIds.join(','));
   });
   document.getElementById('bulkApplyBtn').addEventListener('click', function () {
     if (!state.user) return navigate('/login?next=/jobs');
-    if (!compareIds.length) return toast('اختار وظيفة واحدة على الأقل', 'error');
+    if (!compareIds.length) return toast(t('pub.jobs.needOne'), 'error');
     openModal({
-      title: 'تقديم على ' + arPhrase(compareIds.length, 'وظيفة', 'وظيفتين', 'وظائف'),
-      body: '<p class="small muted">هيتم إرسال طلبك على الوظائف المختارة برسالة تعريفية واحدة. الوظائف اللي قدمت عليها قبل كده هتتخطى.</p>' +
-        '<div class="field"><label>رسالة تعريفية (اختياري)</label><textarea class="textarea" id="bulkCover" rows="4"></textarea></div>',
-      footer: '<button class="btn btn-primary" id="bulkSend">إرسال الطلبات</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: t('pub.jobs.bulkTitle', { n: tPlural('pub.jobs.jobUnit', compareIds.length) }),
+      body: '<p class="small muted">' + esc(t('pub.jobs.bulkBody')) + '</p>' +
+        '<div class="field"><label>' + esc(t('pub.jobs.bulkCoverLabel')) + '</label><textarea class="textarea" id="bulkCover" rows="4"></textarea></div>',
+      footer: '<button class="btn btn-primary" id="bulkSend">' + esc(t('pub.jobs.bulkSend')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#bulkSend').addEventListener('click', async function () {
           try {
@@ -422,7 +421,7 @@ export async function jobsPage() {
               body: { jobIds: compareIds.slice(), coverLetter: root.querySelector('#bulkCover').value, source: 'bulk' }
             });
             close();
-            toast('تم إرسال ' + arPhrase(res.created, 'طلب', 'طلبين', 'طلبات') + (res.skipped ? ' وتخطي ' + res.skipped : ''), 'success');
+            toast(t('pub.jobs.bulkSent', { n: tPlural('pub.jobs.appUnit', res.created), skipped: res.skipped ? t('pub.jobs.bulkSkipped', { n: '\u2066' + res.skipped + '\u2069' }) : '' }), 'success');
             compareIds = [];
             refreshCompare();
             navigate('/me/applications');
@@ -436,7 +435,7 @@ export async function jobsPage() {
   fToggle.addEventListener('click', function () {
     const aside = document.getElementById('filtersAside');
     aside.classList.toggle('collapsed');
-    fToggle.textContent = aside.classList.contains('collapsed') ? 'إظهار الفلاتر' : 'إخفاء الفلاتر';
+    fToggle.textContent = aside.classList.contains('collapsed') ? t('pub.jobs.showFilters') : t('pub.jobs.hideFilters');
   });
   document.getElementById('companyFilter').addEventListener('change', function (e) {
     filters.company = e.target.value;
@@ -478,11 +477,11 @@ export async function jobsPage() {
   document.getElementById('saveSearchBtn').addEventListener('click', function () {
     if (!state.user) return navigate('/login?next=/jobs');
     openModal({
-      title: 'حفظ البحث',
-      body: '<div class="field"><label>اسم البحث</label><input class="input" id="ssName" value="' +
-        esc((filters.q || 'كل الوظائف') + (filters.city ? ' في ' + filters.city : '')) + '" /></div>' +
-        '<label class="check"><input type="checkbox" id="ssAlerts" checked /> ابعتلي تنبيه لما تنزل وظائف جديدة</label>',
-      footer: '<button class="btn btn-primary" id="ssSave">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: t('pub.jobs.saveSearchTitle'),
+      body: '<div class="field"><label>' + esc(t('pub.jobs.searchName')) + '</label><input class="input" id="ssName" value="' +
+        esc((filters.q || t('pub.jobs.allJobsFallback')) + (filters.city ? ' ' + t('pub.jobs.inCity', { city: filters.city }) : '')) + '" /></div>' +
+        '<label class="check"><input type="checkbox" id="ssAlerts" checked /> ' + esc(t('pub.jobs.alertNewJobs')) + '</label>',
+      footer: '<button class="btn btn-primary" id="ssSave">' + esc(t('pub.jobs.saveBtn')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#ssSave').addEventListener('click', async function () {
           await api('/saved-searches', {
@@ -494,7 +493,7 @@ export async function jobsPage() {
             }
           });
           close();
-          toast('تم حفظ البحث', 'success');
+          toast(t('pub.jobs.searchSaved'), 'success');
         });
       }
     });
