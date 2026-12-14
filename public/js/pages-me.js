@@ -87,7 +87,7 @@ export async function profilePage() {
         '</div>' +
       '</div>' +
       '<div class="stack">' +
-        '<form class="card" id="profileForm">' +
+        '<form class="card" id="profileForm" novalidate>' +
           '<h3>' + esc(ui('me.pf.basicTitle')) + '</h3>' +
           '<div class="grid grid-2">' +
             '<div class="field"><label>' + esc(ui('me.pf.fName')) + '</label><input class="input" name="name" value="' + esc(u.name) + '" /></div>' +
@@ -155,7 +155,13 @@ export async function profilePage() {
     const v = input.value.trim();
     // كان بيرجع بالسكوت لما الحقل فاضي — المستخدم يشوف الزرار «مش شغال»
     if (!v) { toast(ui('me.pf.needSkill'), 'error'); input.focus(); return; }
-    if (skills.indexOf(v) === -1) skills.push(v);
+    // «JAVASCRIPT» جنب «javascript» كانت بتتضاف مرتين — المقارنة بحروف صغيرة
+    if (skills.some(function (s2) { return String(s2).toLowerCase() === v.toLowerCase(); })) {
+      toast(ui('emp.ed.errSkillDup', { s: v }), 'error');
+      input.value = '';
+      return;
+    }
+    skills.push(v);
     input.value = '';
     renderSkills();
   }
@@ -281,6 +287,15 @@ export async function profilePage() {
 
   document.getElementById('profileForm').addEventListener('submit', async function (e) {
     e.preventDefault();
+    // قبل كده: قيمة برّه المدى (سنوات خبرة 999) كانت بتوقف الإرسال بفقاعة
+    // المتصفح بالإنجليزي من غير أي رسالة مننا، فالزرار يبان «مش شغال»
+    const yearsEl = e.target.querySelector('[name="years"]');
+    const yearsVal = Number(yearsEl.value);
+    if (yearsEl.value !== '' && (!Number.isFinite(yearsVal) || yearsVal < 0 || yearsVal > 60)) {
+      toast(ui('me.pf.errYears'), 'error');
+      yearsEl.focus();
+      return;
+    }
     const data2 = formData(e.target);
     try {
       const res = await api('/me/profile', {

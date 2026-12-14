@@ -386,6 +386,19 @@ export function dtFields(idPrefix, isoValue) {
     '</div>';
 }
 
+// أي حقل بيمنع الإرسال (required/min/max/pattern) كان المتصفح بيوقف الفورم
+// بفقاعة إنجليزي من عنده من غير أي رسالة مننا — فالمستخدم يشوف الزرار «مش شغال».
+// بنضيف توست عربي مرة واحدة لكل محاولة، وبنسيب الفقاعة توضّح الحقل نفسه.
+if (typeof document !== 'undefined') {
+  document.addEventListener('invalid', function (e) {
+    const el = e.target;
+    if (!el || el.__wzInvalidToasted) return;
+    el.__wzInvalidToasted = true;
+    setTimeout(function () { el.__wzInvalidToasted = false; }, 1500);
+    toast(_t('common.invalidField'), 'error');
+  }, true);
+}
+
 // معاينة عربية للميعاد المختار: شكل الحقلين نفسه بيحكمه المتصفح (بيقدر يعرض 12/17/2026)،
 // فبنكتب تحتهم الميعاد بالعربي عشان المستخدم يشوف اللي اختاره من غير لبس.
 if (typeof document !== 'undefined') {
