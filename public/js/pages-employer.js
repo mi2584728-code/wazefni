@@ -1915,7 +1915,7 @@ export async function comparePage(ctx) {
       cands.map(function (c) {
         const a = c.applicant || {};
         return '<th style="min-width:170px">' +
-          '<div class="row" style="gap:8px;align-items:center">' + avatar(a.name || '؟', a.avatarColor) +
+          '<div class="row" style="gap:8px;align-items:center">' + avatar(a) +
           '<a data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(a.name || ui('emp.cmp.applicantFallback')) + '</a></div>' +
           '<div class="small muted">' + esc(a.title || '') + '</div>' +
           (c.id === data.best ? '<span class="badge badge-ok">' + esc(ui('emp.cmp.best')) + '</span>' : '') + '</th>';
