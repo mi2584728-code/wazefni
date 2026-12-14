@@ -380,7 +380,27 @@ export function dtFields(idPrefix, isoValue) {
   return '<div class="row" style="gap:8px">' +
     '<input class="input" type="date" id="' + idPrefix + 'Date" value="' + d + '" style="flex:1" />' +
     '<input class="input" type="time" id="' + idPrefix + 'Time" value="' + t + '" style="max-width:140px" />' +
+    '</div>' +
+    '<div class="small muted" id="' + idPrefix + 'Preview" style="margin-top:6px">' +
+      (d && t ? esc(fmtDateTime(new Date(d + 'T' + t).toISOString())) : '') +
     '</div>';
+}
+
+// معاينة عربية للميعاد المختار: شكل الحقلين نفسه بيحكمه المتصفح (بيقدر يعرض 12/17/2026)،
+// فبنكتب تحتهم الميعاد بالعربي عشان المستخدم يشوف اللي اختاره من غير لبس.
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', function (e) {
+    const el = e.target;
+    if (!el || !el.id || !/(Date|Time)$/.test(el.id)) return;
+    const prefix = el.id.replace(/(Date|Time)$/, '');
+    const box = document.getElementById(prefix + 'Preview');
+    const dEl = document.getElementById(prefix + 'Date');
+    const tEl = document.getElementById(prefix + 'Time');
+    if (!box || !dEl || !tEl) return;
+    if (!dEl.value || !tEl.value) { box.textContent = ''; return; }
+    const dt = new Date(dEl.value + 'T' + tEl.value);
+    box.textContent = isNaN(dt.getTime()) ? '' : fmtDateTime(dt.toISOString());
+  });
 }
 
 export function dtFieldsValue(root, idPrefix) {
