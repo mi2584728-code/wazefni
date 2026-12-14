@@ -395,7 +395,12 @@ if (typeof document !== 'undefined') {
     if (!el || el.__wzInvalidToasted) return;
     el.__wzInvalidToasted = true;
     setTimeout(function () { el.__wzInvalidToasted = false; }, 1500);
-    toast(_t('common.invalidField'), 'error');
+    // اسم الحقل من اللابل بتاعه عشان الرسالة تقول إيه اللي محتاج تصحيح مش «فيه حاجة غلط»
+    const fieldBox = el.closest ? el.closest('.field') : null;
+    const labelEl = (fieldBox && fieldBox.querySelector('label')) || (el.closest ? el.closest('label') : null);
+    const label = labelEl ? String(labelEl.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 36) : '';
+    if (el.type === 'checkbox') { toast(_t('common.invalidCheckbox'), 'error'); return; }
+    toast(label ? _t('common.invalidFieldNamed', { f: label }) : _t('common.invalidField'), 'error');
   }, true);
 }
 
