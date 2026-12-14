@@ -1169,6 +1169,8 @@ export const STRINGS = {
   'emp.apd.expiresLabel': { ar: 'آخر ميعاد للرد', en: 'Reply deadline' },
   'emp.apd.noteApplicantLabel': { ar: 'ملاحظة للمتقدم (اختياري)', en: 'Note to the applicant (optional)' },
   'emp.apd.sendOffer': { ar: 'ابعت العرض', en: 'Send offer' },
+  'emp.apd.errExpiryPast': { ar: 'آخر موعد للرد على العرض لازم يكون بعد النهاردة', en: 'The offer reply deadline must be in the future' },
+  'emp.apd.errStartPast': { ar: 'تاريخ بداية العمل لازم يكون النهاردة أو بعد كده', en: 'The start date must be today or later' },
   'emp.apd.needSalary': { ar: 'اكتب الراتب الشهري الأول', en: 'Enter the monthly salary first' },
   'emp.apd.offerSentToast': { ar: 'اتبعت العرض للمتقدم', en: 'Offer sent to the applicant' },
   'emp.apd.offerFailToast': { ar: 'مش عارف أبعت العرض', en: 'Could not send the offer' },

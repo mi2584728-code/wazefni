@@ -1801,6 +1801,10 @@ export async function applicantPage(ctx) {
           const btn = root.querySelector('#ofSend');
           const salary = Number(root.querySelector('#ofSalary').value);
           if (!salary || salary <= 0) { toast(ui('emp.apd.needSalary')); root.querySelector('#ofSalary').focus(); return; }
+          const expVal = root.querySelector('#ofExpires').value;
+          if (expVal && new Date(expVal + 'T23:59:59').getTime() < Date.now()) { toast(ui('emp.apd.errExpiryPast'), 'error'); root.querySelector('#ofExpires').focus(); return; }
+          const startVal = root.querySelector('#ofStart').value;
+          if (startVal && new Date(startVal + 'T00:00:00').getTime() < Date.now() - 86400000) { toast(ui('emp.apd.errStartPast'), 'error'); root.querySelector('#ofStart').focus(); return; }
           btn.disabled = true;
           try {
             await api('/applications/' + encodeURIComponent(id) + '/offer', {
