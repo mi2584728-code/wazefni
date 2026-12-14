@@ -217,7 +217,8 @@ export async function reportPage() {
   main().innerHTML =
     '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.rep.sub')) + '</p></div>' +
-      '<div class="row"><button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="exportReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.export')) + '</button>' +
+      '<button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/employer" data-link>' + esc(ui('emp.rep.back')) + '</a></div></div>' +
     '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || ui('emp.rep.companyFallback')) + '</h2>' +
       '<p class="muted small">' + esc(ui('emp.rep.date', { d: fmtDate(new Date().toISOString()) })) + '</p>' +
@@ -242,6 +243,16 @@ export async function reportPage() {
       '</tbody></table></div>' +
     '</div>';
   document.getElementById('printReport').addEventListener('click', function () { window.print(); });
+  document.getElementById('exportReport').addEventListener('click', function () {
+    if (!stats.byJob.length) { toast(ui('emp.rep.exportEmpty'), 'error'); return; }
+    try {
+      const a = document.createElement('a');
+      a.href = '/api/employer/report.csv';
+      a.download = 'employer-report.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      toast(ui('emp.rep.exportedToast') + ' — ' + uiPlural('emp.rep.exportedChip', stats.byJob.length), 'success');
+    } catch (err) { toast(err.message || ui('emp.rep.exportEmpty'), 'error'); }
+  });
 }
 
 // ---------- وظائفي ----------
