@@ -681,7 +681,8 @@ export async function jobPage(ctx) {
         }).join('')
       : '<div class="empty">' + esc(t('pub.job.qaEmpty')) + '</div>';
   }
-  await loadQA();
+  // تحميل الأسئلة بيتعمل بعد ربط كل الأزرار — لو استنيناه هنا، الصفحة بتظهر
+  // وفيه لحظة الأزرار (قدّم/حفظ/تنبيه/مشاركة) مابتعملش حاجة لحد ما الطلب يرجع.
   const qaForm = document.getElementById('qaForm');
   if (qaForm) {
     qaForm.addEventListener('submit', async function (e) {
@@ -767,6 +768,8 @@ export async function jobPage(ctx) {
       openModal({ title: t('pub.job.jobLinkTitle'), body: '<input class="input" value="' + esc(url) + '" readonly />' });
     }
   });
+  // آخر حاجة: الأسئلة والأجوبة بتحمّل في الخلفية
+  loadQA().catch(function () {});
 }
 
 function openApplyModal(job) {

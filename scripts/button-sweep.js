@@ -96,11 +96,18 @@ async function login(page) {
           if (!b) return { found: false, count: same.length };
           if (b.disabled) return { found: true, disabled: true };
           const out = { found: true, disabled: false, blank: b.getAttribute('target') === '_blank', href: (b.getAttribute('href') || '').slice(0, 60) };
-          b.click();
+          // بنرجّع مكان الزرار ونعمل كليك ماوس حقيقي بعدين — element.click() مش بيحرّك كل الأزرار
+          b.scrollIntoView({ block: 'center' });
+          const r = b.getBoundingClientRect();
+          out.x = Math.round(r.left + r.width / 2);
+          out.y = Math.round(r.top + r.height / 2);
+          out.visible = r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1;
+          if (!out.visible) b.click();
           return out;
         }, FILTER_FN, label, occurrence);
         if (!clicked.found) { console.log('  (مفيش زرار «' + label + '» بعد إعادة التحميل في ' + route + ')'); continue; }
         if (clicked.disabled) { skippedDisabled.push(route + ' → «' + label + '»'); continue; }
+        if (clicked.visible) await page.mouse.click(clicked.x, clicked.y);
         await sleep(SETTLE);
         let after = null;
         try {
