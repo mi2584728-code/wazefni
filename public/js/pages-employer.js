@@ -1076,33 +1076,33 @@ export async function teamPage() {
   const data = await api('/employer/team');
   const hire = await api('/employer/time-to-hire').catch(function () { return { averageDays: null, byStage: [], rows: [] }; });
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">فريق التوظيف</h1>' +
-      '<p class="muted mb-0">أي عضو في الفريق بيشوف نفس الإعلانات والمتقدمين.</p></div>' +
-      '<button class="btn btn-primary btn-sm" id="addMember">' + icon('plus', 15) + ' إضافة عضو</button></div>' +
-    '<div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>الاسم</th><th>البريد</th><th>المسمى</th><th></th></tr></thead><tbody>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.team.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('emp.team.sub')) + '</p></div>' +
+      '<button class="btn btn-primary btn-sm" id="addMember">' + icon('plus', 15) + ' ' + esc(ui('emp.team.add')) + '</button></div>' +
+    '<div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.team.thName')) + '</th><th>' + esc(ui('emp.team.thEmail')) + '</th><th>' + esc(ui('emp.team.thTitle')) + '</th><th></th></tr></thead><tbody>' +
       (data.members.length ? data.members.map(function (m) {
-        return '<tr><td><strong>' + esc(m.name) + '</strong>' + (m.isOwner ? ' <span class="chip">صاحب الحساب</span>' : '') + '</td>' +
+        return '<tr><td><strong>' + esc(m.name) + '</strong>' + (m.isOwner ? ' <span class="chip">' + esc(ui('emp.team.owner')) + '</span>' : '') + '</td>' +
           '<td class="small" dir="ltr">' + esc(m.email) + '</td>' +
           '<td class="small">' + esc(m.jobTitle || '—') + '</td>' +
-          '<td>' + (m.isOwner ? '' : '<button class="btn btn-ghost btn-sm" data-remove="' + esc(m.id) + '" style="color:var(--danger)">إزالة</button>') + '</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="muted">مفيش أعضاء غيرك</td></tr>') +
+          '<td>' + (m.isOwner ? '' : '<button class="btn btn-ghost btn-sm" data-remove="' + esc(m.id) + '" style="color:var(--danger)">' + esc(ui('emp.team.remove')) + '</button>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="muted">' + esc(ui('emp.team.empty')) + '</td></tr>') +
     '</tbody></table></div></div>' +
-    '<div class="card mt-2"><h3 class="mb-1">زمن الوصول للتعيين</h3>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.team.timeToHire')) + '</h3>' +
       (hire.averageDays === null
-        ? '<p class="muted small">لسه مفيش تعيينات محسوبة — أول ما تعيّن حد هيتحسب المتوسط.</p>'
-        : '<div class="row-between"><span class="muted small">متوسط الأيام من التقديم للتعيين</span><strong>' + arPhrase(hire.averageDays, 'يوم', 'يومين', 'أيام') + '</strong></div>' +
+        ? '<p class="muted small">' + esc(ui('emp.team.noHires')) + '</p>'
+        : '<div class="row-between"><span class="muted small">' + esc(ui('emp.team.avgDays')) + '</span><strong>' + uiPlural('emp.team.days', hire.averageDays) + '</strong></div>' +
           '<div class="grid grid-3 mt-2" style="gap:10px">' + hire.byStage.filter(function (s) { return s.avgDays !== null; }).map(function (s) {
-            return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' + arPhrase(s.avgDays, 'يوم', 'يومين', 'أيام') + '</div></div>';
+            return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' + uiPlural('emp.team.days', s.avgDays) + '</div></div>';
           }).join('') + '</div>') +
     '</div>';
 
   document.getElementById('addMember').addEventListener('click', function () {
     openModal({
-      title: 'إضافة عضو للفريق',
-      body: '<p class="small muted">العضو لازم يكون عنده حساب صاحب عمل على وظفني بنفس البريد.</p>' +
-        '<div class="field"><label>البريد الإلكتروني</label><input class="input" id="memberEmail" dir="ltr" /></div>' +
-        '<div class="field"><label>المسمى الوظيفي (اختياري)</label><input class="input" id="memberTitle" /></div>',
-      footer: '<button class="btn btn-primary" id="doAdd">إضافة</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: ui('emp.team.modalTitle'),
+      body: '<p class="small muted">' + esc(ui('emp.team.modalBody')) + '</p>' +
+        '<div class="field"><label>' + esc(ui('emp.team.email')) + '</label><input class="input" id="memberEmail" dir="ltr" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.team.jobTitle')) + '</label><input class="input" id="memberTitle" /></div>',
+      footer: '<button class="btn btn-primary" id="doAdd">' + esc(ui('emp.team.addAction')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#doAdd').addEventListener('click', async function () {
           try {
@@ -1111,7 +1111,7 @@ export async function teamPage() {
               body: { email: root.querySelector('#memberEmail').value, jobTitle: root.querySelector('#memberTitle').value }
             });
             close();
-            toast('اتضاف العضو', 'success');
+            toast(ui('emp.team.addedToast'), 'success');
             teamPage();
           } catch (err) { toast(err.message, 'error'); }
         });
@@ -1123,7 +1123,7 @@ export async function teamPage() {
     b.addEventListener('click', async function () {
       try {
         await api('/employer/team/' + b.getAttribute('data-remove'), { method: 'DELETE' });
-        toast('اتشال العضو', 'success');
+        toast(ui('emp.team.removedToast'), 'success');
         teamPage();
       } catch (err) { toast(err.message, 'error'); }
     });
@@ -1144,38 +1144,38 @@ export async function interviewsPage() {
   function card(i) {
     const when = new Date(i.when);
     const statusChip = i.status === 'cancelled'
-      ? '<span class="chip chip-danger">ملغية</span>'
-      : (when.getTime() >= now ? '<span class="chip chip-brand">قادمة</span>' : '<span class="chip">خلصت</span>');
+      ? '<span class="chip chip-danger">' + esc(ui('emp.iv.chipCancelled')) + '</span>'
+      : (when.getTime() >= now ? '<span class="chip chip-brand">' + esc(ui('emp.iv.chipUpcoming')) + '</span>' : '<span class="chip">' + esc(ui('emp.iv.chipDone')) + '</span>');
     return '<div class="card" style="padding:14px" data-ivjob="' + esc((i.job && i.job.id) || '') + '" data-ivname="' + esc((i.with && i.with.name) || '') + '">' +
-      '<div class="row-between mb-1"><strong>' + esc((i.with && i.with.name) || 'متقدم') + '</strong>' + statusChip + '</div>' +
+      '<div class="row-between mb-1"><strong>' + esc((i.with && i.with.name) || ui('emp.iv.unknownApplicant')) + '</strong>' + statusChip + '</div>' +
       '<div class="small muted mb-1">' + esc((i.job && i.job.title) || '') + '</div>' +
       '<div class="small">' + icon('clock', 14) + ' ' + esc(fmtDateTime(i.when)) + ' · ' + esc(LABELS.ivMode[i.mode] || LABELS.ivMode.onsite) + '</div>' +
       (i.location ? '<div class="small muted">' + esc(i.location) + '</div>' : '') +
       (i.notes ? '<p class="small mt-1 mb-0">' + esc(i.notes) + '</p>' : '') +
       '<div class="row mt-2" style="flex-wrap:wrap;gap:8px">' +
-        '<button class="btn btn-outline btn-sm" data-reschedule="' + esc(i.id) + '">إعادة جدولة</button>' +
-        '<button class="btn btn-outline btn-sm" data-feedback="' + esc(i.id) + '">تقييم</button>' +
-        '<button class="btn btn-ghost btn-sm" data-copyiv="' + esc(i.id) + '">انسخ التفاصيل</button>' +
-        (i.status !== 'cancelled' && when.getTime() >= now ? '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">إلغاء</button>' : '') +
+        '<button class="btn btn-outline btn-sm" data-reschedule="' + esc(i.id) + '">' + esc(ui('emp.iv.reschedule')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" data-feedback="' + esc(i.id) + '">' + esc(ui('emp.iv.feedback')) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-copyiv="' + esc(i.id) + '">' + esc(ui('emp.iv.copy')) + '</button>' +
+        (i.status !== 'cancelled' && when.getTime() >= now ? '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">' + esc(ui('emp.iv.cancel')) + '</button>' : '') +
       '</div>' +
-      (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">طلب تغيير الميعاد: ' + esc(i.changeRequested.reason) + '</div>' : '') +
+      (i.changeRequested ? '<div class="small mt-1" style="color:var(--accent)">' + esc(ui('emp.iv.changeRequested', { reason: i.changeRequested.reason })) + '</div>' : '') +
       '</div>';
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">المقابلات</h1>' +
-      '<p class="muted mb-0">كل مقابلات فريقك مع المتقدمين، وإعادة الجدولة والتقييم من نفس المكان.</p></div>' +
-      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/employer/interviews.csv">تصدير CSV</a>' +
-      '<a class="btn btn-ghost btn-sm" href="/employer/applicants" data-link>المتقدمون</a></div></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.iv.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('emp.iv.sub')) + '</p></div>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/api/employer/interviews.csv">' + esc(ui('emp.iv.export')) + '</a>' +
+      '<a class="btn btn-ghost btn-sm" href="/employer/applicants" data-link>' + esc(ui('emp.iv.applicants')) + '</a></div></div>' +
     '<div class="grid grid-4 mb-2" style="gap:10px">' +
-      '<div class="stat"><div class="label">قادمة</div><div class="value">' + upcoming.length + '</div></div>' +
-      '<div class="stat"><div class="label">النهاردة</div><div class="value">' + all.filter(function (i) { return new Date(i.when).toDateString() === new Date().toDateString() && i.status !== 'cancelled'; }).length + '</div></div>' +
-      '<div class="stat"><div class="label">الأسبوع ده</div><div class="value">' + all.filter(function (i) { const t = new Date(i.when).getTime(); return t >= now && t < now + 7 * 86400000 && i.status !== 'cancelled'; }).length + '</div></div>' +
-      '<div class="stat"><div class="label">ملغية</div><div class="value">' + all.filter(function (i) { return i.status === 'cancelled'; }).length + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiUpcoming')) + '</div><div class="value">' + upcoming.length + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiToday')) + '</div><div class="value">' + all.filter(function (i) { return new Date(i.when).toDateString() === new Date().toDateString() && i.status !== 'cancelled'; }).length + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiWeek')) + '</div><div class="value">' + all.filter(function (i) { const t = new Date(i.when).getTime(); return t >= now && t < now + 7 * 86400000 && i.status !== 'cancelled'; }).length + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiCancelled')) + '</div><div class="value">' + all.filter(function (i) { return i.status === 'cancelled'; }).length + '</div></div>' +
     '</div>' +
     '<div class="row mb-2" style="gap:8px;flex-wrap:wrap">' +
-      '<input class="input" id="ivSearch" placeholder="ابحث باسم المتقدم..." style="max-width:260px" autocomplete="off" />' +
-      '<select class="select" id="ivJob" style="max-width:260px"><option value="">كل الوظائف</option>' +
+      '<input class="input" id="ivSearch" placeholder="' + esc(ui('emp.iv.searchPlaceholder')) + '" style="max-width:260px" autocomplete="off" />' +
+      '<select class="select" id="ivJob" style="max-width:260px"><option value="">' + esc(ui('emp.iv.allJobs')) + '</option>' +
         Array.from(new Set(all.map(function (i) { return i.job ? i.job.id + '|' + i.job.title : ''; }).filter(Boolean))).map(function (v) {
           const parts = v.split('|');
           return '<option value="' + esc(parts[0]) + '">' + esc(parts[1]) + '</option>';
@@ -1183,13 +1183,13 @@ export async function interviewsPage() {
       '</select>' +
       '<span class="small muted" id="ivCount"></span>' +
     '</div>' +
-    '<div class="card"><h3 class="mb-1">قادمة</h3>' +
+    '<div class="card"><h3 class="mb-1">' + esc(ui('emp.iv.sectionUpcoming')) + '</h3>' +
       (upcoming.length ? '<div class="grid grid-2" style="gap:10px">' + upcoming.map(card).join('') + '</div>'
-        : '<p class="muted small mb-0">مفيش مقابلات قادمة. حدد مقابلة من صفحة المتقدمين وهيظهر هنا.</p>') +
+        : '<p class="muted small mb-0">' + esc(ui('emp.iv.noUpcoming')) + '</p>') +
     '</div>' +
-    '<div class="card mt-2"><h3 class="mb-1">سابقة وملغية</h3>' +
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.iv.sectionPast')) + '</h3>' +
       (past.length ? '<div class="grid grid-2" style="gap:10px">' + past.map(card).join('') + '</div>'
-        : '<p class="muted small mb-0">مفيش مقابلات سابقة.</p>') +
+        : '<p class="muted small mb-0">' + esc(ui('emp.iv.noPast')) + '</p>') +
     '</div>';
 
   // فلتر بالاسم والوظيفة
@@ -1203,7 +1203,7 @@ export async function interviewsPage() {
       c.classList.toggle('hidden', !(okName && okJob));
       if (okName && okJob) shown++;
     });
-    document.getElementById('ivCount').textContent = arPhrase(shown, 'مقابلة ظاهرة', 'مقابلتين ظاهرين', 'مقابلات ظاهرة');
+    document.getElementById('ivCount').textContent = uiPlural('emp.iv.shown', shown);
   }
   document.getElementById('ivSearch').addEventListener('input', filterIv);
   document.getElementById('ivJob').addEventListener('change', filterIv);
@@ -1213,13 +1213,13 @@ export async function interviewsPage() {
     b.addEventListener('click', async function () {
       const iv = all.filter(function (x) { return x.id === b.getAttribute('data-copyiv'); })[0];
       if (!iv) return;
-      const text = 'مقابلة مع ' + ((iv.with && iv.with.name) || '') + '\n' +
-        'الوظيفة: ' + ((iv.job && iv.job.title) || '') + '\n' +
-        'الميعاد: ' + fmtDateTime(iv.when) + '\n' +
-        'المدة: ' + (iv.durationMin || 30) + ' دقيقة\n' +
-        (iv.mode === 'online' ? 'اللينك: ' + (iv.link || '') : 'المكان: ' + (iv.location || ''));
-      try { await navigator.clipboard.writeText(text); toast('اتنسخت تفاصيل المقابلة', 'success'); }
-      catch (e) { toast('مش عارف أنسخ — علّم النص بإيدك', 'error'); }
+      const text = ui('emp.iv.copyIntro', { name: (iv.with && iv.with.name) || '' }) + '\n' +
+        ui('emp.iv.copyJob', { title: (iv.job && iv.job.title) || '' }) + '\n' +
+        ui('emp.iv.copyWhen', { when: fmtDateTime(iv.when) }) + '\n' +
+        ui('emp.iv.copyDuration', { n: iv.durationMin || 30 }) + '\n' +
+        (iv.mode === 'online' ? ui('emp.iv.copyLink', { link: iv.link || '' }) : ui('emp.iv.copyPlace', { place: iv.location || '' }));
+      try { await navigator.clipboard.writeText(text); toast(ui('emp.iv.copiedToast'), 'success'); }
+      catch (e) { toast(ui('emp.iv.copyFailedToast'), 'error'); }
     });
   });
 
@@ -1230,18 +1230,18 @@ export async function interviewsPage() {
       const id = b.getAttribute('data-reschedule');
       const item = all.filter(function (i) { return i.id === id; })[0];
       openModal({
-        title: 'إعادة جدولة المقابلة',
-        body: '<div class="field"><label>الميعاد الجديد</label><input class="input" type="datetime-local" id="newWhen" value="' + (item ? new Date(item.when).toISOString().slice(0, 16) : '') + '" /></div>' +
-              '<div class="field"><label>ملاحظة (اختياري)</label><input class="input" id="newNote" /></div>',
-        footer: '<button class="btn btn-primary" id="doReschedule">حفظ الميعاد</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+        title: ui('emp.iv.rescheduleTitle'),
+        body: '<div class="field"><label>' + esc(ui('emp.iv.newWhen')) + '</label><input class="input" type="datetime-local" id="newWhen" value="' + (item ? new Date(item.when).toISOString().slice(0, 16) : '') + '" /></div>' +
+              '<div class="field"><label>' + esc(ui('emp.iv.noteOptional')) + '</label><input class="input" id="newNote" /></div>',
+        footer: '<button class="btn btn-primary" id="doReschedule">' + esc(ui('emp.iv.saveWhen')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#doReschedule').addEventListener('click', async function () {
             const when = root.querySelector('#newWhen').value;
-            if (!when) return toast('اختار الميعاد', 'error');
+            if (!when) return toast(ui('emp.iv.pickTime'), 'error');
             try {
               await api('/interviews/' + id, { method: 'PATCH', body: { when: new Date(when).toISOString(), notes: root.querySelector('#newNote').value } });
               close();
-              toast('اتغير الميعاد', 'success');
+              toast(ui('emp.iv.timeChangedToast'), 'success');
               reload();
             } catch (err) { toast(err.message, 'error'); }
           });
@@ -1254,17 +1254,17 @@ export async function interviewsPage() {
     b.addEventListener('click', function () {
       const id = b.getAttribute('data-feedback');
       openModal({
-        title: 'تقييم المقابلة',
-        body: '<div class="field"><label>التقييم من 1 لـ 5</label><select class="select" id="fbScore">' +
+        title: ui('emp.iv.feedbackTitle'),
+        body: '<div class="field"><label>' + esc(ui('emp.iv.scoreLabel')) + '</label><select class="select" id="fbScore">' +
                 [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + n + ' / 5</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>ملاحظات</label><textarea class="textarea" id="fbNote" rows="3"></textarea></div>',
-        footer: '<button class="btn btn-primary" id="doFeedback">حفظ التقييم</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+              '<div class="field"><label>' + esc(ui('emp.iv.notesLabel')) + '</label><textarea class="textarea" id="fbNote" rows="3"></textarea></div>',
+        footer: '<button class="btn btn-primary" id="doFeedback">' + esc(ui('emp.iv.saveFeedback')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#doFeedback').addEventListener('click', async function () {
             try {
               await api('/interviews/' + id + '/feedback', { method: 'POST', body: { score: Number(root.querySelector('#fbScore').value), notes: root.querySelector('#fbNote').value } });
               close();
-              toast('اتحفظ التقييم', 'success');
+              toast(ui('emp.iv.feedbackToast'), 'success');
               reload();
             } catch (err) { toast(err.message, 'error'); }
           });
@@ -1275,10 +1275,10 @@ export async function interviewsPage() {
 
   document.querySelectorAll('[data-cancel]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      if (!(await confirmDialog('إلغاء المقابلة', 'هيتبعت للمتقدم إن المقابلة اتلغت. تكمل؟', 'إلغاء المقابلة'))) return;
+      if (!(await confirmDialog(ui('emp.iv.cancelTitle'), ui('emp.iv.cancelBody'), ui('emp.iv.cancelOk')))) return;
       try {
         await api('/interviews/' + b.getAttribute('data-cancel'), { method: 'PATCH', body: { status: 'cancelled' } });
-        toast('اتلغت المقابلة', 'success');
+        toast(ui('emp.iv.cancelledToast'), 'success');
         reload();
       } catch (err) { toast(err.message, 'error'); }
     });

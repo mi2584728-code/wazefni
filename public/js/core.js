@@ -206,7 +206,9 @@ export const LABELS = {
     };
   },
   // طريقة المقابلة (online/onsite) — عشان مايطلعش كود إنجليزي جوه جملة عربية
-  ivMode: { online: 'أونلاين', onsite: 'من المكتب' },
+  get ivMode() {
+    return { online: _t('emp.m.online'), onsite: _t('emp.m.onsite') };
+  },
   // مصدر التقديم — القيم الداخلية (job-page, bulk, embed...) لازم تظهر بالعربي دايماً
   source: {
     'job-page': 'من صفحة الوظيفة', bulk: 'تقديم جماعي', shared: 'بحث مشترك',
