@@ -920,39 +920,39 @@ export async function companyPage() {
   if (!guard()) return;
   const c = state.user.company || {};
   main().innerHTML =
-    '<h1>صفحة الشركة</h1><p class="muted">البيانات دي بتظهر للمتقدمين على صفحة الشركة.</p>' +
+    '<h1>' + esc(ui('emp.co.title')) + '</h1><p class="muted">' + esc(ui('emp.co.sub')) + '</p>' +
     '<form class="card" id="companyForm" style="max-width:720px">' +
-      '<div class="field"><label>اسم الشركة</label><input class="input" name="name" value="' + esc(c.name || '') + '" /></div>' +
+      '<div class="field"><label>' + esc(ui('emp.co.name')) + '</label><input class="input" name="name" value="' + esc(c.name || '') + '" /></div>' +
       '<div class="grid grid-2">' +
-        '<div class="field"><label>المجال</label><input class="input" name="industry" value="' + esc(c.industry || '') + '" /></div>' +
-        '<div class="field"><label>حجم الشركة</label><input class="input" name="size" value="' + esc(c.size || '') + '" /></div>' +
-        '<div class="field"><label>المدينة</label><input class="input" name="city" value="' + esc(c.city || '') + '" /></div>' +
-        '<div class="field"><label>الموقع الإلكتروني</label><input class="input" name="website" value="' + esc(c.website || '') + '" dir="ltr" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.industry')) + '</label><input class="input" name="industry" value="' + esc(c.industry || '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.size')) + '</label><input class="input" name="size" value="' + esc(c.size || '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.city')) + '</label><input class="input" name="city" value="' + esc(c.city || '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.website')) + '</label><input class="input" name="website" value="' + esc(c.website || '') + '" dir="ltr" /></div>' +
       '</div>' +
-      '<div class="field"><label>عن الشركة</label><textarea class="textarea" name="about" rows="5">' + esc(c.about || '') + '</textarea></div>' +
+      '<div class="field"><label>' + esc(ui('emp.co.about')) + '</label><textarea class="textarea" name="about" rows="5">' + esc(c.about || '') + '</textarea></div>' +
       '<div class="grid grid-2">' +
-        '<div class="field"><label>الاسم بالإنجليزي (اختياري)</label><input class="input" dir="ltr" name="nameEn" value="' + esc(c.nameEn || '') + '" /></div>' +
-        '<div class="field"><label>المجال بالإنجليزي (اختياري)</label><input class="input" dir="ltr" name="industryEn" value="' + esc(c.industryEn || '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.nameEn')) + '</label><input class="input" dir="ltr" name="nameEn" value="' + esc(c.nameEn || '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.co.industryEn')) + '</label><input class="input" dir="ltr" name="industryEn" value="' + esc(c.industryEn || '') + '" /></div>' +
       '</div>' +
-      '<div class="field"><label>نبذة بالإنجليزي (اختياري)</label><textarea class="textarea" dir="ltr" name="aboutEn" rows="3">' + esc(c.aboutEn || '') + '</textarea></div>' +
-      '<button class="btn btn-primary" type="submit">حفظ</button>' +
+      '<div class="field"><label>' + esc(ui('emp.co.aboutEn')) + '</label><textarea class="textarea" dir="ltr" name="aboutEn" rows="3">' + esc(c.aboutEn || '') + '</textarea></div>' +
+      '<button class="btn btn-primary" type="submit">' + esc(ui('emp.co.save')) + '</button>' +
     '</form>' +
-    '<div class="card mt-2" style="max-width:720px"><h3>شعار الشركة</h3>' +
+    '<div class="card mt-2" style="max-width:720px"><h3>' + esc(ui('emp.co.logo')) + '</h3>' +
       '<div class="row">' +
-        (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover" />' : '<span class="muted small">مفيش شعار</span>') +
-        '<label class="btn btn-outline btn-sm" style="cursor:pointer">ارفع شعار' +
+        (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover" />' : '<span class="muted small">' + esc(ui('emp.co.noLogo')) + '</span>') +
+        '<label class="btn btn-outline btn-sm" style="cursor:pointer">' + esc(ui('emp.co.uploadLogo')) +
           '<input type="file" id="logoInput" accept="image/*" style="display:none" /></label>' +
       '</div></div>' +
-    '<div class="card mt-2" style="max-width:720px"><h3>صور المكتب</h3>' +
+    '<div class="card mt-2" style="max-width:720px"><h3>' + esc(ui('emp.co.photos')) + '</h3>' +
       '<div class="row" id="officePhotos" style="gap:8px;flex-wrap:wrap">' +
         (c.photos || []).map(function (src, i) {
           return '<span style="position:relative"><img src="' + esc(src) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px" />' +
             '<button class="icon-btn" data-delphoto="' + i + '" style="position:absolute;top:-6px;left:-6px;background:#fff;border-radius:50%">×</button></span>';
         }).join('') +
       '</div>' +
-      '<label class="btn btn-outline btn-sm mt-2" style="cursor:pointer">ضيف صور' +
+      '<label class="btn btn-outline btn-sm mt-2" style="cursor:pointer">' + esc(ui('emp.co.addPhotos')) +
         '<input type="file" id="photosInput" accept="image/*" multiple style="display:none" /></label>' +
-      '<p class="small muted mt-1">6 صور كحد أقصى.</p></div>';
+      '<p class="small muted mt-1">' + esc(ui('emp.co.photosMax')) + '</p></div>';
 
   document.getElementById('companyForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -962,7 +962,7 @@ export async function companyPage() {
       state.user.company = res.company;
       await api('/employer/company/i18n', { method: 'PUT', body: { nameEn: data.nameEn, aboutEn: data.aboutEn, industryEn: data.industryEn } }).catch(function () {});
       window.__wz.refreshHeader();
-      toast('تم حفظ بيانات الشركة', 'success');
+      toast(ui('emp.co.savedToast'), 'success');
       companyPage();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -988,7 +988,7 @@ export async function companyPage() {
       await uploadImages(e.target.files, '/employer/company/logo', 'logo');
       const me = await api('/auth/me');
       state.user = me.user;
-      toast('اترفع الشعار', 'success');
+      toast(ui('emp.co.logoToast'), 'success');
       companyPage();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -998,7 +998,7 @@ export async function companyPage() {
       await uploadImages(e.target.files, '/employer/company/photos', 'photos');
       const me = await api('/auth/me');
       state.user = me.user;
-      toast('اترفعت الصور', 'success');
+      toast(ui('emp.co.photosToast'), 'success');
       companyPage();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -1019,51 +1019,51 @@ export async function companyPage() {
   const embed = await api('/employer/embed-code').catch(function () { return { jobs: [] }; });
   if (integrations) {
     main().insertAdjacentHTML('beforeend',
-      '<div class="card mt-2" style="max-width:720px"><h3>التكاملات</h3>' +
-        '<div class="field"><label>Webhook لإشعار نظامك عند وصول طلب</label>' +
+      '<div class="card mt-2" style="max-width:720px"><h3>' + esc(ui('emp.co.integrations')) + '</h3>' +
+        '<div class="field"><label>' + esc(ui('emp.co.webhookLabel')) + '</label>' +
           '<input class="input" id="webhookUrl" dir="ltr" placeholder="https://example.com/hooks/wazefni" value="' + esc(integrations.webhookUrl) + '" />' +
-          '<div class="hint">لازم HTTPS. ' + (integrations.webhookLast ? 'آخر إرسال: ' + esc(integrations.webhookLast.at.slice(0, 16).replace('T', ' ')) + ' — ' + esc(String(integrations.webhookLast.status || '')) : 'لسه مفيش إرسال.') + '</div></div>' +
-        '<div class="row"><button class="btn btn-primary btn-sm" id="saveWebhook">حفظ Webhook</button>' +
-          '<button class="btn btn-outline btn-sm" id="rotateSecret">توليد سر التوقيع</button></div>' +
+          '<div class="hint">' + esc(ui('emp.co.webhookHttps')) + (integrations.webhookLast ? esc(ui('emp.co.webhookLast', { at: integrations.webhookLast.at.slice(0, 16).replace('T', ' '), status: String(integrations.webhookLast.status || '') })) : esc(ui('emp.co.webhookNever'))) + '</div></div>' +
+        '<div class="row"><button class="btn btn-primary btn-sm" id="saveWebhook">' + esc(ui('emp.co.saveWebhook')) + '</button>' +
+          '<button class="btn btn-outline btn-sm" id="rotateSecret">' + esc(ui('emp.co.rotateSecret')) + '</button></div>' +
         '<div class="divider"></div>' +
-        '<div class="field"><label>مفتاح API للشركة</label>' +
-          '<input class="input" id="apiKey" dir="ltr" readonly value="' + esc(integrations.apiKey || 'لسه مفيش مفتاح') + '" /></div>' +
-        '<div class="row"><button class="btn btn-outline btn-sm" id="genKey">توليد مفتاح</button>' +
-          '<button class="btn btn-ghost btn-sm" id="revokeKey" style="color:var(--danger)">إلغاء المفتاح</button></div>' +
-        '<p class="small muted">الاستخدام: <code dir="ltr">GET /api/public/v1/jobs</code> مع هيدر <code dir="ltr">X-API-Key</code></p>' +
+        '<div class="field"><label>' + esc(ui('emp.co.apiKey')) + '</label>' +
+          '<input class="input" id="apiKey" dir="ltr" readonly value="' + esc(integrations.apiKey || ui('emp.co.noKey')) + '" /></div>' +
+        '<div class="row"><button class="btn btn-outline btn-sm" id="genKey">' + esc(ui('emp.co.genKey')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm" id="revokeKey" style="color:var(--danger)">' + esc(ui('emp.co.revokeKey')) + '</button></div>' +
+        '<p class="small muted">' + esc(ui('emp.co.usage')) + '<code dir="ltr">GET /api/public/v1/jobs</code> ' + esc(ui('emp.co.withHeader')) + ' <code dir="ltr">X-API-Key</code></p>' +
         '<div class="divider"></div>' +
-        '<h4>تضمين نموذج التقديم في موقعك</h4>' +
+        '<h4>' + esc(ui('emp.co.embed')) + '</h4>' +
         (embed.jobs.length ? embed.jobs.slice(0, 3).map(function (j) {
           return '<div class="field"><label>' + esc(j.title) + '</label>' +
             '<textarea class="textarea" rows="2" readonly dir="ltr">' + esc(j.iframe) + '</textarea>' +
-            '<a class="small" href="' + esc(j.link) + '" target="_blank" rel="noopener">جرّب النموذج</a></div>';
-        }).join('') : '<p class="small muted">انشر وظيفة الأول عشان تحصل على كود التضمين.</p>') +
+            '<a class="small" href="' + esc(j.link) + '" target="_blank" rel="noopener">' + esc(ui('emp.co.tryForm')) + '</a></div>';
+        }).join('') : '<p class="small muted">' + esc(ui('emp.co.embedFirst')) + '</p>') +
       '</div>');
 
     document.getElementById('saveWebhook').addEventListener('click', async function () {
       try {
         await api('/employer/integrations', { method: 'PUT', body: { webhookUrl: document.getElementById('webhookUrl').value } });
-        toast('اتحفظ Webhook', 'success');
+        toast(ui('emp.co.webhookToast'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
     document.getElementById('rotateSecret').addEventListener('click', async function () {
       try {
         await api('/employer/integrations', { method: 'PUT', body: { rotateSecret: true } });
-        toast('اتولد سر التوقيع — احفظه عندك', 'success');
+        toast(ui('emp.co.secretToast'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
     document.getElementById('genKey').addEventListener('click', async function () {
       try {
         const res = await api('/employer/integrations', { method: 'PUT', body: { generateKey: true } });
         document.getElementById('apiKey').value = res.apiKey;
-        toast('اتولد مفتاح API', 'success');
+        toast(ui('emp.co.keyToast'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
     document.getElementById('revokeKey').addEventListener('click', async function () {
       try {
         await api('/employer/integrations', { method: 'PUT', body: { revokeKey: true } });
-        document.getElementById('apiKey').value = 'لسه مفيش مفتاح';
-        toast('اتلغى المفتاح', 'success');
+        document.getElementById('apiKey').value = ui('emp.co.noKey');
+        toast(ui('emp.co.revokedToast'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
   }
@@ -1434,29 +1434,29 @@ export async function settingsPage() {
   if (!guard()) return;
   const prefs = await api('/me/notification-settings');
   const labels = {
-    application: 'طلبات جديدة', message: 'الرسائل', job: 'وظائف جديدة',
-    interview: 'المقابلات', system: 'إشعارات النظام'
+    application: ui('emp.set.prefApplication'), message: ui('emp.set.prefMessage'), job: ui('emp.set.prefJob'),
+    interview: ui('emp.set.prefInterview'), system: ui('emp.set.prefSystem')
   };
   const me = state.user || {};
   main().innerHTML =
-    '<h1>الإعدادات</h1>' +
+    '<h1>' + esc(ui('emp.set.title')) + '</h1>' +
     '<div class="grid grid-2 mt-2">' +
-      '<div class="card"><h2 class="mb-1">الإشعارات</h2>' +
-        '<p class="muted small">اختار اللي عايز يوصلك إشعار بيه.</p>' +
+      '<div class="card"><h2 class="mb-1">' + esc(ui('emp.set.notifications')) + '</h2>' +
+        '<p class="muted small">' + esc(ui('emp.set.notificationsSub')) + '</p>' +
         Object.keys(labels).map(function (k) {
           return '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
             '<span>' + labels[k] + '</span>' +
             '<input type="checkbox" data-pref="' + k + '" ' + (prefs.settings[k] !== false ? 'checked' : '') + ' /></label>';
         }).join('') +
-        '<button class="btn btn-primary btn-sm mt-2" id="saveEmpPrefs">حفظ الإعدادات</button>' +
+        '<button class="btn btn-primary btn-sm mt-2" id="saveEmpPrefs">' + esc(ui('emp.set.save')) + '</button>' +
       '</div>' +
-      '<div class="card"><h2 class="mb-1">حسابك</h2>' +
+      '<div class="card"><h2 class="mb-1">' + esc(ui('emp.set.account')) + '</h2>' +
         '<p class="small mb-1"><strong>' + esc(me.name || '') + '</strong></p>' +
         '<p class="small muted" dir="ltr">' + esc(me.email || '') + '</p>' +
         '<div class="row mt-2" style="flex-wrap:wrap;gap:8px">' +
-          '<a class="btn btn-outline btn-sm" href="/employer/company" data-link>بيانات الشركة</a>' +
-          '<a class="btn btn-outline btn-sm" href="/employer/team" data-link>فريق التوظيف</a>' +
-          '<a class="btn btn-outline btn-sm" href="/me/settings" data-link>إعدادات الحساب العامة</a>' +
+          '<a class="btn btn-outline btn-sm" href="/employer/company" data-link>' + esc(ui('emp.set.companyData')) + '</a>' +
+          '<a class="btn btn-outline btn-sm" href="/employer/team" data-link>' + esc(ui('emp.set.team')) + '</a>' +
+          '<a class="btn btn-outline btn-sm" href="/me/settings" data-link>' + esc(ui('emp.set.general')) + '</a>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1466,7 +1466,7 @@ export async function settingsPage() {
     document.querySelectorAll('[data-pref]').forEach(function (c) { body[c.getAttribute('data-pref')] = c.checked; });
     try {
       await api('/me/notification-settings', { method: 'PATCH', body: body });
-      toast('اتحفظت الإعدادات', 'success');
+      toast(ui('emp.set.savedToast'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   });
 }
