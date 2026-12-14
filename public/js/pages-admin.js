@@ -279,7 +279,8 @@ export async function adminJobsPage() {
       '<td>' + j.applicants + '</td><td>' + j.views + '</td>' +
       '<td class="small muted">' + fmtDate(j.createdAt) + '</td>' +
       '<td class="row">' + (j.status !== 'published' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="approve">' + esc(ui('adm.publish')) + '</button>' : '') +
-      (j.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="close">' + esc(ui('adm.closeJob')) + '</button>' : '') +
+      (j.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" data-mod="' + esc(j.id) + '" data-act="close" data-apps="' + j.applicants + '">' + esc(ui('adm.closeJob')) + '</button>' : '') +
+      '<button class="btn btn-ghost btn-sm" data-deljob="' + esc(j.id) + '" data-apps="' + j.applicants + '" style="color:var(--danger)">' + esc(ui('adm.deleteJob')) + '</button>' +
       '</td></tr>';
   }
 
@@ -312,11 +313,30 @@ export async function adminJobsPage() {
   function bindMod() {
     document.querySelectorAll('[data-mod]').forEach(function (b) {
       b.addEventListener('click', async function () {
+        const act = b.getAttribute('data-act');
+        // قفل الإعلان بيسحب الطلبات الشغالة نهائيًا — كان بكليك واحد من غير أي تحذير
+        if (act === 'close') {
+          const apps = Number(b.getAttribute('data-apps') || 0);
+          const ok = await confirmDialog(ui('adm.closeJobTitle'), apps ? ui('adm.closeJobBodyN', { n: apps }) : ui('adm.closeJobBody'), ui('adm.closeJob'));
+          if (!ok) return;
+        }
         try {
-          await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
-            method: 'POST', body: { action: b.getAttribute('data-act') }
+          const res = await api('/admin/jobs/' + b.getAttribute('data-mod') + '/moderate', {
+            method: 'POST', body: { action: act }
           });
-          toast(ui('adm.actionDone'), 'success');
+          toast(act === 'close' && res && res.withdrawn ? ui('adm.closeJobDoneN', { n: res.withdrawn }) : ui('adm.actionDone'), 'success');
+          adminJobsPage();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    });
+    document.querySelectorAll('[data-deljob]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        const apps = Number(b.getAttribute('data-apps') || 0);
+        const ok = await confirmDialog(ui('adm.delJobTitle'), apps ? ui('adm.delJobBodyN', { n: apps }) : ui('adm.delJobBody'), ui('adm.deleteJob'));
+        if (!ok) return;
+        try {
+          const res = await api('/admin/jobs/' + b.getAttribute('data-deljob'), { method: 'DELETE' });
+          toast(ui('adm.delJobDone', { n: (res && res.removedApplications) || 0 }), 'success');
           adminJobsPage();
         } catch (err) { toast(err.message, 'error'); }
       });
