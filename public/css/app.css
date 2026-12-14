@@ -67,6 +67,8 @@ body {
 }
 
 h1, h2, h3, h4 { margin: 0 0 .4em; line-height: 1.35; font-weight: 700; }
+/* عنوان أو اسم طويل من غير مسافات (زي عنوان وظيفة ١٢٠ حرف) كان بيطلع بره الكارت والعمود */
+h1, h2, h3, h4, .job-title, .sum-line, .chip, .thread-item, .card strong { overflow-wrap: anywhere; word-break: break-word; }
 h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
 h2 { font-size: clamp(1.25rem, 2.2vw, 1.6rem); }
 h3 { font-size: 1.1rem; }
