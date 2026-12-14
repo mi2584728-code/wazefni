@@ -1547,22 +1547,28 @@ export async function applicantPage(ctx) {
   const a = app.applicant || {};
   const m = app.match || { total: 0, parts: {}, matchedSkills: [], missingSkills: [] };
   const partLabel = {
-    skills: 'المهارات', years: 'سنين الخبرة', city: 'المدينة', location: 'المدينة',
-    education: 'التعليم', title: 'المسمى الوظيفي', profile: 'اكتمال الملف', salary: 'الراتب'
+    skills: ui('emp.m.partSkills'), years: ui('emp.apd.partYears'),
+    city: ui('emp.m.partLocation'), location: ui('emp.m.partLocation'),
+    education: ui('emp.m.education'), title: ui('emp.apd.partTitle'),
+    profile: ui('emp.m.partProfile'), salary: ui('emp.of.salaryLabel')
+  };
+  const offerStatusText = {
+    sent: ui('emp.apd.offerPending'), accepted: ui('emp.apd.offerAccepted'),
+    declined: ui('emp.apd.offerDeclined'), cancelled: ui('emp.apd.offerCancelled')
   };
 
   main().innerHTML =
     '<div class="row-between mb-2"><div>' +
-      '<a class="small muted" data-link href="/employer/applicants">&larr; كل المتقدمين</a>' +
-      '<h1 class="mb-0">' + esc(a.name || 'متقدم') + '</h1>' +
+      '<a class="small muted" data-link href="/employer/applicants">&larr; ' + esc(ui('emp.apd.backAll')) + '</a>' +
+      '<h1 class="mb-0">' + esc(a.name || ui('emp.of.unknownApplicant')) + '</h1>' +
       '<p class="muted mb-0">' + esc(a.title || '') + (a.city ? ' — ' + esc(a.city) : '') +
-        ' · تقدم على <a data-link href="/employer/jobs/' + esc(app.jobId) + '/applicants">' + esc(app.job ? app.job.title : '') + '</a>' +
+        ' · ' + esc(ui('emp.apd.appliedTo')) + ' <a data-link href="/employer/jobs/' + esc(app.jobId) + '/applicants">' + esc(app.job ? app.job.title : '') + '</a>' +
         ' · ' + fmtRelative(app.createdAt) + '</p>' +
     '</div><div class="row">' + badge(app.status) +
-      '<button class="btn btn-outline btn-sm" id="printApp">تقرير للطباعة</button></div></div>' +
+      '<button class="btn btn-outline btn-sm" id="printApp">' + esc(ui('emp.apd.print')) + '</button></div></div>' +
 
     '<div class="grid grid-3 mb-2" style="align-items:start">' +
-      '<div class="card"><div class="stat"><div class="label">درجة التوافق</div><div class="value">' + (m.total || 0) + '%</div></div>' +
+      '<div class="card"><div class="stat"><div class="label">' + esc(ui('emp.apd.matchScore')) + '</div><div class="value">' + (m.total || 0) + '%</div></div>' +
         '<div class="mt-2">' + Object.keys(m.parts || {}).map(function (k) {
           const raw = Number(m.parts[k]) || 0;
           const v = Math.max(0, Math.min(100, Math.round(raw > 1 ? raw : raw * 100)));
@@ -1571,76 +1577,81 @@ export async function applicantPage(ctx) {
             '<div style="height:6px;width:' + v + '%;background:var(--brand);border-radius:6px"></div></div>';
         }).join('') + '</div></div>' +
 
-      '<div class="card"><h3 class="mt-0">بيانات التواصل</h3>' +
-        '<p class="small mb-1">الإيميل: <strong>' + esc(a.email || '—') + '</strong></p>' +
-        '<p class="small mb-1">الموبايل: <strong>' + esc(a.phone || '—') + '</strong></p>' +
-        '<p class="small mb-1">سنين الخبرة: <strong>' + (a.years || 0) + '</strong></p>' +
-        '<p class="small mb-1">اكتمال الملف: <strong>' + (a.completeness || 0) + '%</strong></p>' +
-        (a.cvFile ? '<a class="btn btn-outline btn-sm mt-2" href="' + esc(a.cvFile) + '" download>تحميل السيرة</a>' : '<p class="small muted mb-0">مفيش سيرة مرفوعة.</p>') +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('emp.apd.contact')) + '</h3>' +
+        '<p class="small mb-1">' + esc(ui('emp.apd.email')) + ': <strong dir="ltr" style="display:inline-block">' + esc(a.email || '—') + '</strong></p>' +
+        '<p class="small mb-1">' + esc(ui('emp.apd.phone')) + ': <strong dir="ltr" style="display:inline-block">' + esc(a.phone || '—') + '</strong></p>' +
+        '<p class="small mb-1">' + esc(ui('emp.apd.yearsLabel')) + ': <strong>' + (a.years || 0) + '</strong></p>' +
+        '<p class="small mb-1">' + esc(ui('emp.m.partProfile')) + ': <strong>\u2066' + (a.completeness || 0) + '%\u2069</strong></p>' +
+        (a.cvFile ? '<a class="btn btn-outline btn-sm mt-2" href="' + esc(a.cvFile) + '" download>' + esc(ui('emp.apd.downloadCv')) + '</a>' : '<p class="small muted mb-0">' + esc(ui('emp.apd.noCv')) + '</p>') +
       '</div>' +
 
-      '<div class="card"><h3 class="mt-0">إجراءات سريعة</h3>' +
-        '<label class="small muted">نقل لمرحلة</label>' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('emp.apd.quick')) + '</h3>' +
+        '<label class="small muted">' + esc(ui('emp.apd.moveStage')) + '</label>' +
         '<select class="select mb-2" id="stageSelect">' +
           [app.status].concat(APP_NEXT[app.status] || []).map(function (s) {
             return '<option value="' + s + '" ' + (s === app.status ? 'selected' : '') + '>' +
-              LABELS.stage[s] + (s === app.status ? ' (الحالية)' : '') + '</option>';
+              LABELS.stage[s] + (s === app.status ? ' (' + ui('emp.apd.currentStage') + ')' : '') + '</option>';
           }).join('') + '</select>' +
-        '<button class="btn btn-primary btn-sm mb-2" id="stageSave">حفظ المرحلة</button>' +
-        '<div class="row"><button class="btn btn-outline btn-sm" id="starBtn">' + (app.starred ? '★ مميز' : '☆ تمييز') + '</button>' +
+        '<button class="btn btn-primary btn-sm mb-2" id="stageSave">' + esc(ui('emp.apd.saveStage')) + '</button>' +
+        '<div class="row"><button class="btn btn-outline btn-sm" id="starBtn">' + esc(app.starred ? ui('emp.m.starred') : ui('emp.m.star')) + '</button>' +
         '<select class="select" id="ratingSelect" style="max-width:110px">' +
-          [0,1,2,3,4,5].map(function (r) { return '<option value="' + r + '" ' + ((app.rating || 0) === r ? 'selected' : '') + '>' + (r ? r + ' نجوم' : 'بدون تقييم') + '</option>'; }).join('') +
+          [0,1,2,3,4,5].map(function (r) {
+            return '<option value="' + r + '" ' + ((app.rating || 0) === r ? 'selected' : '') + '>' +
+              (r === 1 ? '1 ' + uiNoun('rating.stars', 'one')
+                : r === 2 ? '2 ' + uiNoun('rating.stars', 'two')
+                : r ? uiPlural('rating.stars', r) : ui('emp.apd.noRating')) + '</option>';
+          }).join('') +
         '</select></div>' +
-        '<button class="btn btn-outline btn-sm mt-2" id="inviteBtn">دعوة لمقابلة</button>' +
-        '<button class="btn btn-primary btn-sm mt-2" id="offerBtn">ابعت عرض عمل</button>' +
+        '<div class="row mt-2"><button class="btn btn-outline btn-sm" id="inviteBtn">' + esc(ui('emp.apd.invite')) + '</button>' +
+        '<button class="btn btn-primary btn-sm" id="offerBtn">' + esc(ui('emp.apd.sendOfferBtn')) + '</button></div>' +
       '</div>' +
     '</div>' +
 
     (myOffer ? '<div class="card mb-2" style="border-color:var(--brand)"><div class="row-between">' +
-      '<h3 class="mt-0 mb-0">عرض العمل المرسل</h3>' +
+      '<h3 class="mt-0 mb-0">' + esc(ui('emp.apd.offerSent')) + '</h3>' +
       '<span class="chip ' + (myOffer.status === 'accepted' ? 'chip-brand' : (myOffer.status === 'declined' || myOffer.status === 'cancelled') ? 'chip-danger' : 'chip-info') + '">' +
-        (myOffer.status === 'sent' ? 'مستني رد المتقدم' : myOffer.status === 'accepted' ? 'اتقبل' : myOffer.status === 'declined' ? 'اترفض' : myOffer.status === 'cancelled' ? 'اتلغى' : myOffer.status) + '</span></div>' +
+        esc(offerStatusText[myOffer.status] || myOffer.status) + '</span></div>' +
       '<div class="grid grid-3 mt-2" style="gap:10px">' +
-        '<div class="stat"><div class="label">الراتب</div><div class="value" style="font-size:1.05rem">' + fmtSalary(myOffer.salary) + '</div></div>' +
-        '<div class="stat"><div class="label">بداية العمل</div><div class="value" style="font-size:1.05rem">' + (myOffer.startDate ? fmtDate(myOffer.startDate) : '—') + '</div></div>' +
-        '<div class="stat"><div class="label">صالح لحد</div><div class="value" style="font-size:1.05rem">' + (myOffer.expiresAt ? fmtDate(myOffer.expiresAt) : '—') + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.of.salaryLabel')) + '</div><div class="value" style="font-size:1.05rem">' + fmtSalary(myOffer.salary) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.apd.startWork')) + '</div><div class="value" style="font-size:1.05rem">' + (myOffer.startDate ? fmtDate(myOffer.startDate) : '—') + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.apd.validUntil')) + '</div><div class="value" style="font-size:1.05rem">' + (myOffer.expiresAt ? fmtDate(myOffer.expiresAt) : '—') + '</div></div>' +
       '</div>' +
-      '<p class="small muted mt-1 mb-0">فترة تجربة ' + (myOffer.probationMonths || 3) + ' شهور' +
+      '<p class="small muted mt-1 mb-0">' + esc(ui('emp.apd.probation', { n: uiPlural('emp.apd.months', myOffer.probationMonths || 3) })) +
         (myOffer.benefits ? ' · ' + esc(myOffer.benefits) : '') +
-        (myOffer.status === 'sent' ? ' · باقي ' + arPhrase(daysLeft(myOffer.expiresAt), 'يوم', 'يومين', 'أيام') + ' على انتهاء العرض' : '') + '</p>' +
-      (myOffer.status === 'sent' ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="cancelOfferBtn" style="color:var(--danger)">إلغاء العرض</button>' +
-        '<span class="small muted">المتقدم لسه ما ردش.</span></div>' : '') +
+        (myOffer.status === 'sent' ? ' · ' + ui('emp.apd.offerDaysLeft', { n: uiPlural('emp.apd.days', daysLeft(myOffer.expiresAt)) }) : '') + '</p>' +
+      (myOffer.status === 'sent' ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="cancelOfferBtn" style="color:var(--danger)">' + esc(ui('emp.of.cancelOk')) + '</button>' +
+        '<span class="small muted">' + esc(ui('emp.apd.notReplied')) + '</span></div>' : '') +
     '</div>' : '') +
-    '<div class="card mb-2"><h3 class="mt-0">ملاحظات فريق التوظيف</h3>' +
-      '<textarea class="input" id="notesBox" rows="3" placeholder="اكتب ملاحظة داخلية عن المتقدم...">' + esc(app.notes || '') + '</textarea>' +
-      '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="notesSave">حفظ الملاحظة</button>' +
-        '<span class="small muted">الملاحظات داخلية — المتقدم مش بيشوفها.</span></div></div>' +
+    '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('emp.apd.teamNotes')) + '</h3>' +
+      '<textarea class="input" id="notesBox" rows="3" placeholder="' + esc(ui('emp.apd.notesPlaceholder')) + '">' + esc(app.notes || '') + '</textarea>' +
+      '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="notesSave">' + esc(ui('emp.apd.saveNote')) + '</button>' +
+        '<span class="small muted">' + esc(ui('emp.apd.notesPrivate')) + '</span></div></div>' +
 
     '<div class="grid grid-2 mb-2" style="align-items:start">' +
-      '<div class="card"><h3 class="mt-0">المهارات</h3>' +
-        '<p class="small mb-1">متوافقة:</p><div class="chips">' +
-          ((m.matchedSkills || []).length ? m.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') : '<span class="muted small">مفيش</span>') + '</div>' +
-        '<p class="small mb-1 mt-2">ناقصة:</p><div class="chips">' +
-          ((m.missingSkills || []).length ? m.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') : '<span class="muted small">مفيش</span>') + '</div></div>' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('emp.m.partSkills')) + '</h3>' +
+        '<p class="small mb-1">' + esc(ui('emp.apd.matchedLabel')) + '</p><div class="chips">' +
+          ((m.matchedSkills || []).length ? m.matchedSkills.map(function (s) { return '<span class="chip chip-ok">' + esc(s) + '</span>'; }).join('') : '<span class="muted small">' + esc(ui('emp.apd.noneShort')) + '</span>') + '</div>' +
+        '<p class="small mb-1 mt-2">' + esc(ui('emp.apd.missingLabel')) + '</p><div class="chips">' +
+          ((m.missingSkills || []).length ? m.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') : '<span class="muted small">' + esc(ui('emp.apd.noneShort')) + '</span>') + '</div></div>' +
 
-      '<div class="card"><h3 class="mt-0">الخط الزمني</h3>' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('emp.apd.timelineTitle')) + '</h3>' +
         ((app.timeline || []).slice().reverse().map(function (t) {
           return '<div class="row-between small" style="padding:6px 0;border-bottom:1px solid var(--line)">' +
             '<span>' + esc(LABELS.stage[t.status] || t.status) + (t.note ? ' — ' + esc(t.note) : '') + '</span>' +
             '<span class="muted nowrap">' + fmtRelative(t.at) + '</span></div>';
-        }).join('') || '<p class="small muted mb-0">مفيش تحديثات لسه.</p>') + '</div>' +
+        }).join('') || '<p class="small muted mb-0">' + esc(ui('emp.apd.noTimeline')) + '</p>') + '</div>' +
     '</div>' +
 
-    '<div class="card mb-2"><h3 class="mt-0">خطاب التقديم</h3>' +
-      '<p class="mb-0" style="white-space:pre-wrap">' + (app.coverLetter ? esc(app.coverLetter) : '<span class="muted">مفيش خطاب.</span>') + '</p></div>' +
+    '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('emp.apd.coverTitle')) + '</h3>' +
+      '<p class="mb-0" style="white-space:pre-wrap">' + (app.coverLetter ? esc(app.coverLetter) : '<span class="muted">' + esc(ui('emp.apd.noCover')) + '</span>') + '</p></div>' +
 
-    ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">إجابات الأسئلة</h3>' +
+    ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('emp.m.answers')) + '</h3>' +
       app.answers.map(function (ans) {
         return '<div class="mb-2"><p class="small muted mb-1">' + esc(ans.question || ans.q || '') + '</p>' +
           '<p class="mb-0">' + esc(ans.answer || ans.a || '') + '</p></div>';
       }).join('') + '</div>' : '') +
 
-    (app.techTestAnswer ? '<div class="card mb-2"><h3 class="mt-0">إجابة الاختبار الفني</h3>' +
+    (app.techTestAnswer ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('emp.apd.techTitle')) + '</h3>' +
       '<p class="mb-0" style="white-space:pre-wrap">' + esc(app.techTestAnswer) + '</p></div>' : '');
 
   function daysLeft(when) {
@@ -1653,27 +1664,27 @@ export async function applicantPage(ctx) {
   if (offerBtn) offerBtn.addEventListener('click', function () {
     const defaultStart = new Date(Date.now() + 14 * 86400000);
     openModal({
-      title: 'ابعت عرض عمل لـ' + (a.name || 'المتقدم'),
+      title: ui('emp.apd.offerModalTitle', { name: a.name || ui('emp.of.unknownApplicant') }),
       body:
-        '<label class="small muted">الراتب الشهري (ج.م)</label>' +
-        '<input class="input mb-2" id="ofSalary" type="number" min="0" placeholder="مثال: 25000" />' +
-        '<label class="small muted">تاريخ بداية العمل</label>' +
+        '<label class="small muted">' + esc(ui('emp.apd.salaryMonthly')) + '</label>' +
+        '<input class="input mb-2" id="ofSalary" type="number" min="0" placeholder="' + esc(ui('emp.apd.salaryPh')) + '" />' +
+        '<label class="small muted">' + esc(ui('emp.apd.startDateLabel')) + '</label>' +
         '<input class="input mb-2" id="ofStart" type="date" value="' + defaultStart.toISOString().slice(0, 10) + '" />' +
-        '<label class="small muted">فترة التجربة (شهور)</label>' +
+        '<label class="small muted">' + esc(ui('emp.apd.probationLabel')) + '</label>' +
         '<input class="input mb-2" id="ofProbation" type="number" min="0" max="12" value="3" />' +
-        '<label class="small muted">مزايا (اختياري)</label>' +
-        '<input class="input mb-2" id="ofBenefits" placeholder="تأمين طبي، بدل مواصلات..." />' +
-        '<label class="small muted">آخر ميعاد للرد</label>' +
+        '<label class="small muted">' + esc(ui('emp.apd.benefitsLabel')) + '</label>' +
+        '<input class="input mb-2" id="ofBenefits" placeholder="' + esc(ui('emp.apd.benefitsPh')) + '" />' +
+        '<label class="small muted">' + esc(ui('emp.apd.expiresLabel')) + '</label>' +
         '<input class="input mb-2" id="ofExpires" type="date" value="' + new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10) + '" />' +
-        '<label class="small muted">ملاحظة للمتقدم (اختياري)</label>' +
+        '<label class="small muted">' + esc(ui('emp.apd.noteApplicantLabel')) + '</label>' +
         '<textarea class="textarea" id="ofNotes" rows="2"></textarea>',
-      footer: '<button class="btn btn-primary" id="ofSend">ابعت العرض</button>' +
-        '<button class="btn btn-ghost" data-close>إلغاء</button>',
+      footer: '<button class="btn btn-primary" id="ofSend">' + esc(ui('emp.apd.sendOffer')) + '</button>' +
+        '<button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, closeFn) {
         root.querySelector('#ofSend').addEventListener('click', async function () {
           const btn = root.querySelector('#ofSend');
           const salary = Number(root.querySelector('#ofSalary').value);
-          if (!salary || salary <= 0) { toast('اكتب الراتب الشهري الأول'); root.querySelector('#ofSalary').focus(); return; }
+          if (!salary || salary <= 0) { toast(ui('emp.apd.needSalary')); root.querySelector('#ofSalary').focus(); return; }
           btn.disabled = true;
           try {
             await api('/applications/' + encodeURIComponent(id) + '/offer', {
@@ -1688,11 +1699,11 @@ export async function applicantPage(ctx) {
               }
             });
             closeFn();
-            toast('اتبعت العرض للمتقدم');
+            toast(ui('emp.apd.offerSentToast'));
             applicantPage(ctx);
           } catch (err) {
             btn.disabled = false;
-            toast(err.message || 'مش عارف أبعت العرض');
+            toast(err.message || ui('emp.apd.offerFailToast'));
           }
         });
       }
@@ -1701,13 +1712,13 @@ export async function applicantPage(ctx) {
 
   const cancelOffer = document.getElementById('cancelOfferBtn');
   if (cancelOffer) cancelOffer.addEventListener('click', async function () {
-    const ok = await confirmDialog('إلغاء العرض', 'العرض هيتلغي والمتقدم هيوصله إشعار. تكمل؟', 'إلغاء العرض');
+    const ok = await confirmDialog(ui('emp.of.cancelTitle'), ui('emp.of.cancelBody'), ui('emp.of.cancelOk'));
     if (!ok) return;
     try {
       await api('/offers/' + encodeURIComponent(myOffer.id) + '/cancel', { method: 'POST', body: {} });
-      toast('اتلغى العرض');
+      toast(ui('emp.of.cancelledToast'));
       applicantPage(ctx);
-    } catch (err) { toast(err.message || 'مش عارف ألغي العرض'); }
+    } catch (err) { toast(err.message || ui('emp.of.cancelFailedToast')); }
   });
 
 
@@ -1720,31 +1731,31 @@ export async function applicantPage(ctx) {
     const btn = document.getElementById('stageSave');
     btn.disabled = true;
     try {
-      await patch({ status: document.getElementById('stageSelect').value }, 'اتحدثت المرحلة');
+      await patch({ status: document.getElementById('stageSelect').value }, ui('emp.apd.stageToast'));
     } catch (err) {
       btn.disabled = false;
-      toast(err.message || 'مش عارف أغير المرحلة');
+      toast(err.message || ui('emp.apd.stageFailToast'));
     }
   });
   document.getElementById('starBtn').addEventListener('click', function () {
-    patch({ starred: !app.starred }, app.starred ? 'اتشال التمييز' : 'اتميز');
+    patch({ starred: !app.starred }, app.starred ? ui('emp.apd.unstarToast') : ui('emp.apd.starToast'));
   });
   document.getElementById('ratingSelect').addEventListener('change', function (e) {
-    patch({ rating: Number(e.target.value) }, 'اتحفظ التقييم');
+    patch({ rating: Number(e.target.value) }, ui('emp.apd.ratingToast'));
   });
   document.getElementById('notesSave').addEventListener('click', function () {
-    patch({ notes: document.getElementById('notesBox').value }, 'اتحفظت الملاحظة');
+    patch({ notes: document.getElementById('notesBox').value }, ui('emp.apd.noteToast'));
   });
   document.getElementById('inviteBtn').addEventListener('click', function () {
     const when = new Date(Date.now() + 86400000);
     openModal({
-      title: 'دعوة لمقابلة',
-      body: '<label class="small muted">الميعاد</label><input class="input mb-2" type="datetime-local" id="ivWhen" value="' +
+      title: ui('emp.apd.invite'),
+      body: '<label class="small muted">' + esc(ui('emp.m.when')) + '</label><input class="input mb-2" type="datetime-local" id="ivWhen" value="' +
         new Date(when.getTime() - when.getTimezoneOffset() * 60000).toISOString().slice(0, 16) + '" />' +
-        '<label class="small muted">المكان أو اللينك</label><input class="input mb-2" id="ivWhere" value="أونلاين" />' +
-        '<label class="small muted">ملاحظة</label><input class="input" id="ivNote" placeholder="اختياري" />',
-      footer: '<button class="btn btn-primary" id="ivSend">ابعت الدعوة</button>' +
-        '<button class="btn btn-ghost" data-close>إلغاء</button>',
+        '<label class="small muted">' + esc(ui('emp.apd.whereLabel')) + '</label><input class="input mb-2" id="ivWhere" value="' + esc(ui('emp.m.online')) + '" />' +
+        '<label class="small muted">' + esc(ui('emp.apd.noteLabel')) + '</label><input class="input" id="ivNote" placeholder="' + esc(ui('emp.apd.optional')) + '" />',
+      footer: '<button class="btn btn-primary" id="ivSend">' + esc(ui('emp.apd.sendInvite')) + '</button>' +
+        '<button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, closeFn) {
         root.querySelector('#ivSend').addEventListener('click', async function () {
           const btn = root.querySelector('#ivSend');
@@ -1759,11 +1770,11 @@ export async function applicantPage(ctx) {
               }
             });
             closeFn();
-            toast('اتبعتت الدعوة');
+            toast(ui('emp.apd.inviteToast'));
             applicantPage(ctx);
           } catch (err) {
             btn.disabled = false;
-            toast(err.message || 'مش عارف أبعت الدعوة');
+            toast(err.message || ui('emp.apd.inviteFailToast'));
           }
         });
       }

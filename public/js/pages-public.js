@@ -7,9 +7,16 @@ import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
   fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel, fmtNum
 } from './core.js';
-import { t, tPlural, getLang } from './i18n-keys.js';
+import { t, tPlural, noun, getLang } from './i18n-keys.js';
 
 const main = function () { return document.getElementById('main'); };
+
+// صيغة عدد النجوم: «1 نجمة» / «2 نجمتين» / «5 نجوم»
+function starLabel(n) {
+  return n === 1 ? '1 ' + noun('rating.stars', 'one')
+    : n === 2 ? '2 ' + noun('rating.stars', 'two')
+    : tPlural('rating.stars', n);
+}
 
 function jobCard(j, opts) {
   const o = opts || {};
@@ -1169,7 +1176,7 @@ export async function companyPage(ctx) {
     openModal({
       title: 'تقييم الشركة',
       body: '<div class="field"><label>تقييمك</label><select class="select" id="revRating">' +
-        [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + n + ' نجوم</option>'; }).join('') + '</select></div>' +
+        [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + starLabel(n) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label>وظيفتك السابقة (اختياري)</label><input class="input" id="revRole" /></div>' +
         '<div class="field"><label>تجربتك</label><textarea class="textarea" id="revText" rows="4" placeholder="ايه أحسن حاجة وايه اللي محتاج تحسين؟"></textarea></div>',
       footer: '<button class="btn btn-primary" id="saveReview">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
