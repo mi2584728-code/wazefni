@@ -1284,33 +1284,33 @@ export async function messagesPage(ctx) {
       '<span class="row" style="gap:6px">' +
         (t.unread ? '<span class="chip chip-brand">' + t.unread + '</span>' : '') +
         '<button type="button" class="icon-btn star-btn" data-star="' + t.id + '" data-on="' + (t.starred ? '1' : '0') + '"' +
-          ' title="' + (t.starred ? 'شيل التمييز' : 'ميّز المحادثة') + '" style="font-size:1rem">' + (t.starred ? '★' : '☆') + '</button>' +
+          ' title="' + (t.starred ? ui('me.msg.unstar') : ui('me.msg.star')) + '" style="font-size:1rem">' + (t.starred ? '★' : '☆') + '</button>' +
       '</span></div>' +
       '<div class="muted small">' + esc(t.job ? t.job.title : '') + '</div>' +
-      '<div class="preview">' + esc(t.lastMessage ? t.lastMessage.body : 'مفيش رسائل') + '</div>' +
+      '<div class="preview">' + esc(t.lastMessage ? t.lastMessage.body : ui('me.msg.noMessages')) + '</div>' +
     '</div>';
   }
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">الرسائل' +
-      ((data.unreadAll || 0) ? '<span class="chip chip-brand">' + arPhrase(data.unreadAll, 'رسالة غير مقروءة', 'رسالتين غير مقروءتين', 'رسائل غير مقروءة') + '</span>' : '') + '</h1>' +
-      '<p class="muted mb-0">' + data.threads.length + ' محادثة' + (archived ? ' مؤرشفة' : '') + ' — كل تواصلك مع أصحاب العمل في مكان واحد.</p></div>' +
-      '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? 'المحادثات النشطة' : 'المؤرشفة') + '</button>' +
-      '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>إعدادات الإشعارات</a></div></div>' +
-    '<div class="field mb-2"><input class="input" id="msgSearch" placeholder="ابحث في كل رسائلك..." autocomplete="off" /></div>' +
+    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.msg.title')) + '' +
+      ((data.unreadAll || 0) ? '<span class="chip chip-brand">' + arPhrase(data.unreadAll, ui('me.msg.unread1'), ui('me.msg.unread2'), ui('me.msg.unreadMany')) + '</span>' : '') + '</h1>' +
+      '<p class="muted mb-0">' + data.threads.length + ' ' + esc(ui('me.msg.threadWord')) + (archived ? esc(ui('me.msg.archivedSuffix')) : '') + esc(ui('me.msg.subTail')) + '</p></div>' +
+      '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? esc(ui('me.msg.activeThreads')) : esc(ui('me.msg.archived'))) + '</button>' +
+      '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>' + esc(ui('me.msg.notifSettings')) + '</a></div></div>' +
+    '<div class="field mb-2"><input class="input" id="msgSearch" placeholder="' + esc(ui('me.msg.searchAll')) + '" autocomplete="off" /></div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="msgFilters">' +
-      '<button type="button" class="chip chip-click chip-brand" data-mfilter="all">الكل (' + data.threads.length + ')</button>' +
-      '<button type="button" class="chip chip-click" data-mfilter="unread">غير مقروء (' + data.threads.filter(function (t) { return t.unread; }).length + ')</button>' +
-      '<button type="button" class="chip chip-click" data-mfilter="star">المميزة (' + (data.starredCount || 0) + ')</button>' +
-      '<button type="button" class="btn btn-outline btn-sm" id="readAll">تعليم الكل كمقروء</button>' +
+      '<button type="button" class="chip chip-click chip-brand" data-mfilter="all">' + esc(ui('me.msg.filterAll')) + ' (' + data.threads.length + ')</button>' +
+      '<button type="button" class="chip chip-click" data-mfilter="unread">' + esc(ui('me.msg.filterUnread')) + ' (' + data.threads.filter(function (t) { return t.unread; }).length + ')</button>' +
+      '<button type="button" class="chip chip-click" data-mfilter="star">' + esc(ui('me.msg.filterStar')) + ' (' + (data.starredCount || 0) + ')</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="readAll">' + esc(ui('me.msg.readAll')) + '</button>' +
     '</div>' +
     '<div id="searchResults" class="stack mb-2"></div>' +
     '<div class="chat-layout mt-2">' +
       '<div class="card card-flush thread-list" id="threadList">' +
-        (data.threads.length ? data.threads.map(threadItem).join('') : '<div class="empty">مفيش محادثات' + (archived ? ' مؤرشفة' : '') + '</div>') +
+        (data.threads.length ? data.threads.map(threadItem).join('') : '<div class="empty">' + esc(ui('me.msg.noThreads')) + (archived ? esc(ui('me.msg.archivedSuffix')) : '') + '</div>') +
       '</div>' +
       '<div class="card card-flush chat-panel" id="chatPanel">' +
-        '<div class="empty" style="margin:auto;border:0">اختار محادثة من القائمة</div>' +
+        '<div class="empty" style="margin:auto;border:0">' + esc(ui('me.msg.pickThread')) + '</div>' +
       '</div>' +
     '</div>';
 
@@ -1342,7 +1342,7 @@ export async function messagesPage(ctx) {
         empty.className = 'empty';
         list.appendChild(empty);
       }
-      empty.textContent = mfilter === 'unread' ? 'مفيش محادثات فيها رسايل غير مقروءة' : 'مفيش محادثات مميزة لسه';
+      empty.textContent = mfilter === 'unread' ? ui('me.msg.emptyUnread') : ui('me.msg.emptyStar');
     } else {
       const old = document.getElementById('filterEmpty');
       if (old) old.remove();
@@ -1366,10 +1366,10 @@ export async function messagesPage(ctx) {
         await api('/threads/' + b.getAttribute('data-star') + '/star', { method: 'POST', body: { starred: on } });
         b.setAttribute('data-on', on ? '1' : '0');
         b.textContent = on ? '★' : '☆';
-        b.title = on ? 'شيل التمييز' : 'ميّز المحادثة';
+        b.title = on ? ui('me.msg.unstar') : ui('me.msg.star');
         const item = b.closest('[data-thread]');
         if (item) item.setAttribute('data-hasstar', on ? '1' : '0');
-        toast(on ? 'اتميزت المحادثة' : 'اتشال التمييز', 'success');
+        toast(on ? ui('me.msg.starred') : ui('me.msg.unstarred'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
   });
@@ -1379,7 +1379,7 @@ export async function messagesPage(ctx) {
   if (readAllBtn) readAllBtn.addEventListener('click', async function () {
     try {
       const res = await api('/threads/read-all', { method: 'POST' });
-      toast('اتعلّم ' + arPhrase(res.marked, 'رسالة', 'رسالتين', 'رسائل') + ' إنها مقروءة', 'success');
+      toast(ui('me.msg.readAllToast', { n: arPhrase(res.marked, ui('me.msg.msgWord1'), ui('me.msg.msgWord2'), ui('me.msg.msgWordMany')) }), 'success');
       messagesPage(ctx);
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -1400,15 +1400,15 @@ export async function messagesPage(ctx) {
       try {
         const res = await api('/messages/search?q=' + encodeURIComponent(q));
         box.innerHTML = res.results.length
-          ? '<div class="card"><div class="row-between mb-1"><strong>نتايج البحث (' + res.results.length + ')</strong>' +
-              '<button class="btn btn-ghost btn-sm" id="clearSearch">إلغاء</button></div>' +
+          ? '<div class="card"><div class="row-between mb-1"><strong>' + esc(ui('me.msg.searchTitle', { n: res.results.length })) + '</strong>' +
+              '<button class="btn btn-ghost btn-sm" id="clearSearch">' + esc(ui('me.msg.cancel')) + '</button></div>' +
               res.results.map(function (r) {
                 return '<div class="row-between" style="padding:8px 0;border-top:1px solid var(--line)">' +
                   '<div><strong class="small">' + esc(r.otherName) + '</strong>' +
                   '<div class="small muted">' + esc(r.body.slice(0, 140)) + '</div></div>' +
-                  '<a class="btn btn-outline btn-sm" href="/messages/' + esc(r.threadId) + '" data-link>افتح</a></div>';
+                  '<a class="btn btn-outline btn-sm" href="/messages/' + esc(r.threadId) + '" data-link>' + esc(ui('me.msg.open')) + '</a></div>';
               }).join('') + '</div>'
-          : '<div class="card"><span class="muted small">مفيش رسائل فيها "' + esc(q) + '"</span></div>';
+          : '<div class="card"><span class="muted small">' + esc(ui('me.msg.searchNone', { q: q })) + '</span></div>';
         const clear = document.getElementById('clearSearch');
         if (clear) clear.addEventListener('click', function () {
           searchInput.value = '';
@@ -1427,14 +1427,14 @@ export async function messagesPage(ctx) {
       '<div class="row">' + avatar(other) + '<div><strong>' + esc(other ? other.name : '') + '</strong>' +
       '<div class="muted small">' + esc(chat.thread.job ? chat.thread.job.title : '') + '</div></div></div>' +
       '<div class="row">' +
-        (isEmployer ? '<a class="btn btn-outline btn-sm" href="/employer/applicants?jobId=' + esc(chat.thread.jobId) + '" data-link>ملف المتقدم</a>' : '') +
-        '<button class="btn btn-outline btn-sm" id="threadInfo">معلومات</button>' +
-        '<button class="btn btn-outline btn-sm" id="printThread">طباعة</button>' +
-        '<button class="btn btn-outline btn-sm" id="archThread">' + (chat.thread.archived ? 'رجّع للمحادثات' : 'أرشفة') + '</button>' +
-        '<button class="btn btn-ghost btn-sm" id="blockUser" style="color:var(--danger)">حظر</button>' +
+        (isEmployer ? '<a class="btn btn-outline btn-sm" href="/employer/applicants?jobId=' + esc(chat.thread.jobId) + '" data-link>' + esc(ui('me.msg.applicantFile')) + '</a>' : '') +
+        '<button class="btn btn-outline btn-sm" id="threadInfo">' + esc(ui('me.msg.info')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="printThread">' + esc(ui('me.msg.print')) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="archThread">' + (chat.thread.archived ? esc(ui('me.msg.unarchive')) : esc(ui('me.msg.archive'))) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="blockUser" style="color:var(--danger)">' + esc(ui('me.msg.block')) + '</button>' +
       '</div>' +
     '</div>' +
-    '<div style="padding:8px 16px 0"><input class="input" id="inChatSearch" placeholder="ابحث جوه المحادثة دي..." autocomplete="off" /></div>' +
+    '<div style="padding:8px 16px 0"><input class="input" id="inChatSearch" placeholder="' + esc(ui('me.msg.searchInChat')) + '" autocomplete="off" /></div>' +
     '<div class="small muted" id="inChatCount" style="padding:2px 16px 0"></div>' +
     '<div class="chat-messages" id="chatMessages">' +
       chat.messages.map(function (m) {
@@ -1443,19 +1443,19 @@ export async function messagesPage(ctx) {
             return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">📎 ' + esc(a.name) + '</a>';
           }).join('<br/>') + '</div>' : '') +
           '<span class="when">' + fmtDateTime(m.createdAt) + '</span>' +
-          '<button class="icon-btn" data-quote="' + esc(m.id) + '" title="اقتبس الرسالة" style="opacity:.7;font-size:.8rem">❝</button>' +
-          '<button class="icon-btn" data-copy="' + esc(m.id) + '" title="انسخ نص الرسالة" style="opacity:.7;font-size:.8rem">⧉</button>' +
-          (m.mine ? '<button class="icon-btn" data-del="' + esc(m.id) + '" title="حذف الرسالة" style="opacity:.6;font-size:.7rem">✕</button>' : '') +
+          '<button class="icon-btn" data-quote="' + esc(m.id) + '" title="' + esc(ui('me.msg.quoteMsg')) + '" style="opacity:.7;font-size:.8rem">❝</button>' +
+          '<button class="icon-btn" data-copy="' + esc(m.id) + '" title="' + esc(ui('me.msg.copyMsg')) + '" style="opacity:.7;font-size:.8rem">⧉</button>' +
+          (m.mine ? '<button class="icon-btn" data-del="' + esc(m.id) + '" title="' + esc(ui('me.msg.delMsg')) + '" style="opacity:.6;font-size:.7rem">✕</button>' : '') +
           '</div>';
       }).join('') +
     '</div>' +
     '<div class="small muted" id="typingHint" style="padding:4px 16px;min-height:20px"></div>' +
     '<form class="chat-input" id="msgForm">' +
-      '<select class="select" id="tplPick" style="max-width:170px"><option value="">قالب رسالة…</option></select>' +
-      '<input class="input" name="body" placeholder="اكتب رسالة..." autocomplete="off" />' +
-      '<label class="btn btn-ghost btn-sm" style="cursor:pointer" title="إرفاق ملف">' + icon('upload', 16) +
+      '<select class="select" id="tplPick" style="max-width:170px"><option value="">' + esc(ui('me.msg.tplPick')) + '</option></select>' +
+      '<input class="input" name="body" placeholder="' + esc(ui('me.msg.writeMsg')) + '" autocomplete="off" />' +
+      '<label class="btn btn-ghost btn-sm" style="cursor:pointer" title="' + esc(ui('me.msg.attach')) + '">' + icon('upload', 16) +
         '<input type="file" id="msgFiles" multiple style="display:none" /></label>' +
-      '<button class="btn btn-primary" type="submit">إرسال</button>' +
+      '<button class="btn btn-primary" type="submit">' + esc(ui('me.msg.send')) + '</button>' +
     '</form>';
 
   const box = document.getElementById('chatMessages');
@@ -1469,7 +1469,7 @@ export async function messagesPage(ctx) {
     pick.insertAdjacentHTML('beforeend', '<option value="' + esc(t.body) + '">' + esc(t.title) + '</option>');
   });
   tpls.defaults.forEach(function (t) {
-    pick.insertAdjacentHTML('beforeend', '<option value="' + esc(t.body) + '">' + esc(t.title) + ' (جاهز)</option>');
+    pick.insertAdjacentHTML('beforeend', '<option value="' + esc(t.body) + '">' + esc(ui('me.msg.tplReady', { t: t.title })) + '</option>');
   });
   pick.addEventListener('change', function () {
     if (pick.value) { input.value = pick.value; input.focus(); pick.value = ''; }
@@ -1480,22 +1480,22 @@ export async function messagesPage(ctx) {
     const files = [];
     chat.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { files.push(a); }); });
     openModal({
-      title: 'معلومات المحادثة',
+      title: ui('me.msg.infoTitle'),
       body: '<div class="stack">' +
         '<div class="card" style="background:var(--surface-2)">' +
-          '<div class="row-between small"><span class="muted">الطرف التاني</span><strong>' + esc(other ? other.name : '') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">الوظيفة</span><strong>' + esc(chat.thread.job ? chat.thread.job.title : '—') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">عدد الرسائل</span><strong>' + chat.messages.length + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">أول رسالة</span><strong>' + (chat.messages.length ? fmtDateTime(chat.messages[0].createdAt) : '—') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">آخر رسالة</span><strong>' + (chat.messages.length ? fmtDateTime(chat.messages[chat.messages.length - 1].createdAt) : '—') + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">الحالة</span><strong>' + (chat.thread.archived ? 'مؤرشفة' : 'نشطة') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.msg.otherParty')) + '</span><strong>' + esc(other ? other.name : '') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.msg.job')) + '</span><strong>' + esc(chat.thread.job ? chat.thread.job.title : '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.msg.msgCount')) + '</span><strong>' + chat.messages.length + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.msg.firstMsg')) + '</span><strong>' + (chat.messages.length ? fmtDateTime(chat.messages[0].createdAt) : '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.msg.lastMsg')) + '</span><strong>' + (chat.messages.length ? fmtDateTime(chat.messages[chat.messages.length - 1].createdAt) : '—') + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.msg.status')) + '</span><strong>' + (chat.thread.archived ? esc(ui('me.msg.archivedState')) : esc(ui('me.msg.activeState'))) + '</strong></div>' +
         '</div>' +
-        '<div><strong class="small">المرفقات في المحادثة (' + files.length + ')</strong>' +
+        '<div><strong class="small">' + esc(ui('me.msg.attachInChat', { n: files.length })) + '</strong>' +
           (files.length ? files.map(function (a) {
             return '<div class="row-between small" style="padding:6px 0;border-top:1px solid var(--line)">' +
               '<a href="' + esc(a.url) + '" target="_blank" rel="noopener" dir="ltr">' + esc(a.name) + '</a>' +
-              '<span class="muted">' + Math.round((a.size || 0) / 1024) + ' كيلوبايت</span></div>';
-          }).join('') : '<div class="small muted mt-1">مفيش مرفقات</div>') +
+              '<span class="muted">' + esc(ui('me.msg.kb', { n: Math.round((a.size || 0) / 1024) })) + '</span></div>';
+          }).join('') : '<div class="small muted mt-1">' + esc(ui('me.msg.noAttach')) + '</div>') +
         '</div>' +
       '</div>',
       footer: '<button class="btn btn-ghost" data-close>تمام</button>'
@@ -1516,7 +1516,7 @@ export async function messagesPage(ctx) {
       b.classList.toggle('hidden', !hit);
       if (hit) hits++;
     });
-    if (inCount) inCount.textContent = q ? arPhrase(hits, 'رسالة فيها', 'رسالتين فيهم', 'رسائل فيها') + ' «' + inChat.value.trim() + '»' : '';
+    if (inCount) inCount.textContent = q ? arPhrase(hits, ui('me.msg.hits1'), ui('me.msg.hits2'), ui('me.msg.hitsMany')) + ' «' + inChat.value.trim() + '»' : '';
   });
 
   // اقتبس / انسخ نص الرسالة
@@ -1532,8 +1532,8 @@ export async function messagesPage(ctx) {
     b.addEventListener('click', async function () {
       const bubble = b.closest('.bubble');
       const text = Array.from(bubble.childNodes).filter(function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim();
-      try { await navigator.clipboard.writeText(text); toast('اتنسخ نص الرسالة', 'success'); }
-      catch (e) { toast('مش عارف أنسخ — علّم النص بإيدك', 'error'); }
+      try { await navigator.clipboard.writeText(text); toast(ui('me.msg.copiedMsg'), 'success'); }
+      catch (e) { toast(ui('me.msg.copyFail'), 'error'); }
     });
   });
 
@@ -1541,7 +1541,7 @@ export async function messagesPage(ctx) {
   document.getElementById('archThread').addEventListener('click', async function () {
     try {
       const res = await api('/threads/' + activeId + '/archive', { method: 'POST', body: { archived: !chat.thread.archived } });
-      toast(res.archived ? 'اتأرشفت المحادثة' : 'رجعت للمحادثات النشطة', 'success');
+      toast(res.archived ? ui('me.msg.archivedToast') : ui('me.msg.unarchivedToast'), 'success');
       navigate('/messages');
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -1550,16 +1550,16 @@ export async function messagesPage(ctx) {
   document.getElementById('blockUser').addEventListener('click', function () {
     if (!other) return;
     openModal({
-      title: 'حظر ' + other.name,
-      body: '<p class="small muted">لو حظرت المستخدم، مش هينفع تتبادلوا رسائل تاني. تقدر تلغي الحظر من الإعدادات في أي وقت.</p>' +
-        '<div class="field"><label>السبب (اختياري)</label><textarea class="textarea" id="blockReason" rows="2"></textarea></div>',
-      footer: '<button class="btn btn-danger" id="doBlock">حظر</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: ui('me.msg.blockTitle', { name: other.name }),
+      body: '<p class="small muted">' + esc(ui('me.msg.blockBody')) + '</p>' +
+        '<div class="field"><label>' + esc(ui('me.msg.blockReason')) + '</label><textarea class="textarea" id="blockReason" rows="2"></textarea></div>',
+      footer: '<button class="btn btn-danger" id="doBlock">' + esc(ui('me.msg.block')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('me.msg.cancelBtn')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#doBlock').addEventListener('click', async function () {
           try {
             await api('/me/blocks', { method: 'POST', body: { userId: other.id, reason: root.querySelector('#blockReason').value } });
             close();
-            toast('اتحظر المستخدم', 'success');
+            toast(ui('me.msg.blockedToast'), 'success');
           } catch (err) { toast(err.message, 'error'); }
         });
       }
@@ -1569,12 +1569,12 @@ export async function messagesPage(ctx) {
   // حذف رسالة
   box.querySelectorAll('[data-del]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const ok = await confirmDialog('حذف الرسالة', 'الرسالة هتتشال من المحادثة للطرفين. تكمل؟', 'حذف');
+      const ok = await confirmDialog(ui('me.msg.delTitle'), ui('me.msg.delBody'), ui('me.msg.delBtn'));
       if (!ok) return;
       try {
         await api('/messages/' + b.getAttribute('data-del'), { method: 'DELETE' });
         const bubble = b.closest('.bubble');
-        bubble.innerHTML = 'اتحذفت الرسالة<span class="when">' + fmtDateTime(new Date().toISOString()) + '</span>';
+        bubble.innerHTML = esc(ui('me.msg.deleted')) + '<span class="when">' + fmtDateTime(new Date().toISOString()) + '</span>';
       } catch (err) { toast(err.message, 'error'); }
     });
   });
@@ -1591,7 +1591,7 @@ export async function messagesPage(ctx) {
     if (!document.body.contains(typingHint)) { clearInterval(typingTimer); return; }
     try {
       const res = await api('/threads/' + activeId + '/typing');
-      typingHint.textContent = res.typing ? 'بيكتب الآن…' : '';
+      typingHint.textContent = res.typing ? ui('me.msg.typing') : '';
     } catch (e) { clearInterval(typingTimer); }
   }, 4000);
 
@@ -1622,7 +1622,7 @@ export async function messagesPage(ctx) {
         ((res.message.attachments || []).length ? '<div class="small">' + res.message.attachments.map(function (a) {
           return '📎 ' + esc(a.name);
         }).join('<br/>') + '</div>' : '') +
-        '<span class="when">الآن</span></div>');
+        '<span class="when">' + esc(ui('me.cv.now')) + '</span></div>');
       box.scrollTop = box.scrollHeight;
     } catch (err) { toast(err.message, 'error'); }
   });
