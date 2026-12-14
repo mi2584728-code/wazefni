@@ -325,7 +325,10 @@ export function toast(message, type, opts) {
   // تنبيه واحد في المرة: بنشيل اللي قبله بدل ما يتكدسوا فوق بعض
   Array.prototype.slice.call(box.children).forEach(function (old) { old.remove(); });
   const node = el('<div class="toast ' + (type || '') + '">' + esc(message) + '</div>');
-  if (opts && opts.action) {
+  // توست فيه إجراء (تراجع/إلغاء) مبيختفيش لوحده: التراجع إجراء مش إشعار، ولو المستخدم سابه ومشي
+  // لازم الفرصة تفضل موجودة. بيختفي بس لما يدوس الإجراء أو يقفله. أي توست تاني بيختفي لوحده.
+  const hasAction = !!(opts && opts.action);
+  if (hasAction) {
     const act = document.createElement('button');
     act.type = 'button';
     act.className = 'toast-action';
@@ -335,14 +338,23 @@ export function toast(message, type, opts) {
       if (typeof opts.onAction === 'function') opts.onAction();
     });
     node.appendChild(act);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast-x';
+    close.setAttribute('aria-label', 'إغلاق');
+    close.textContent = '✕';
+    close.addEventListener('click', function () { node.remove(); });
+    node.appendChild(close);
   }
   box.appendChild(node);
-  setTimeout(function () {
-    node.style.opacity = '0';
-    node.style.transform = 'translateY(6px)';
-    node.style.transition = 'all .25s';
-    setTimeout(function () { node.remove(); }, 260);
-  }, (opts && opts.action) ? 6000 : 3200);
+  if (!hasAction) {
+    setTimeout(function () {
+      node.style.opacity = '0';
+      node.style.transform = 'translateY(6px)';
+      node.style.transition = 'all .25s';
+      setTimeout(function () { node.remove(); }, 260);
+    }, 4500);
+  }
 }
 
 // ---------- نوافذ ----------
