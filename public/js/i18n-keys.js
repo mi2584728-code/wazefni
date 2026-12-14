@@ -1119,6 +1119,7 @@ export const STRINGS = {
   'emp.an.kpiViews': { ar: 'مشاهدات الإعلانات', en: 'Job views' },
   'emp.an.kpiAvgScore': { ar: 'متوسط التوافق', en: 'Average match' },
   'emp.an.funnel': { ar: 'مسار التوظيف', en: 'Hiring funnel' },
+  'emp.an.thisWeek': { ar: 'الأسبوع الحالي', en: 'Current week' },
   'emp.an.weeks': { ar: 'طلبات آخر 8 أسابيع', en: 'Applications in the last 8 weeks' },
   'emp.an.noData': { ar: 'مفيش بيانات لسه.', en: 'No data yet.' },
   'emp.an.perJob': { ar: 'أداء كل إعلان', en: 'Performance by job' },

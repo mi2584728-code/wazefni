@@ -1674,7 +1674,7 @@ export async function analyticsPage() {
           return '<div style="flex:1;text-align:center">' +
             '<div style="height:' + h + 'px;background:var(--brand);border-radius:6px 6px 0 0"></div>' +
             '<div class="small muted" style="margin-top:4px">' + w.count + '</div>' +
-            '<div class="small muted" style="font-size:11px;white-space:nowrap">' + esc(w.label || '') + '</div></div>';
+            '<div class="small ' + (w.current ? '' : 'muted') + '" style="font-size:11px;white-space:nowrap;font-weight:' + (w.current ? '700' : '400') + '" title="' + esc((w.current ? ui('emp.an.thisWeek') + ': ' : '') + (w.from && w.to ? fmtDate(w.from) + ' — ' + fmtDate(w.to) : '')) + '">' + esc(w.label || '') + '</div></div>';
         }).join('') + '</div>' : '<p class="muted small mb-0">' + esc(ui('emp.an.noData')) + '</p>') +
     '</div>' +
     '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.perJob')) + '</h3><div class="table-wrap"><table class="table"><thead><tr>' +
