@@ -35,96 +35,96 @@ export async function profilePage() {
   const comp = data.completeness;
 
   main().innerHTML =
-    '<div class="row-between mb-2"><h1 class="mb-0">ملفي الشخصي</h1>' +
-      '<div class="row"><a class="btn btn-outline btn-sm" href="/me/cv" data-link>' + icon('doc', 15) + ' سيرتي الذاتية</a>' +
-      '<button class="btn btn-outline btn-sm" id="exportBtn">تصدير بياناتي</button></div></div>' +
+    '<div class="row-between mb-2"><h1 class="mb-0">' + esc(ui('me.pf.title')) + '</h1>' +
+      '<div class="row"><a class="btn btn-outline btn-sm" href="/me/cv" data-link>' + icon('doc', 15) + ' ' + esc(ui('me.pf.myCv')) + '</a>' +
+      '<button class="btn btn-outline btn-sm" id="exportBtn">' + esc(ui('me.pf.export')) + '</button></div></div>' +
     '<div class="grid profile-layout">' +
       '<div class="stack">' +
         '<div class="card text-center">' +
           (u.avatarUrl
             ? '<img src="' + esc(u.avatarUrl) + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin:0 auto;display:block" />'
             : avatar(u, 'lg')) +
-          '<label class="btn btn-ghost btn-sm mt-1" style="cursor:pointer">تغيير الصورة' +
+          '<label class="btn btn-ghost btn-sm mt-1" style="cursor:pointer">' + esc(ui('me.pf.changePhoto')) +
             '<input type="file" id="avatarInput" accept="image/png,image/jpeg" hidden /></label>' +
           '<h3 class="mt-1 mb-0">' + esc(u.name) + '</h3>' +
-          '<div class="muted small">' + esc(u.title || 'ضيف مسمى وظيفي') + '</div>' +
+          '<div class="muted small">' + esc(u.title || ui('me.pf.noTitle')) + '</div>' +
           '<div class="row" style="justify-content:center;margin-top:8px">' +
-            '<span class="chip">' + esc(u.city || 'بدون مدينة') + '</span>' +
-            '<span class="chip">' + arPhrase(u.years || 0, 'سنة خبرة', 'سنتين خبرة', 'سنوات خبرة') + '</span></div>' +
+            '<span class="chip">' + esc(u.city || ui('me.pf.noCity')) + '</span>' +
+            '<span class="chip">' + uiPlural('me.pf.years', u.years || 0) + '</span></div>' +
           '<div class="divider"></div>' +
-          '<div class="row-between small"><span class="muted">اكتمال الملف</span><strong>' + comp.percent + '%</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.pf.completeness')) + '</span><strong>' + comp.percent + '%</strong></div>' +
           '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + comp.percent + '%"></i></div>' +
-          '<div class="hint mt-1">' + comp.done + ' من ' + comp.total + ' خطوات مكتملة</div>' +
+          '<div class="hint mt-1">' + esc(ui('me.pf.steps', { done: comp.done, total: comp.total })) + '</div>' +
         '</div>' +
-        '<div class="card"><h4>سيرتك الذاتية</h4>' +
+        '<div class="card"><h4>' + esc(ui('me.pf.cvTitle')) + '</h4>' +
           (u.cvFile
             ? '<div class="row-between"><div><strong>' + esc(u.cvFile.name) + '</strong>' +
-              '<div class="muted small">' + Math.round(u.cvFile.size / 1024) + ' كيلوبايت · ' + fmtDate(u.cvFile.uploadedAt) + '</div></div>' +
-              '<a class="btn btn-sm btn-outline" href="/api/me/cv" target="_blank">عرض</a></div>' +
-              '<button class="btn btn-ghost btn-sm mt-1" id="removeCv">حذف الملف</button>'
-            : '<p class="small muted">مفيش ملف مرفوع. ارفع PDF أو صورة، أو ابني سيرتك من الموقع.</p>') +
+              '<div class="muted small">' + esc(ui('me.pf.kb', { n: Math.round(u.cvFile.size / 1024) })) + ' · ' + fmtDate(u.cvFile.uploadedAt) + '</div></div>' +
+              '<a class="btn btn-sm btn-outline" href="/api/me/cv" target="_blank">' + esc(ui('me.pf.view')) + '</a></div>' +
+              '<button class="btn btn-ghost btn-sm mt-1" id="removeCv">' + esc(ui('me.pf.removeCv')) + '</button>'
+            : '<p class="small muted">' + esc(ui('me.pf.noCv')) + '</p>') +
           '<label class="btn btn-outline btn-sm btn-block mt-1" style="cursor:pointer">' +
-            icon('upload', 15) + ' ارفع ملف (PDF / DOCX / صورة)' +
+            icon('upload', 15) + ' ' + esc(ui('me.pf.uploadFile')) +
             '<input type="file" id="cvInput" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" hidden /></label>' +
-          '<a class="btn btn-ghost btn-sm btn-block mt-1" href="/me/cv" data-link>ابني سيرة من الموقع</a>' +
+          '<a class="btn btn-ghost btn-sm btn-block mt-1" href="/me/cv" data-link>' + esc(ui('me.pf.buildCv')) + '</a>' +
         '</div>' +
-        '<div class="card" id="readinessCard"><h4>جاهزية ملفك</h4>' +
-          '<div class="row-between small"><span class="muted">التقييم</span><strong id="readyScore">—</strong></div>' +
+        '<div class="card" id="readinessCard"><h4>' + esc(ui('me.pf.readiness')) + '</h4>' +
+          '<div class="row-between small"><span class="muted">' + esc(ui('me.pf.score')) + '</span><strong id="readyScore">—</strong></div>' +
           '<div class="score-bar" style="width:100%;margin-top:6px"><i id="readyBar" style="width:0%"></i></div>' +
           '<ul class="small muted mt-1" id="readyTips" style="padding-inline-start:16px;margin-bottom:8px"></ul>' +
-          '<button class="btn btn-outline btn-sm btn-block" id="skillTestBtn">اختبر مهارة</button>' +
+          '<button class="btn btn-outline btn-sm btn-block" id="skillTestBtn">' + esc(ui('me.pf.skillTest')) + '</button>' +
           '<div id="verifiedSkills" class="row mt-1"></div>' +
         '</div>' +
-        '<div class="card"><h4>إعدادات الحساب</h4>' +
+        '<div class="card"><h4>' + esc(ui('me.pf.accountSettings')) + '</h4>' +
           '<label class="switch mb-1"><input type="checkbox" id="openToWork" ' + (u.openToWork ? 'checked' : '') + ' />' +
-            '<span class="track"></span> متاح للعمل</label>' +
-          '<button class="btn btn-outline btn-sm btn-block mt-1" id="pwBtn">تغيير كلمة المرور</button>' +
-          '<button class="btn btn-ghost btn-sm btn-block mt-1" id="deleteBtn" style="color:var(--danger)">حذف الحساب</button>' +
+            '<span class="track"></span> ' + esc(ui('me.pf.openToWork')) + '</label>' +
+          '<button class="btn btn-outline btn-sm btn-block mt-1" id="pwBtn">' + esc(ui('me.pf.changePw')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block mt-1" id="deleteBtn" style="color:var(--danger)">' + esc(ui('me.pf.deleteAccount')) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="stack">' +
         '<form class="card" id="profileForm">' +
-          '<h3>البيانات الأساسية</h3>' +
+          '<h3>' + esc(ui('me.pf.basicTitle')) + '</h3>' +
           '<div class="grid grid-2">' +
-            '<div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(u.name) + '" /></div>' +
-            '<div class="field"><label>المسمى الوظيفي</label><input class="input" name="title" value="' + esc(u.title) + '" placeholder="مثال: مطور واجهات أمامية" /></div>' +
-            '<div class="field"><label>المدينة</label><input class="input" name="city" value="' + esc(u.city) + '" /></div>' +
-            '<div class="field"><label>رقم الهاتف</label><input class="input" name="phone" value="' + esc(u.phone) + '" dir="ltr" /></div>' +
-            '<div class="field"><label>سنوات الخبرة</label><input class="input" name="years" type="number" min="0" max="60" value="' + (u.years || 0) + '" /></div>' +
-            '<div class="field"><label>المؤهل</label><select class="select" name="educationLevel">' +
+            '<div class="field"><label>' + esc(ui('me.pf.fName')) + '</label><input class="input" name="name" value="' + esc(u.name) + '" /></div>' +
+            '<div class="field"><label>' + esc(ui('me.pf.fTitle')) + '</label><input class="input" name="title" value="' + esc(u.title) + '" placeholder="' + esc(ui('me.pf.fTitlePh')) + '" /></div>' +
+            '<div class="field"><label>' + esc(ui('me.pf.fCity')) + '</label><input class="input" name="city" value="' + esc(u.city) + '" /></div>' +
+            '<div class="field"><label>' + esc(ui('me.pf.fPhone')) + '</label><input class="input" name="phone" value="' + esc(u.phone) + '" dir="ltr" /></div>' +
+            '<div class="field"><label>' + esc(ui('me.pf.fYears')) + '</label><input class="input" name="years" type="number" min="0" max="60" value="' + (u.years || 0) + '" /></div>' +
+            '<div class="field"><label>' + esc(ui('me.pf.fEducation')) + '</label><select class="select" name="educationLevel">' +
               Object.keys(LABELS.education).map(function (k) {
                 return '<option value="' + k + '" ' + (u.educationLevel === k ? 'selected' : '') + '>' + LABELS.education[k] + '</option>';
               }).join('') + '</select></div>' +
           '</div>' +
-          '<div class="field"><label>رابط فيديو تعريفي (اختياري)</label>' +
+          '<div class="field"><label>' + esc(ui('me.pf.fVideo')) + '</label>' +
             '<input class="input" name="videoUrl" dir="ltr" placeholder="https://youtu.be/..." value="' + esc(u.videoUrl || '') + '" /></div>' +
           '<label class="switch mb-2"><input type="checkbox" id="hideContact" ' + (u.hideContact ? 'checked' : '') + ' />' +
-            '<span class="track"></span> إخفاء بيانات التواصل عن أصحاب العمل</label>' +
-          '<div class="field"><label>نبذة عنك</label>' +
+            '<span class="track"></span> ' + esc(ui('me.pf.hideContact')) + '</label>' +
+          '<div class="field"><label>' + esc(ui('me.pf.fBio')) + '</label>' +
             '<textarea class="textarea" name="bio" rows="4" maxlength="1200">' + esc(u.bio) + '</textarea>' +
-            '<div class="hint">اكتب 3-4 سطور عن خبرتك واهتماماتك.</div></div>' +
-          '<div class="field"><label>المهارات</label>' +
+            '<div class="hint">' + esc(ui('me.pf.fBioHint')) + '</div></div>' +
+          '<div class="field"><label>' + esc(ui('me.pf.fSkills')) + '</label>' +
             '<div class="row" id="skillsBox"></div>' +
-            '<div class="row mt-1"><input class="input" id="skillInput" placeholder="ضيف مهارة واضغط Enter" style="flex:1" />' +
-            '<button type="button" class="btn btn-outline btn-sm" id="addSkill">إضافة</button></div>' +
+            '<div class="row mt-1"><input class="input" id="skillInput" placeholder="' + esc(ui('me.pf.skillPh')) + '" style="flex:1" />' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addSkill">' + esc(ui('me.pf.add')) + '</button></div>' +
           '</div>' +
           '<div class="divider"></div>' +
-          '<div class="row-between"><h3 class="mb-0">الخبرة العملية</h3>' +
-            '<button type="button" class="btn btn-outline btn-sm" id="addExp">+ خبرة</button></div>' +
+          '<div class="row-between"><h3 class="mb-0">' + esc(ui('me.pf.expTitle')) + '</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addExp">' + esc(ui('me.pf.addExp')) + '</button></div>' +
           '<div id="expList" class="stack mt-1"></div>' +
           '<div class="divider"></div>' +
-          '<div class="row-between"><h3 class="mb-0">التعليم</h3>' +
-            '<button type="button" class="btn btn-outline btn-sm" id="addEdu">+ مؤهل</button></div>' +
+          '<div class="row-between"><h3 class="mb-0">' + esc(ui('me.pf.eduTitle')) + '</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addEdu">' + esc(ui('me.pf.addEdu')) + '</button></div>' +
           '<div id="eduList" class="stack mt-1"></div>' +
           '<div class="divider"></div>' +
-          '<div class="row-between"><h3 class="mb-0">الشهادات والدورات</h3>' +
-            '<button type="button" class="btn btn-outline btn-sm" id="addCert">+ شهادة</button></div>' +
+          '<div class="row-between"><h3 class="mb-0">' + esc(ui('me.pf.certTitle')) + '</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addCert">' + esc(ui('me.pf.addCert')) + '</button></div>' +
           '<div id="certList" class="stack mt-1"></div>' +
           '<div class="divider"></div>' +
-          '<div class="row-between"><h3 class="mb-0">روابط</h3>' +
-            '<button type="button" class="btn btn-outline btn-sm" id="addLink">+ رابط</button></div>' +
+          '<div class="row-between"><h3 class="mb-0">' + esc(ui('me.pf.linksTitle')) + '</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="addLink">' + esc(ui('me.pf.addLink')) + '</button></div>' +
           '<div id="linkList" class="stack mt-1"></div>' +
-          '<button class="btn btn-primary mt-2" type="submit">حفظ التغييرات</button>' +
+          '<button class="btn btn-primary mt-2" type="submit">' + esc(ui('me.pf.save')) + '</button>' +
         '</form>' +
       '</div>' +
     '</div>';
@@ -138,7 +138,7 @@ export async function profilePage() {
   function renderSkills() {
     document.getElementById('skillsBox').innerHTML = skills.map(function (s) {
       return '<span class="chip chip-brand" data-skill="' + esc(s) + '">' + esc(s) + '<span class="x">×</span></span>';
-    }).join('') || '<span class="muted small">مفيش مهارات مضافة</span>';
+    }).join('') || '<span class="muted small">' + esc(ui('me.pf.noSkills')) + '</span>';
     document.querySelectorAll('#skillsBox .x').forEach(function (x) {
       x.addEventListener('click', function () {
         skills = skills.filter(function (s) { return s !== x.parentElement.getAttribute('data-skill'); });
@@ -165,16 +165,16 @@ export async function profilePage() {
     box.innerHTML = experience.map(function (e, i) {
       return '<div class="card" style="padding:12px;background:var(--surface-2)">' +
         '<div class="grid grid-2">' +
-          '<div class="field mb-0"><label>المسمى</label><input class="input" data-exp="' + i + '" data-key="role" value="' + esc(e.role || '') + '" /></div>' +
-          '<div class="field mb-0"><label>الشركة</label><input class="input" data-exp="' + i + '" data-key="company" value="' + esc(e.company || '') + '" /></div>' +
-          '<div class="field mb-0"><label>من</label><input class="input" data-exp="' + i + '" data-key="from" value="' + esc(e.from || '') + '" placeholder="2023" /></div>' +
-          '<div class="field mb-0"><label>إلى</label><input class="input" data-exp="' + i + '" data-key="to" value="' + esc(e.to || '') + '" placeholder="2025" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.role')) + '</label><input class="input" data-exp="' + i + '" data-key="role" value="' + esc(e.role || '') + '" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.company')) + '</label><input class="input" data-exp="' + i + '" data-key="company" value="' + esc(e.company || '') + '" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.from')) + '</label><input class="input" data-exp="' + i + '" data-key="from" value="' + esc(e.from || '') + '" placeholder="2023" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.to')) + '</label><input class="input" data-exp="' + i + '" data-key="to" value="' + esc(e.to || '') + '" placeholder="2025" /></div>' +
         '</div>' +
-        '<div class="field mt-1 mb-0"><label>وصف مختصر</label><textarea class="textarea" rows="2" data-exp="' + i + '" data-key="desc">' + esc(e.desc || '') + '</textarea></div>' +
-        '<div class="row-between mt-1"><label class="check"><input type="checkbox" data-exp="' + i + '" data-key="current" ' + (e.current ? 'checked' : '') + ' /> لسه شغال هنا</label>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-del-exp="' + i + '" style="color:var(--danger)">حذف</button></div>' +
+        '<div class="field mt-1 mb-0"><label>' + esc(ui('me.pf.shortDesc')) + '</label><textarea class="textarea" rows="2" data-exp="' + i + '" data-key="desc">' + esc(e.desc || '') + '</textarea></div>' +
+        '<div class="row-between mt-1"><label class="check"><input type="checkbox" data-exp="' + i + '" data-key="current" ' + (e.current ? 'checked' : '') + ' /> ' + esc(ui('me.pf.stillHere')) + '</label>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-del-exp="' + i + '" style="color:var(--danger)">' + esc(ui('me.nt.delete')) + '</button></div>' +
       '</div>';
-    }).join('') || '<p class="small muted">مفيش خبرات مضافة.</p>';
+    }).join('') || '<p class="small muted">' + esc(ui('me.pf.noExp')) + '</p>';
     box.querySelectorAll('[data-exp]').forEach(function (input) {
       input.addEventListener('input', function () {
         const i = Number(input.getAttribute('data-exp'));
@@ -194,14 +194,14 @@ export async function profilePage() {
     box.innerHTML = education.map(function (e, i) {
       return '<div class="card" style="padding:12px;background:var(--surface-2)">' +
         '<div class="grid grid-2">' +
-          '<div class="field mb-0"><label>المؤهل</label><input class="input" data-edu="' + i + '" data-key="degree" value="' + esc(e.degree || '') + '" /></div>' +
-          '<div class="field mb-0"><label>الجهة</label><input class="input" data-edu="' + i + '" data-key="school" value="' + esc(e.school || '') + '" /></div>' +
-          '<div class="field mb-0"><label>من</label><input class="input" data-edu="' + i + '" data-key="from" value="' + esc(e.from || '') + '" /></div>' +
-          '<div class="field mb-0"><label>إلى</label><input class="input" data-edu="' + i + '" data-key="to" value="' + esc(e.to || '') + '" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.degree')) + '</label><input class="input" data-edu="' + i + '" data-key="degree" value="' + esc(e.degree || '') + '" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.school')) + '</label><input class="input" data-edu="' + i + '" data-key="school" value="' + esc(e.school || '') + '" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.from')) + '</label><input class="input" data-edu="' + i + '" data-key="from" value="' + esc(e.from || '') + '" /></div>' +
+          '<div class="field mb-0"><label>' + esc(ui('me.pf.to')) + '</label><input class="input" data-edu="' + i + '" data-key="to" value="' + esc(e.to || '') + '" /></div>' +
         '</div>' +
         '<button type="button" class="btn btn-ghost btn-sm mt-1" data-del-edu="' + i + '" style="color:var(--danger)">' + esc(ui('me.nt.delete')) + '</button>' +
       '</div>';
-    }).join('') || '<p class="small muted">مفيش مؤهلات مضافة.</p>';
+    }).join('') || '<p class="small muted">' + esc(ui('me.pf.noEdu')) + '</p>';
     box.querySelectorAll('[data-edu]').forEach(function (input) {
       input.addEventListener('input', function () {
         const i = Number(input.getAttribute('data-edu'));
@@ -221,7 +221,7 @@ export async function profilePage() {
       return '<div class="row"><input class="input" data-link-i="' + i + '" data-key="label" value="' + esc(l.label || '') + '" placeholder="GitHub" style="max-width:140px" />' +
         '<input class="input" data-link-i="' + i + '" data-key="url" value="' + esc(l.url || '') + '" placeholder="https://..." style="flex:1" dir="ltr" />' +
         '<button type="button" class="btn btn-ghost btn-sm" data-del-link="' + i + '" style="color:var(--danger)">×</button></div>';
-    }).join('') || '<p class="small muted">مفيش روابط مضافة.</p>';
+    }).join('') || '<p class="small muted">' + esc(ui('me.pf.noLinks')) + '</p>';
     box.querySelectorAll('[data-link-i]').forEach(function (input) {
       input.addEventListener('input', function () {
         const i = Number(input.getAttribute('data-link-i'));
@@ -238,11 +238,11 @@ export async function profilePage() {
   function renderCerts() {
     const box = document.getElementById('certList');
     box.innerHTML = certifications.map(function (c, i) {
-      return '<div class="row"><input class="input" data-cert="' + i + '" data-key="name" value="' + esc(c.name || '') + '" placeholder="اسم الشهادة" style="flex:1" />' +
-        '<input class="input" data-cert="' + i + '" data-key="issuer" value="' + esc(c.issuer || '') + '" placeholder="الجهة" style="max-width:140px" />' +
-        '<input class="input" data-cert="' + i + '" data-key="year" value="' + esc(c.year || '') + '" placeholder="السنة" style="max-width:90px" />' +
+      return '<div class="row"><input class="input" data-cert="' + i + '" data-key="name" value="' + esc(c.name || '') + '" placeholder="' + esc(ui('me.pf.certName')) + '" style="flex:1" />' +
+        '<input class="input" data-cert="' + i + '" data-key="issuer" value="' + esc(c.issuer || '') + '" placeholder="' + esc(ui('me.pf.issuer')) + '" style="max-width:140px" />' +
+        '<input class="input" data-cert="' + i + '" data-key="year" value="' + esc(c.year || '') + '" placeholder="' + esc(ui('me.pf.year')) + '" style="max-width:90px" />' +
         '<button type="button" class="btn btn-ghost btn-sm" data-del-cert="' + i + '" style="color:var(--danger)">×</button></div>';
-    }).join('') || '<p class="small muted">مفيش شهادات مضافة.</p>';
+    }).join('') || '<p class="small muted">' + esc(ui('me.pf.noCerts')) + '</p>';
     box.querySelectorAll('[data-cert]').forEach(function (input) {
       input.addEventListener('input', function () {
         certifications[Number(input.getAttribute('data-cert'))][input.getAttribute('data-key')] = input.value;
@@ -287,20 +287,20 @@ export async function profilePage() {
       });
       state.user = res.user;
       window.__wz.refreshHeader();
-      toast('تم حفظ الملف الشخصي', 'success');
+      toast(ui('me.pf.savedToast'), 'success');
       profilePage();
     } catch (err) { toast(err.message, 'error'); }
   });
 
   document.getElementById('openToWork').addEventListener('change', async function (e) {
     await api('/me/profile', { method: 'PATCH', body: { openToWork: e.target.checked } });
-    toast(e.target.checked ? 'ظاهر لأصحاب العمل إنك متاح' : 'تم إخفاء حالة التوفر');
+    toast(e.target.checked ? ui('me.pf.openToast') : ui('me.pf.closedToast'));
   });
 
   document.getElementById('cvInput').addEventListener('change', function (e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) return toast('الملف أكبر من 4 ميجا', 'error');
+    if (file.size > 4 * 1024 * 1024) return toast(ui('me.pf.fileTooBig', { n: 4 }), 'error');
     const reader = new FileReader();
     reader.onload = async function () {
       try {
@@ -309,7 +309,7 @@ export async function profilePage() {
           body: { name: file.name, type: file.type, data: reader.result }
         });
         state.user.cvFile = res.cvFile;
-        toast('تم رفع السيرة الذاتية', 'success');
+        toast(ui('me.pf.cvUploaded'), 'success');
         profilePage();
       } catch (err) { toast(err.message, 'error'); }
     };
@@ -318,10 +318,10 @@ export async function profilePage() {
 
   const removeCv = document.getElementById('removeCv');
   if (removeCv) removeCv.addEventListener('click', async function () {
-    if (!(await confirmDialog('حذف السيرة', 'هيتم حذف الملف المرفوع نهائياً.', 'حذف'))) return;
+    if (!(await confirmDialog(ui('me.pf.delCvTitle'), ui('me.pf.delCvBody'), ui('me.pf.delCvOk')))) return;
     await api('/me/cv', { method: 'DELETE' });
     state.user.cvFile = null;
-    toast('تم حذف الملف');
+    toast(ui('me.pf.cvDeleted'));
     profilePage();
   });
 
@@ -332,15 +332,15 @@ export async function profilePage() {
     a.href = URL.createObjectURL(blob);
     a.download = 'wazefni-my-data.json';
     a.click();
-    toast('تم تنزيل نسخة من بياناتك', 'success');
+    toast(ui('me.pf.exportToast'), 'success');
   });
 
   document.getElementById('pwBtn').addEventListener('click', function () {
     openModal({
-      title: 'تغيير كلمة المرور',
-      body: '<div class="field"><label>كلمة المرور الحالية</label><input class="input" type="password" id="curPw" /></div>' +
-        '<div class="field"><label>كلمة المرور الجديدة</label><input class="input" type="password" id="newPw" /></div>',
-      footer: '<button class="btn btn-primary" id="savePw">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button>',
+      title: ui('me.pf.pwTitle'),
+      body: '<div class="field"><label>' + esc(ui('me.pf.curPw')) + '</label><input class="input" type="password" id="curPw" /></div>' +
+        '<div class="field"><label>' + esc(ui('me.pf.newPw')) + '</label><input class="input" type="password" id="newPw" /></div>',
+      footer: '<button class="btn btn-primary" id="savePw">' + esc(ui('me.pf.saveBtn')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#savePw').addEventListener('click', async function () {
           try {
@@ -349,7 +349,7 @@ export async function profilePage() {
               body: { current: root.querySelector('#curPw').value, next: root.querySelector('#newPw').value }
             });
             close();
-            toast('تم تغيير كلمة المرور', 'success');
+            toast(ui('me.pf.pwChanged'), 'success');
           } catch (err) { toast(err.message, 'error'); }
         });
       }
@@ -357,11 +357,11 @@ export async function profilePage() {
   });
 
   document.getElementById('deleteBtn').addEventListener('click', async function () {
-    if (!(await confirmDialog('حذف الحساب', 'هيتم إيقاف حسابك وحذف بياناتك الشخصية. متأكد؟', 'حذف نهائي'))) return;
+    if (!(await confirmDialog(ui('me.pf.delTitle'), ui('me.pf.delBody'), ui('me.pf.delOk')))) return;
     await api('/me', { method: 'DELETE' });
     state.user = null;
     window.__wz.refreshHeader();
-    toast('تم حذف الحساب');
+    toast(ui('me.pf.deletedToast'));
     navigate('/');
   });
 
@@ -370,12 +370,12 @@ export async function profilePage() {
   avatarInput.addEventListener('change', function (e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) return toast('الصورة أكبر من 2 ميجا', 'error');
+    if (file.size > 2 * 1024 * 1024) return toast(ui('me.pf.imgTooBig', { n: 2 }), 'error');
     const reader = new FileReader();
     reader.onload = async function () {
       try {
         await api('/me/avatar', { method: 'POST', body: { name: file.name, type: file.type, data: reader.result } });
-        toast('تم تحديث الصورة', 'success');
+        toast(ui('me.pf.photoToast'), 'success');
         profilePage();
       } catch (err) { toast(err.message, 'error'); }
     };
@@ -390,7 +390,7 @@ export async function profilePage() {
       document.getElementById('readyBar').style.width = data.score + '%';
       document.getElementById('readyTips').innerHTML = (data.tips.slice(0, 4).map(function (t) {
         return '<li>' + esc(t) + '</li>';
-      }).join('') || '<li>ملفك جاهز</li>');
+      }).join('') || '<li>' + esc(ui('me.pf.ready')) + '</li>');
       document.getElementById('verifiedSkills').innerHTML = Object.keys(u.skillTests || {}).map(function (k) {
         const t = u.skillTests[k];
         return '<span class="chip ' + (t.passed ? 'chip-brand' : '') + '">' + esc(k) + ' ' + t.score + '%</span>';
@@ -401,25 +401,25 @@ export async function profilePage() {
   document.getElementById('skillTestBtn').addEventListener('click', async function () {
     const bank = await api('/skills');
     const options = bank.skills.map(function (sk) {
-      return '<option value="' + esc(sk.skill) + '">' + esc(sk.label) + ' (' + sk.questions + ' أسئلة)</option>';
+      return '<option value="' + esc(sk.skill) + '">' + esc(sk.label) + ' (' + esc(ui('me.pf.qCount', { n: sk.questions })) + ')</option>';
     }).join('');
     openModal({
-      title: 'اختبار مهارة',
-      body: '<div class="field"><label>اختار المهارة</label><select class="select" id="testSkill">' + options + '</select></div>' +
-        '<button class="btn btn-primary btn-sm" id="startTest">ابدأ الاختبار</button><div id="testArea" class="mt-2"></div>',
+      title: ui('me.pf.testTitle'),
+      body: '<div class="field"><label>' + esc(ui('me.pf.pickSkill')) + '</label><select class="select" id="testSkill">' + options + '</select></div>' +
+        '<button class="btn btn-primary btn-sm" id="startTest">' + esc(ui('me.pf.startTest')) + '</button><div id="testArea" class="mt-2"></div>',
       onMount: function (root) {
         root.querySelector('#startTest').addEventListener('click', async function () {
           const skill = root.querySelector('#testSkill').value;
           const data = await api('/skills/test/' + skill);
           root.querySelector('#testArea').innerHTML =
-            (data.previous ? '<p class="small muted">أفضل نتيجة سابقة: ' + data.previous.score + '%</p>' : '') +
+            (data.previous ? '<p class="small muted">' + esc(ui('me.pf.bestBefore', { n: data.previous.score })) + '</p>' : '') +
             data.questions.map(function (q, i) {
               return '<div class="card mb-1" style="padding:12px"><strong class="small">' + (i + 1) + '. ' + esc(q.text) + '</strong>' +
                 q.options.map(function (o, oi) {
                   return '<label class="check mt-1"><input type="radio" name="q' + q.id + '" value="' + oi + '" /> ' + esc(o) + '</label>';
                 }).join('') + '</div>';
             }).join('') +
-            '<button class="btn btn-primary btn-sm mt-1" id="submitTest">إرسال الإجابات</button>' +
+            '<button class="btn btn-primary btn-sm mt-1" id="submitTest">' + esc(ui('me.pf.submitAnswers')) + '</button>' +
             '<div id="testResult" class="mt-1"></div>';
           root.querySelector('#submitTest').addEventListener('click', async function () {
             const answers = {};
@@ -429,10 +429,10 @@ export async function profilePage() {
             });
             const res = await api('/skills/test', { method: 'POST', body: { skill: skill, answers: answers } });
             root.querySelector('#testResult').innerHTML =
-              '<div class="card" style="background:var(--brand-100)"><strong>نتيجتك: ' + res.result.score + '%</strong>' +
-              '<div class="small">' + res.result.correct + ' من ' + res.result.total + ' صح — ' +
-              (res.result.passed ? 'ناجح، المهارة بقت موثقة' : 'محتاج 75٪ عشان تتوثق') + '</div></div>';
-            toast('تم تسجيل نتيجة الاختبار', 'success');
+              '<div class="card" style="background:var(--brand-100)"><strong>' + esc(ui('me.pf.yourScore', { n: res.result.score })) + '</strong>' +
+              '<div class="small">' + esc(ui('me.pf.correctOf', { correct: res.result.correct, total: res.result.total })) + ' — ' +
+              esc(res.result.passed ? ui('me.pf.passed') : ui('me.pf.need75')) + '</div></div>';
+            toast(ui('me.pf.testSaved'), 'success');
           });
         });
       }
