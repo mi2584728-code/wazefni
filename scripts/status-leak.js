@@ -33,6 +33,15 @@ const PAGES_FULL = {
 };
 const PAGES = process.env.FULL === '1' ? PAGES_FULL : PAGES_FOCUS;
 
+// ملفات CSV اللي بتتصدّر من الموقع — باج «interview» إنجليزي ظهر في تصدير الفرز،
+// والفحص على نص الصفحة ماكانش بيشوفه. كل دور وملفاته.
+const CSVS = {
+  guest: [],
+  seeker: ['/api/me/applications/export'],
+  employer: ['/api/employer/applicants/export'],
+  admin: []
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function login(page, role) {
@@ -95,10 +104,27 @@ function leaksIn(text) {
   };
   // ROLE=seeker يشغّل دور واحد بس (كل دور في بروسيس لوحده = مفيش حالة وحشة بتتنقل)
   const only = process.env.ROLE;
+  // فحص ملفات CSV كمان: نفس القيم الداخلية ممكن تتسرّب في التصدير
+  const runCsv = async (role) => {
+    const urls = CSVS[role] || [];
+    if (!urls.length) return;
+    if (role !== 'guest') { try { await login(page, role); } catch (e) { skipped.push(role + ' CSV login: ' + e.message.slice(0, 50)); return; } }
+    for (const url of urls) {
+      try {
+        const csv = await page.evaluate((u) => fetch(u, { credentials: 'same-origin' }).then((r) => r.text()), url);
+        checked += 1;
+        const hits = leaksIn(csv);
+        if (hits.length) found.push({ role, path: url + ' (CSV)', words: hits, elements: [csv.split('\n')[0].slice(0, 60)] });
+      } catch (e) { skipped.push(role + ' ' + url + ': ' + e.message.slice(0, 50)); }
+    }
+  };
+
   if (!only || only === 'guest') await run('guest', PAGES.guest);
   if (!only || only === 'seeker') await run('seeker', PAGES.seeker);
   if (!only || only === 'employer') await run('employer', PAGES.employer);
   if (!only || only === 'admin') await run('admin', PAGES.admin);
+  await runCsv(only || 'seeker');
+  if (!only) { await runCsv('employer'); }
   await browser.close();
 
   if (skipped.length) console.log('متخطّى (الصفحة مفتحتش): ' + skipped.length + ' — ' + skipped.join(' · '));
