@@ -739,6 +739,13 @@ export const STRINGS = {
   'me.ap.emptyBody': { ar: 'ابدأ بالتقديم على وظيفة تناسب مهاراتك.', en: 'Start by applying to a job that fits your skills.' },
   'me.ap.emptyCta': { ar: 'الوظائف', en: 'Jobs' },
   // الرقم مع % جوه نص عربي لازم يتعزل (LRI/PDI) وإلا «43%» بيترسم «%43»
+  // ---------- رجوع مرحلة المتقدم ----------
+  'emp.app.backBtn': { ar: 'رجّع مرحلة', en: 'Move back a stage' },
+  'emp.app.backTitle': { ar: 'رجّع المتقدم مرحلة', en: 'Move the applicant back a stage' },
+  'emp.app.backBody': { ar: 'هيرجع من «{from}» لـ«{to}». الحركة خطوة واحدة لورا بس.', en: 'Goes from "{from}" back to "{to}". One stage back only.' },
+  'emp.app.backReason': { ar: 'السبب (اختياري)', en: 'Reason (optional)' },
+  'emp.app.backConfirm': { ar: 'رجّع', en: 'Move back' },
+  'emp.app.backDone': { ar: 'رجع لمرحلة «{to}»', en: 'Moved back to "{to}"' },
   // ---------- /admin ----------
   'adm.panel': { ar: 'لوحة الإدارة', en: 'Admin panel' },
   'adm.notAdmin': { ar: 'الحساب ده مش حساب إدارة.', en: 'This account is not an admin account.' },

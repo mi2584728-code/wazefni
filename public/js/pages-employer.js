@@ -44,6 +44,13 @@ function funnelBase(list) {
 
 const main = function () { return document.getElementById('main'); };
 
+// المرحلة اللي قبل كل مرحلة — للرجوع خطوة واحدة (نفس PREVIOUS_STAGE في lib/api.js)
+const PREV_STAGE = {
+  screening: 'applied', shortlisted: 'screening', interview: 'shortlisted',
+  offer: 'interview', hired: 'offer', rejected: 'screening'
+};
+function stageLabel(status) { return (LABELS.stage && LABELS.stage[status]) || status; }
+
 // المراحل اللي السيرفر بيقبل النقل ليها من كل مرحلة (نفس ALLOWED_TRANSITIONS)
 const APP_NEXT = {
   applied: ['screening', 'shortlisted', 'rejected'],
@@ -643,10 +650,39 @@ export async function applicantsPage(ctx) {
           '<td class="nowrap">' + (a.rating ? '★'.repeat(a.rating) : '<span class="muted small">—</span>') + '</td>' +
           '<td class="small muted nowrap">' + fmtRelative(a.createdAt) + '</td>' +
           '<td class="nowrap"><button class="btn btn-outline btn-sm" data-open="' + a.id + '">' + esc(ui('emp.app.openProfile')) + '</button> ' +
-            '<a class="btn btn-ghost btn-sm" data-link href="/employer/applicants/' + esc(a.id) + '">' + esc(ui('emp.app.openPage')) + '</a></td>' +
+            '<a class="btn btn-ghost btn-sm" data-link href="/employer/applicants/' + esc(a.id) + '">' + esc(ui('emp.app.openPage')) + '</a>' +
+            (PREV_STAGE[a.status] ? ' <button class="btn btn-ghost btn-sm" data-back="' + esc(a.id) + '" data-from="' + esc(a.status) + '">' + esc(ui('emp.app.backBtn')) + '</button>' : '') +
+          '</td>' +
         '</tr>';
       }).join('') + '</tbody></table></div></div>';
 
+    box.querySelectorAll('[data-back]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const from = b.getAttribute('data-from');
+        const to = PREV_STAGE[from];
+        if (!to) return;
+        openModal({
+          title: ui('emp.app.backTitle'),
+          body: '<p class="small muted">' + esc(ui('emp.app.backBody', { from: stageLabel(from), to: stageLabel(to) })) + '</p>' +
+            '<div class="field"><label>' + esc(ui('emp.app.backReason')) + '</label>' +
+            '<textarea class="textarea" id="backReason" rows="2"></textarea></div>',
+          footer: '<button class="btn btn-primary" id="doBack">' + esc(ui('emp.app.backConfirm')) + '</button>' +
+            '<button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
+          onMount: function (root, close) {
+            root.querySelector('#doBack').addEventListener('click', async function () {
+              try {
+                await api('/applications/' + b.getAttribute('data-back'), {
+                  method: 'PATCH', body: { back: true, note: root.querySelector('#backReason').value }
+                });
+                close();
+                toast(ui('emp.app.backDone', { to: stageLabel(to) }), 'success');
+                applicantsPage(ctx);
+              } catch (err) { toast(err.message, 'error'); }
+            });
+          }
+        });
+      });
+    });
     box.querySelectorAll('[data-sel]').forEach(function (cb) {
       cb.addEventListener('change', function () {
         if (cb.checked) selected.add(cb.getAttribute('data-sel'));
