@@ -718,3 +718,13 @@ body[data-motion="reduced"] *::after {
 
 /* حقول ناقصة في فورم التقديم */
 .is-error, textarea.is-error { border-color: var(--danger) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
+
+/* ---------- وضع التقديم المضمّن (iframe) ---------- */
+/* الصفحة كانت بتضيف class="embed-mode" على body ومفيش أي CSS ليه،
+   فالتقديم المضمّن كان بيطلع بالهيدر والقائمة السفلية والفوتر — مش قابل للتضمين. */
+body.embed-mode .topbar,
+body.embed-mode .tabbar,
+body.embed-mode .footer,
+body.embed-mode .skip-link { display: none !important; }
+body.embed-mode .main { padding-top: 10px; }
+body.embed-mode { background: #fff; }
