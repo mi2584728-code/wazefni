@@ -688,7 +688,7 @@ export async function jobPage(ctx) {
     qaForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       const text = e.target.querySelector('[name=text]').value.trim();
-      if (!text) return;
+      if (!text) { toast(t('pub.job.needQuestion'), 'error'); e.target.querySelector('[name=text]').focus(); return; }
       await api('/jobs/' + job.id + '/questions', { method: 'POST', body: { text: text } });
       e.target.reset();
       toast(t('pub.job.questionSent'), 'success');

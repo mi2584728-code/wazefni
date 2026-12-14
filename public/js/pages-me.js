@@ -153,7 +153,8 @@ export async function profilePage() {
   function addSkill() {
     const input = document.getElementById('skillInput');
     const v = input.value.trim();
-    if (!v) return;
+    // كان بيرجع بالسكوت لما الحقل فاضي — المستخدم يشوف الزرار «مش شغال»
+    if (!v) { toast(ui('me.pf.needSkill'), 'error'); input.focus(); return; }
     if (skills.indexOf(v) === -1) skills.push(v);
     input.value = '';
     renderSkills();
@@ -1607,7 +1608,7 @@ export async function messagesPage(ctx) {
     e.preventDefault();
     const filesInput = document.getElementById('msgFiles');
     const files = filesInput && filesInput.files ? Array.from(filesInput.files).slice(0, 3) : [];
-    if (!input.value.trim() && !files.length) return;
+    if (!input.value.trim() && !files.length) { input.focus(); return; }
     try {
       let res;
       if (files.length) {

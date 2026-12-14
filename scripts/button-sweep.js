@@ -65,7 +65,12 @@ async function login(page) {
   let total = 0;
   for (const route of ROUTES) {
     await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
-    await sleep(LOAD);
+    if (process.env.FASTCLICK) {
+      // نستنى أول زرار يظهر وندوس فورًا — لكشف الفترة اللي الصفحة بتبان جاهزة وأزرارها مش مربوطة
+      await page.waitForFunction(() => document.querySelectorAll('#main button, #main a.btn').length > 0, { timeout: 15000, polling: 30 }).catch(() => {});
+    } else {
+      await sleep(LOAD);
+    }
     let labels = [];
     try {
       labels = await page.evaluate((fn) => {
@@ -81,7 +86,11 @@ async function login(page) {
       if (SKIP.test(label)) { skippedDanger.push(route + ' → «' + label + '»'); continue; }
       try {
         await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
-        await sleep(LOAD);
+        if (process.env.FASTCLICK) {
+          await page.waitForFunction(() => document.querySelectorAll('#main button, #main a.btn').length > 0, { timeout: 15000, polling: 30 }).catch(() => {});
+        } else {
+          await sleep(LOAD);
+        }
         const before = await page.evaluate(() => ({
           url: location.pathname + location.search,
           html: (document.getElementById('main') || document.body).innerHTML.length,
