@@ -73,9 +73,9 @@ const APP_NEXT = {
 function guard() {
   if (!state.user) { navigate('/login?next=' + encodeURIComponent(location.pathname)); return false; }
   if (state.user.role !== 'employer') {
-    main().innerHTML = '<div class="empty"><h2>لوحة أصحاب العمل</h2>' +
-      '<p>الحساب ده مش حساب صاحب عمل. سجّل بحساب صاحب عمل أو جرّب الحساب التجريبي.</p>' +
-      '<a class="btn btn-primary" href="/login" data-link>تسجيل الدخول</a></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.guard.title')) + '</h2>' +
+      '<p>' + esc(ui('emp.guard.body')) + '</p>' +
+      '<a class="btn btn-primary" href="/login" data-link>' + esc(ui('emp.guard.login')) + '</a></div>';
     return false;
   }
   return true;
@@ -214,27 +214,27 @@ export async function reportPage() {
   const [stats, insights] = await Promise.all([api('/employer/stats'), api('/employer/insights')]);
   const t = stats.totals;
   main().innerHTML =
-    '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">تقرير اللوحة</h1>' +
-      '<p class="muted mb-0">ملخص أداء التوظيف — اطبعه أو احفظه PDF من المتصفح.</p></div>' +
-      '<div class="row"><button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' طباعة / حفظ PDF</button>' +
-      '<a class="btn btn-ghost btn-sm" href="/employer" data-link>رجوع</a></div></div>' +
-    '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || 'شركتك') + '</h2>' +
-      '<p class="muted small">تاريخ التقرير: ' + fmtDate(new Date().toISOString()) + '</p>' +
+    '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('emp.rep.sub')) + '</p></div>' +
+      '<div class="row"><button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button>' +
+      '<a class="btn btn-ghost btn-sm" href="/employer" data-link>' + esc(ui('emp.rep.back')) + '</a></div></div>' +
+    '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || ui('emp.rep.companyFallback')) + '</h2>' +
+      '<p class="muted small">' + esc(ui('emp.rep.date', { d: fmtDate(new Date().toISOString()) })) + '</p>' +
       '<div class="grid grid-3 mt-2">' +
-        '<div class="stat"><div class="label">إعلانات منشورة</div><div class="value">' + t.published + '</div></div>' +
-        '<div class="stat"><div class="label">متقدمين</div><div class="value">' + t.applicants + '</div></div>' +
-        '<div class="stat"><div class="label">تعيينات</div><div class="value">' + t.hired + '</div></div>' +
-        '<div class="stat"><div class="label">متقدمين الشهر ده</div><div class="value">' + insights.applicants.thisMonth + '</div></div>' +
-        '<div class="stat"><div class="label">الشهر اللي فات</div><div class="value">' + insights.applicants.lastMonth + '</div></div>' +
-        '<div class="stat"><div class="label">متوسط وقت الرد</div><div class="value">' +
-          (insights.avgResponseHours === null ? '—' : insights.avgResponseHours + ' س') + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiPublished')) + '</div><div class="value">' + t.published + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiApplicants')) + '</div><div class="value">' + t.applicants + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiHired')) + '</div><div class="value">' + t.hired + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiThisMonth')) + '</div><div class="value">' + insights.applicants.thisMonth + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiLastMonth')) + '</div><div class="value">' + insights.applicants.lastMonth + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiAvgResponse')) + '</div><div class="value">' +
+          (insights.avgResponseHours === null ? '—' : esc(ui('emp.rep.hours', { n: insights.avgResponseHours }))) + '</div></div>' +
       '</div>' +
-      '<h3 class="mt-3">مسار التوظيف</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>المرحلة</th><th>العدد</th></tr></thead><tbody>' +
+      '<h3 class="mt-3">' + esc(ui('emp.rep.funnelTitle')) + '</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thStage')) + '</th><th>' + esc(ui('emp.rep.thCount')) + '</th></tr></thead><tbody>' +
         stats.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, funnelBase(stats.funnel)) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
-      '<h3 class="mt-3">أداء كل إعلان</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>الوظيفة</th><th>مشاهدات</th><th>متقدمين</th><th>قائمة مختصرة</th><th>تعيينات</th></tr></thead><tbody>' +
+      '<h3 class="mt-3">' + esc(ui('emp.rep.byJobTitle')) + '</h3>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thJob')) + '</th><th>' + esc(ui('emp.rep.thViews')) + '</th><th>' + esc(ui('emp.rep.thApplicants')) + '</th><th>' + esc(ui('emp.rep.thShortlisted')) + '</th><th>' + esc(ui('emp.rep.thHired')) + '</th></tr></thead><tbody>' +
         stats.byJob.map(function (j) {
           return '<tr><td>' + esc(j.title) + '</td><td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td></tr>';
         }).join('') +
@@ -1491,7 +1491,7 @@ export async function offersPage() {
     document.getElementById('offerSort').value = 'new';
     document.getElementById('offerSearch').value = '';
     render();
-    toast('اتمسحت الفلاتر');
+    toast(ui('emp.of.filtersCleared'));
   });
 
   render();
@@ -1861,11 +1861,11 @@ export async function comparePage(ctx) {
 
   if (ids.length < 2) {
     main().innerHTML =
-      '<div class="row-between mb-2"><div><h1 class="mb-0">مقارنة المتقدمين</h1>' +
-        '<p class="muted mb-0">اختار من 2 لـ4 متقدمين من صفحة المتقدمين وشوفهم جانب بعض.</p></div></div>' +
-      '<div class="empty"><div class="icon">⚖️</div><h2>محتاج متقدمين اتنين على الأقل</h2>' +
-        '<p>روح صفحة المتقدمين، علّم على المتقدمين اللي عايز تقارنهم، وبعدين اضغط «قارن المحددين».</p>' +
-        '<a class="btn btn-primary" data-link href="/employer/applicants">المتقدمون</a></div>';
+      '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.cmp.title')) + '</h1>' +
+        '<p class="muted mb-0">' + esc(ui('emp.cmp.sub')) + '</p></div></div>' +
+      '<div class="empty"><div class="icon">⚖️</div><h2>' + esc(ui('emp.cmp.needTwo')) + '</h2>' +
+        '<p>' + esc(ui('emp.cmp.needTwoBody')) + '</p>' +
+        '<a class="btn btn-primary" data-link href="/employer/applicants">' + esc(ui('emp.iv.applicants')) + '</a></div>';
     return;
   }
 
@@ -1873,22 +1873,22 @@ export async function comparePage(ctx) {
   try {
     data = await api('/employer/compare?ids=' + encodeURIComponent(ids.join(',')));
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>مش عارف أعمل المقارنة</h2><p>' + esc(err.message || '') + '</p>' +
-      '<a class="btn btn-primary" data-link href="/employer/applicants">رجوع للمتقدمين</a></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.cmp.errTitle')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<a class="btn btn-primary" data-link href="/employer/applicants">' + esc(ui('emp.cmp.backToApplicants')) + '</a></div>';
     return;
   }
   const cands = data.candidates || [];
   if (cands.length < 2) {
-    main().innerHTML = '<div class="empty"><h2>المتقدمين دول مش متاحين للمقارنة</h2>' +
-      '<p>يمكن واحد منهم اتشال أو مش تابع لإعلاناتك.</p>' +
-      '<a class="btn btn-primary" data-link href="/employer/applicants">رجوع للمتقدمين</a></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.cmp.notAvailable')) + '</h2>' +
+      '<p>' + esc(ui('emp.cmp.notAvailableBody')) + '</p>' +
+      '<a class="btn btn-primary" data-link href="/employer/applicants">' + esc(ui('emp.cmp.backToApplicants')) + '</a></div>';
     return;
   }
 
   const criteria = data.criteria || ['total', 'skills', 'years', 'education', 'location', 'profile'];
   const label = {
-    total: 'درجة التوافق', skills: 'المهارات', years: 'سنين الخبرة',
-    education: 'التعليم', location: 'المدينة', profile: 'اكتمال الملف'
+    total: ui('emp.cmp.cTotal'), skills: ui('emp.cmp.cSkills'), years: ui('emp.cmp.cYears'),
+    education: ui('emp.cmp.cEducation'), location: ui('emp.cmp.cLocation'), profile: ui('emp.cmp.cProfile')
   };
   function valueOf(c, key) {
     if (key === 'total') return c.match ? c.match.total : 0;
@@ -1903,22 +1903,22 @@ export async function comparePage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div>' +
-      '<a class="small muted" data-link href="/employer/applicants">&larr; كل المتقدمين</a>' +
-      '<h1 class="mb-0">مقارنة ' + arPhrase(cands.length, 'متقدم', 'متقدمين', 'متقدمين') + '</h1>' +
-      '<p class="muted mb-0">الأعلى في كل معيار معلَّم بالأخضر. الأفضل إجمالاً: <strong>' +
+      '<a class="small muted" data-link href="/employer/applicants">&larr; ' + esc(ui('emp.cmp.allApplicants')) + '</a>' +
+      '<h1 class="mb-0">' + esc(ui('emp.cmp.heading', { n: uiPlural('emp.cmp.count', cands.length) })) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('emp.cmp.hintBest')) + ' <strong>' +
         esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong></p>' +
     '</div><div class="row">' +
-      '<button class="btn btn-outline btn-sm" id="copyCompare">نسخ لينك المقارنة</button>' +
-      '<button class="btn btn-outline btn-sm" id="printCompare">طباعة</button></div></div>' +
+      '<button class="btn btn-outline btn-sm" id="copyCompare">' + esc(ui('emp.cmp.copyLink')) + '</button>' +
+      '<button class="btn btn-outline btn-sm" id="printCompare">' + esc(ui('emp.cmp.print')) + '</button></div></div>' +
 
-    '<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th style="min-width:130px">المعيار</th>' +
+    '<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th style="min-width:130px">' + esc(ui('emp.cmp.thCriterion')) + '</th>' +
       cands.map(function (c) {
         const a = c.applicant || {};
         return '<th style="min-width:170px">' +
           '<div class="row" style="gap:8px;align-items:center">' + avatar(a.name || '؟', a.avatarColor) +
-          '<a data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(a.name || 'متقدم') + '</a></div>' +
+          '<a data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(a.name || ui('emp.cmp.applicantFallback')) + '</a></div>' +
           '<div class="small muted">' + esc(a.title || '') + '</div>' +
-          (c.id === data.best ? '<span class="badge badge-ok">الأفضل</span>' : '') + '</th>';
+          (c.id === data.best ? '<span class="badge badge-ok">' + esc(ui('emp.cmp.best')) + '</span>' : '') + '</th>';
       }).join('') + '</tr></thead><tbody>' +
 
       criteria.map(function (key) {
@@ -1931,31 +1931,31 @@ export async function comparePage(ctx) {
           }).join('') + '</tr>';
       }).join('') +
 
-      '<tr><td class="small muted">المرحلة</td>' + cands.map(function (c) {
+      '<tr><td class="small muted">' + esc(ui('emp.cmp.rowStage')) + '</td>' + cands.map(function (c) {
         return '<td>' + badge(c.status) + '</td>';
       }).join('') + '</tr>' +
 
-      '<tr><td class="small muted">المهارات المتوافقة</td>' + cands.map(function (c) {
+      '<tr><td class="small muted">' + esc(ui('emp.cmp.rowMatched')) + '</td>' + cands.map(function (c) {
         const ms = (c.match && c.match.matchedSkills) || [];
         return '<td class="small">' + (ms.length ? ms.map(function (x) { return '<span class="chip chip-ok">' + esc(x) + '</span>'; }).join(' ') : '<span class="muted">—</span>') + '</td>';
       }).join('') + '</tr>' +
 
-      '<tr><td class="small muted">المهارات الناقصة</td>' + cands.map(function (c) {
+      '<tr><td class="small muted">' + esc(ui('emp.cmp.rowMissing')) + '</td>' + cands.map(function (c) {
         const ms = (c.match && c.match.missingSkills) || [];
         return '<td class="small">' + (ms.length ? ms.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join(' ') : '<span class="muted">—</span>') + '</td>';
       }).join('') + '</tr>' +
 
-      '<tr><td class="small muted">سنين الخبرة</td>' + cands.map(function (c) {
+      '<tr><td class="small muted">' + esc(ui('emp.cmp.rowYears')) + '</td>' + cands.map(function (c) {
         const a = c.applicant || {};
-        return '<td>' + arPhrase(a.years || 0, 'سنة', 'سنتين', 'سنوات') + '</td>';
+        return '<td>' + esc(uiPlural('emp.cmp.yearsUnit', a.years || 0)) + '</td>';
       }).join('') + '</tr>' +
 
-      '<tr><td class="small muted">المدينة</td>' + cands.map(function (c) {
+      '<tr><td class="small muted">' + esc(ui('emp.cmp.rowCity')) + '</td>' + cands.map(function (c) {
         return '<td class="small">' + esc((c.applicant || {}).city || '—') + '</td>';
       }).join('') + '</tr>' +
 
-      '<tr><td class="small muted">إجراء</td>' + cands.map(function (c) {
-        return '<td><a class="btn btn-outline btn-sm" data-link href="/employer/applicants/' + esc(c.id) + '">افتح الملف</a></td>';
+      '<tr><td class="small muted">' + esc(ui('emp.cmp.rowAction')) + '</td>' + cands.map(function (c) {
+        return '<td><a class="btn btn-outline btn-sm" data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(ui('emp.cmp.openFile')) + '</a></td>';
       }).join('') + '</tr>' +
     '</tbody></table></div>';
 
@@ -1964,7 +1964,7 @@ export async function comparePage(ctx) {
     const url = location.origin + '/employer/compare?ids=' + cands.map(function (c) { return c.id; }).join(',');
     try {
       await navigator.clipboard.writeText(url);
-      toast('اتنسخ لينك المقارنة');
+      toast(ui('emp.cmp.copyToast'));
     } catch (e) {
       toast(url);
     }
