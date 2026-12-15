@@ -165,6 +165,10 @@ case "$PART" in
     # ما اتفحصتش ولا مرة — ١٤٣ رقم لاتيني كانوا ظاهرين في لوحة صاحب العمل والبوبة خضرا.
     echo "— ١٠ أرقام لوحات التحكم (باحث/صاحب عمل/إدارة) —"
     RBAD=0; RDETAIL=""; RPORT=3140
+    # تحويل الأرقام عند الحد: أي شكل رقمي من عميل لازم يتخزن رقم، مش صفر
+    if ! NT=$( cd "$ROOT" && node scripts/num-test.js 2>&1 ); then
+      RBAD=$((RBAD+1)); RDETAIL="$RDETAIL [num] $(echo "$NT" | head -2 | tr '\n' ' ')"
+    fi
     for RR in seeker employer admin; do
       case "$RR" in
         seeker) RROUTES='/me/applications,/me/cv,/me/settings' ;;
