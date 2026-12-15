@@ -21,7 +21,8 @@ const sel = '#main button, #main a[href], #main [role=button], #main summary, #m
     const dlDir = fs.mkdtempSync('/tmp/wz-dl-');
     const hook = async () => {
       await p.evaluateOnNewDocument(() => { window.__WZ_NO_SW = true; window.__WZ_NO_SSE = true; });
-      await p.setViewport({ width: 1280, height: 900 });
+      const vp = (process.env.VIEWPORT || '1280x900').split('x').map(Number);
+      await p.setViewport({ width: vp[0] || 1280, height: vp[1] || 900 });
       try {
         const cdp = await p.createCDPSession();
         await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir });
