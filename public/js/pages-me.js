@@ -3475,6 +3475,17 @@ export async function applicationPage(ctx) {
       '</div>' +
     '</div>' +
 
+    // المرفقات اللي اتبعتت مع الطلب: الباحث مكانش بيشوفها خالص، ولو الرفع فشل وقت التقديم مكانش فيه طريقة يصلّحها
+    '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.attTitle')) + '</h3>' +
+      ((app.attachments || []).length
+        ? (app.attachments || []).map(function (f, i) {
+            return '<div class="small"><a href="/api/applications/' + esc(app.id) + '/attachments/' + i + '" target="_blank" rel="noopener">' + esc(f.name) + '</a></div>';
+          }).join('')
+        : '<p class="small muted mb-1">' + esc(ui('me.ap.attNone')) + '</p>') +
+      '<div class="row mt-2 no-print"><label class="btn btn-outline btn-sm">' + esc(ui('me.ap.attAdd')) +
+        '<input type="file" id="appAttachInput" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" hidden /></label>' +
+        '<span class="small muted">' + esc(ui('me.ap.attRules')) + '</span></div>' +
+    '</div>' +
     (app.coverLetter ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.coverTitle')) + '</h3><p class="mb-0" style="white-space:pre-wrap">' + esc(app.coverLetter) + '</p></div>' : '') +
     ((app.answers || []).length ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.answersTitle')) + '</h3>' +
       app.answers.map(function (a) {
@@ -3501,6 +3512,34 @@ export async function applicationPage(ctx) {
       });
     }
   });
+  // رفع مرفق على الطلب بعد الإرسال (نفس قواعد التقديم: ٣ ملفات، ٢ ميجا للملف)
+  const attInput = document.getElementById('appAttachInput');
+  if (attInput) attInput.addEventListener('change', async function () {
+    const files = Array.from(attInput.files || []).slice(0, 3);
+    if (!files.length) return;
+    const payload = [];
+    try {
+      for (const f of files) {
+        if (f.size > 2 * 1024 * 1024) throw new Error(ui('me.ap.attTooBig', { name: f.name }));
+        const data = await new Promise(function (resolve, reject) {
+          const fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = function () { reject(new Error(f.name)); };
+          fr.readAsDataURL(f);
+        });
+        payload.push({ name: f.name, type: f.type, data: data });
+      }
+      await api('/applications/' + encodeURIComponent(app.id) + '/attachments', { method: 'POST', body: { files: payload } });
+    } catch (err) {
+      const msg = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.ap.attachFail'), 'error');
+      attInput.value = '';
+      return;
+    }
+    toast(ui('me.ap.attachOk'), 'success');
+    applicationPage(ctx);
+  });
+
   const wd = document.getElementById('withdrawApp');
   if (wd) wd.addEventListener('click', async function () {
     if (wd.disabled) return; // دبل كليك كان بيبعت السحب مرتين
