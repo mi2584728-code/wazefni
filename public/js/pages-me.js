@@ -772,16 +772,30 @@ export async function cvPage() {
 
 // ---------- طلباتي ----------
 
+// فلتر وترتيب الصفحة بيفضلوا زي ما هما بعد أي إجراء (سحب طلب مثلًا)
+let apUiState = { stage: '', sort: 'new' };
+
 export async function applicationsPage() {
   if (!requireRole()) return;
-  const data = await api('/me/applications');
+  let data;
+  try {
+    data = await api('/me/applications');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ap.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="apRetry">' + esc(ui('me.ap.retry')) + '</button></div>';
+    const r = document.getElementById('apRetry');
+    if (r) r.addEventListener('click', function () { applicationsPage(); });
+    return;
+  }
   const stages = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected', 'withdrawn'];
+  const visibleCount = data.applications.filter(function (a) { return a.status !== 'withdrawn'; }).length;
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.ap.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('me.ap.sub', { n: uiPlural('me.ap.count', data.applications.length) })) + '</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="cmpApps">' + esc(ui('me.ap.compare')) + '</button>' +
-      '<a class="btn btn-outline btn-sm" href="/api/me/applications/export">' + esc(ui('me.ap.csv')) + '</a>' +
+      '<button class="btn btn-outline btn-sm" id="apCsv">' + esc(ui('me.ap.csv')) + '</button>' +
       '<a class="btn btn-outline btn-sm" href="/me/activity" data-link>' + esc(ui('me.ap.activity')) + '</a>' +
       '<a class="btn btn-primary btn-sm" href="/jobs" data-link>' + esc(ui('me.ap.findJob')) + '</a></div></div>' +
     '<div id="reminders"></div>' +
@@ -798,7 +812,8 @@ export async function applicationsPage() {
         '<option value="stage">' + esc(ui('me.ap.sortStage')) + '</option>' +
       '</select></div>' +
     '<div class="row mb-2" id="stageFilter">' +
-      '<button class="chip chip-click chip-brand" data-stage="">' + esc(ui('me.ap.all', { n: data.applications.length })) + '</button>' +
+      // العدّاد كان بيحسب المسحوب كمان والقايمة بتخفيه — بقى زي اللي معروض
+      '<button class="chip chip-click' + (apUiState.stage ? '' : ' chip-brand') + '" data-stage="">' + esc(ui('me.ap.all', { n: visibleCount })) + '</button>' +
       stages.map(function (s) {
         return '<button class="chip chip-click" data-stage="' + s + '">' + LABELS.stage[s] + ' (' + (data.counts[s] || 0) + ')</button>';
       }).join('') +
@@ -806,7 +821,7 @@ export async function applicationsPage() {
     '<div id="appList" class="stack"></div>';
 
   // ترتيب القائمة: الأحدث/الأقدم/أعلى توافق/أبعد مرحلة في المسار
-  let appSort = 'new';
+  let appSort = apUiState.sort || 'new';
   const STAGE_ORDER = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected', 'withdrawn'];
   function sortApps(list) {
     const out = list.slice();
@@ -822,8 +837,20 @@ export async function applicationsPage() {
       : data.applications.filter(function (a) { return a.status !== 'withdrawn'; }));
     const box = document.getElementById('appList');
     if (!list.length) {
-      box.innerHTML = '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.ap.emptyTitle')) + '</h3>' +
-        '<p>' + esc(ui('me.ap.emptyBody')) + '</p><a class="btn btn-primary" href="/jobs" data-link>' + esc(ui('me.ap.emptyCta')) + '</a></div>';
+      // «لسه مقدمتش على وظائف» مش صح لو الفلتر على مرحلة فاضية
+      box.innerHTML = stage
+        ? '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.ap.emptyFiltered')) + '</h3>' +
+          '<button class="btn btn-outline" id="apClearStage">' + esc(ui('me.ap.all', { n: visibleCount })) + '</button></div>'
+        : '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.ap.emptyTitle')) + '</h3>' +
+          '<p>' + esc(ui('me.ap.emptyBody')) + '</p><a class="btn btn-primary" href="/jobs" data-link>' + esc(ui('me.ap.emptyCta')) + '</a></div>';
+      const clearBtn = document.getElementById('apClearStage');
+      if (clearBtn) clearBtn.addEventListener('click', function () {
+        apUiState.stage = '';
+        document.querySelectorAll('#stageFilter [data-stage]').forEach(function (x) { x.className = 'chip chip-click'; });
+        const allChip = document.querySelector('#stageFilter [data-stage=""]');
+        if (allChip) allChip.className = 'chip chip-click chip-brand';
+        render('');
+      });
       return;
     }
     box.innerHTML = list.map(function (a) {
@@ -888,7 +915,13 @@ export async function applicationsPage() {
             root.querySelectorAll('[data-exp]').forEach(function (b) {
               b.addEventListener('click', async function () {
                 const rating = Number(b.getAttribute('data-exp'));
-                await api('/applications/' + app.id + '/rate', { method: 'POST', body: { rating: rating } });
+                // بدون try/catch كان الفشل بيسيب النجوم زي ما هي من غير أي كلمة
+                try {
+                  await api('/applications/' + app.id + '/rate', { method: 'POST', body: { rating: rating } });
+                } catch (err) {
+                  toast(ui('me.ap.rateFail'), 'error');
+                  return;
+                }
                 root.querySelectorAll('[data-exp]').forEach(function (x) {
                   x.style.color = Number(x.getAttribute('data-exp')) <= rating ? '#f59e0b' : 'var(--muted)';
                 });
@@ -962,18 +995,47 @@ export async function applicationsPage() {
     });
   });
 
-  let curStage = '';
+  let curStage = apUiState.stage || '';
   document.querySelectorAll('#stageFilter [data-stage]').forEach(function (b) {
+    if (b.getAttribute('data-stage') === curStage && curStage) b.className = 'chip chip-click chip-brand';
     b.addEventListener('click', function () {
       document.querySelectorAll('#stageFilter [data-stage]').forEach(function (x) { x.className = 'chip chip-click'; });
       b.className = 'chip chip-click chip-brand';
       curStage = b.getAttribute('data-stage');
+      apUiState.stage = curStage;
       render(curStage);
     });
   });
   const sortSel = document.getElementById('appSort');
-  if (sortSel) sortSel.addEventListener('change', function () { appSort = sortSel.value; render(curStage); });
-  render('');
+  if (sortSel) {
+    sortSel.value = appSort;
+    sortSel.addEventListener('change', function () {
+      appSort = sortSel.value;
+      apUiState.sort = appSort;
+      render(curStage);
+    });
+  }
+
+  // تصدير CSV: لينك مباشر كان بيستبدل الصفحة بـJSON لو فشل
+  const csvBtn = document.getElementById('apCsv');
+  if (csvBtn) csvBtn.addEventListener('click', async function () {
+    csvBtn.disabled = true;
+    try {
+      const res = await fetch('/api/me/applications/export', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(ui('me.ap.csvFail'));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'my-applications.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast(ui('me.ap.csv'), 'success');
+    } catch (err) {
+      const msg = String(err && err.message || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.ap.csvFail'), 'error');
+    } finally { csvBtn.disabled = false; }
+  });
+  render(curStage);
 }
 
 // ---------- المحفوظات ----------

@@ -1695,6 +1695,11 @@ export const STRINGS = {
   'me.ap.findJob': { ar: 'ابحث عن وظيفة', en: 'Find a job' },
   'me.ap.all': { ar: 'الكل ({n})', en: 'All ({n})' },
   'me.ap.emptyTitle': { ar: 'مفيش طلبات هنا', en: 'No applications here' },
+  'me.ap.emptyFiltered': { ar: 'مفيش طلبات في المرحلة دي', en: 'No applications at this stage' },
+  'me.ap.loadErr': { ar: 'مش عارفين نحمّل طلباتك', en: 'Could not load your applications' },
+  'me.ap.retry': { ar: 'جرّب تاني', en: 'Try again' },
+  'me.ap.csvFail': { ar: 'مش عارفين ننزّل ملف الطلبات — جرّب تاني', en: 'Could not download the applications file — try again' },
+  'me.ap.rateFail': { ar: 'مش عارفين نسجّل التقييم — جرّب تاني', en: 'Could not save your rating — try again' },
   'me.ap.emptyBody': { ar: 'ابدأ بالتقديم على وظيفة تناسب مهاراتك.', en: 'Start by applying to a job that fits your skills.' },
   'me.ap.emptyCta': { ar: 'الوظائف', en: 'Jobs' },
   // الرقم مع % جوه نص عربي لازم يتعزل (LRI/PDI) وإلا «43%» بيترسم «%43»
