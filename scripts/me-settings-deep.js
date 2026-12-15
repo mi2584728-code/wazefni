@@ -68,7 +68,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   mode = 'ok';
   await p.goto(BASE + '/me/settings', { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(1600);
-  out.twoFa = await p.evaluate(async function () {
+  out.twoFa = process.env.NO_WRITES ? { skipped: true } : await p.evaluate(async function () {
     const start = document.getElementById('twoFaStart');
     if (!start) return { alreadyOn: true, text: document.getElementById('twoFaBox').innerText.replace(/\s+/g, ' ').slice(0, 60) };
     start.click();
