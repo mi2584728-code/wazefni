@@ -1,0 +1,69 @@
+{
+  "safeReads": [
+    "/api/auth/me",
+    "/api/health",
+    "/api/jobs",
+    "/api/admin/stats",
+    "/api/admin/users",
+    "/api/admin/jobs",
+    "/api/admin/analytics",
+    "/api/admin/audit",
+    "/api/admin/companies",
+    "/api/admin/moderation",
+    "/api/admin/roles",
+    "/api/admin/tickets",
+    "/api/admin/traffic",
+    "/api/admin/reports"
+  ],
+  "safeReadPrefixes": [
+    "/api/jobs/",
+    "/api/companies/",
+    "/api/admin/"
+  ],
+  "destinations": [
+    "/admin",
+    "/admin/users",
+    "/admin/jobs",
+    "/admin/analytics",
+    "/admin/audit",
+    "/admin/manage",
+    "/admin/reports"
+  ],
+  "targets": [
+    {
+      "route": "/admin",
+      "role": "admin",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/admin/users",
+      "role": "admin",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/admin/jobs",
+      "role": "admin",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/admin/analytics",
+      "role": "admin",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/admin/audit",
+      "role": "admin",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/admin/manage",
+      "role": "admin",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/admin/reports",
+      "role": "admin",
+      "ready": "#main h1"
+    }
+  ]
+}
