@@ -114,7 +114,11 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           row.action=item.tag==='select'?'select':'click';
           let proof='';
           if(expect?.js) {
-            const ok=await p.evaluate(expect.js);
+            let ok=false;
+            for (let n=0; n<30 && !ok; n++) {
+              ok=await p.evaluate(expect.js);
+              if(!ok) await sleep(100);
+            }
             if(!ok) throw new Error('Expected page state not observed');
             proof='Expected page state observed';
           } else if(expect?.selector) {
