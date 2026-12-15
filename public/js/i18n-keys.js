@@ -1459,6 +1459,7 @@ export const STRINGS = {
   'me.iv.timeChanged': { ar: 'اتغير الميعاد', en: 'Time updated' },
   'me.of.title': { ar: 'عروض العمل', en: 'Job offers' },
   'me.of.subPending': { ar: ['عرض مستني ردك', 'عرضين مستنيين ردك', '{n} عروض مستنية ردك'], en: ['offer waiting for your reply', 'offers waiting for your reply'] },
+  'me.of.nonePendingExpired': { ar: 'مفيش عرض مستني ردك دلوقتي — بس فيه عرض فات ميعاده ومحتاج صاحب العمل يمدده.', en: 'Nothing is waiting for your reply — one offer expired and needs the employer to extend it.' },
   'me.of.nonePending': { ar: 'مفيش عرض مستني ردك دلوقتي — اللي جالك تحت في «عروض سابقة».', en: 'No offer is waiting for your reply — past ones are below.' },
   'me.of.reminders': { ar: 'شغّل تنبيهات العروض', en: 'Turn on offer reminders' },
   'me.of.remindersMade': { ar: ['اتعمل تنبيه واحد', 'اتعملوا تنبيهين', 'اتعملوا {n} تنبيهات'], en: ['reminder created', 'reminders created'] },

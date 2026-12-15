@@ -2562,6 +2562,8 @@ export async function offersPage() {
   const data = await api('/offers');
   const list = data.offers || [];
   const pending = list.filter(function (o) { return o.status === 'sent'; });
+  // العدّاد بيعد اللي لسه ينفع ترد عليه بس — العرض اللي فات ميعاده مش «مستني ردك»
+  const actionable = pending.filter(function (o) { return !o.expired; });
   const rest = list.filter(function (o) { return o.status !== 'sent'; });
   // فلوس جوه نص عربي: معزولة عشان الترتيب ما يتقلبش
   function money(n) { return LRI + fmtMoney(n) + PDI; }
@@ -2607,7 +2609,8 @@ export async function offersPage() {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.of.title')) + '</h1>' +
-      '<p class="muted mb-0">' + esc(pending.length ? uiPlural('me.of.subPending', pending.length) : ui('me.of.nonePending')) + '</p></div>' +
+      '<p class="muted mb-0">' + esc(actionable.length ? uiPlural('me.of.subPending', actionable.length)
+        : (pending.length ? ui('me.of.nonePendingExpired') : ui('me.of.nonePending'))) + '</p></div>' +
       '<button class="btn btn-ghost btn-sm" id="offerReminders">' + esc(ui('me.of.reminders')) + '</button></div>' +
     (pending.length ? '<div class="stack">' + pending.map(card).join('') + '</div>'
       : '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.of.emptyTitle')) + '</h3><p>' + esc(ui('me.of.emptyBody')) + '</p></div>') +
