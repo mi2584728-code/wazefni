@@ -2295,71 +2295,74 @@ export async function settingsPage() {
 
 export async function activityPage() {
   if (!requireRole()) return;
+  // الفلتر والتقسيم على السيرفر: الشيب بيقول الرقم الحقيقي، واللي بيتعرض هو اللي الرقم بيقوله
+  const params = new URLSearchParams(location.search);
+  const typeRaw = params.get('type') || '';
+  const current = ['application', 'notification', 'account'].indexOf(typeRaw) !== -1 ? typeRaw : '';
+  const limit = Math.max(40, Math.min(200, Number(params.get('limit')) || 40));
   let data;
   try {
-    data = await api('/me/activity');
+    data = await api('/me/activity?limit=' + limit + (current ? '&type=' + current : ''));
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ac.errTitle')) + '</h2><p>' + esc(err.message || '') + '</p>' +
-      '<button class="btn btn-primary" id="actRetry">' + esc(ui('me.ac.retry')) + '</button></div>';
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ac.errTitle')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('me.ac.errBody')) + '</p>' +
+      '<button class="btn btn-primary" id="actRetry" data-retry>' + esc(ui('me.ac.retry')) + '</button></div>';
     const r = document.getElementById('actRetry');
-    if (r) r.addEventListener('click', function () { activityPage(); });
+    if (r) r.addEventListener('click', function () { r.disabled = true; activityPage(); });
     return;
   }
-  const icons = { application: '📄', notification: '🔔', account: '👤' };
+  const icons = { application: 'doc', notification: 'bell', account: 'shield' };
   const list = data.activity || [];
   const counts = data.counts || {};
-  const total = Number(data.total) || list.length;
-  const shown = list.length;
-  // الفلتر في اللينك عشان يتفضل بعد التحديث ويبقى قابل للمشاركة
-  const params = new URLSearchParams(location.search);
-  const current = params.get('type') || '';
+  const total = Number(data.total) || 0;
+  const grand = Number(data.grandTotal) || total;
   const filters = [['', ui('me.ac.fAll')], ['application', ui('me.ac.fApps')], ['notification', ui('me.ac.fNotifs')], ['account', ui('me.ac.fAccount')]];
   const emptyFor = { application: ui('me.ac.noneApps'), notification: ui('me.ac.noneNotifs'), account: ui('me.ac.noneAccount') };
+  const more = total > list.length;
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.ac.title')) + '</h1>' +
+    '<div class="row-between mb-2" style="gap:10px;flex-wrap:wrap"><div><h1 class="mb-0">' + esc(ui('me.ac.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('me.ac.sub')) + '</p></div>' +
       '<a class="btn btn-outline btn-sm" href="/me/applications" data-link>' + esc(ui('me.ap.myApps')) + '</a></div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="actFilters">' +
       filters.map(function (f) {
-        const n = f[0] ? (counts[f[0]] || 0) : total;
-        return '<button type="button" class="chip chip-click ' + (f[0] === current ? 'chip-brand' : '') + '" data-actfilter="' + f[0] + '">' + f[1] +
-          ' (' + String(n) + ')</button>';
+        const n = f[0] ? (counts[f[0]] || 0) : grand;
+        return '<button type="button" class="chip chip-click ' + (f[0] === current ? 'chip-brand' : '') + '" data-actfilter="' + f[0] + '"' +
+          (f[0] === current ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + f[1] + ' (' + String(n) + ')</button>';
       }).join('') +
     '</div>' +
     (list.length
       ? '<div class="card" id="actList"><ul class="timeline">' + list.map(function (a) {
-          return '<li data-acttype="' + esc(a.type) + '"' + (current && a.type !== current ? ' class="hidden"' : '') + '><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
+          const ic = icon(icons[a.type] || 'clock', 15);
+          const label = '<strong>' + ic + ' ' + esc(a.text) + '</strong>';
+          return '<li data-acttype="' + esc(a.type) + '">' +
+            (a.appId ? '<a href="/me/applications/' + esc(a.appId) + '" data-link title="' + esc(ui('me.ac.openApp')) + '">' + label + '</a>' : label) +
             '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
         }).join('') + '</ul></div>' +
-        '<p class="small muted mt-2' + (list.some(function (a) { return a.type === current; }) ? ' hidden' : '') + '" id="actEmptyFilter">' +
-          esc(current ? (emptyFor[current] || ui('me.ac.empty')) : '') + '</p>' +
-        (total > shown ? '<p class="small muted mt-1">' + esc(ui('me.ac.truncated', { shown: String(shown), total: String(total) })) + '</p>' : '')
-      : '<div class="empty">' + esc(ui('me.ac.empty')) + '</div>');
+        (more ? '<div class="row mt-2" style="justify-content:center"><button class="btn btn-outline btn-sm" id="actMore">' + esc(ui('me.ac.loadMore')) + '</button></div>' : '') +
+        '<p class="small muted mt-1" id="actCountLine">' + esc(ui('me.ac.showing', { shown: String(list.length), total: String(total) })) + '</p>'
+      : '<div class="empty">' + esc(current ? (emptyFor[current] || ui('me.ac.empty')) : ui('me.ac.empty')) + '</div>');
 
   main().querySelectorAll('[data-actfilter]').forEach(function (b) {
     b.addEventListener('click', function () {
       const f = b.getAttribute('data-actfilter');
-      main().querySelectorAll('[data-actfilter]').forEach(function (x) { x.classList.remove('chip-brand'); });
-      b.classList.add('chip-brand');
-      let visible = 0;
-      main().querySelectorAll('[data-acttype]').forEach(function (li) {
-        const hide = !!(f && li.getAttribute('data-acttype') !== f);
-        li.classList.toggle('hidden', hide);
-        if (!hide) visible++;
-      });
-      const emptyEl = document.getElementById('actEmptyFilter');
-      if (emptyEl) {
-        emptyEl.textContent = visible ? '' : (f ? (emptyFor[f] || ui('me.ac.empty')) : '');
-        emptyEl.classList.toggle('hidden', visible > 0);
-      }
-      try {
-        const u = new URLSearchParams(location.search);
-        if (f) u.set('type', f); else u.delete('type');
-        const qs = u.toString();
-        history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
-      } catch (e) { /* متصفح قديم */ }
+      const u = new URLSearchParams(location.search);
+      if (f) u.set('type', f); else u.delete('type');
+      u.delete('limit');
+      const qs = u.toString();
+      history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
+      activityPage();
     });
+  });
+  const moreBtn = document.getElementById('actMore');
+  if (moreBtn) moreBtn.addEventListener('click', function () {
+    moreBtn.disabled = true;
+    const u = new URLSearchParams(location.search);
+    u.set('limit', String(Math.min(200, limit + 40)));
+    history.replaceState({}, '', location.pathname + '?' + u.toString());
+    activityPage();
   });
 }
 

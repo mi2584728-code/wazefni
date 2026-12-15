@@ -1,114 +1,122 @@
-// me-activity-deep.js — تدقيق /me/activity: الفلاتر، العدادات، رسالة القسم الفاضي، أكشنات عربية، فشل التحميل
+// me-activity-deep.js — /me/activity: عدادات الفلاتر، فلتر من السيرفر،
+// «حمّل المزيد»، لينكات الطلبات، والأيقونات، وفشل التحميل
 const puppeteer = require('puppeteer');
 const fs = require('fs');
-const BASE = process.env.BASE || 'http://127.0.0.1:3640';
-const SHOTS = process.env.SHOTS || '/tmp/shots-act';
+const BASE = process.env.BASE || 'http://127.0.0.1:3653';
+const SHOTS = process.env.SHOTS || '/downloads/wz-me-act';
 const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 fs.mkdirSync(SHOTS, { recursive: true });
-
 (async function () {
-  const out = {};
-  global.__out = out;
-  const browser = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 950 });
-  await page.evaluateOnNewDocument(function () {
+  const b = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
+  const p = await b.newPage();
+  const errs = [];
+  p.on('pageerror', function (e) { errs.push(e.message); });
+  await p.setViewport({ width: 1400, height: 1000 });
+  await p.evaluateOnNewDocument(function () {
     window.__j = function (u, o) {
-      const c = (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '';
-      return fetch(u, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': c } }, o || {}))
+      const cc = (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '';
+      return fetch(u, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cc } }, o || {}))
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { s: r.status, d: d }; }); });
     };
   });
-  await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
-  out.setup = await page.evaluate(async function () {
-    await window.__j('/api/auth/demo', { method: 'POST', body: JSON.stringify({ role: 'seeker' }) });
-    // نشاط حقيقي: تقديم على وظيفة + تحديث الملف + إشعار
-    const jobs = (await window.__j('/api/jobs?limit=5')).d.jobs || [];
-    const applied = [];
-    for (let i = 0; i < Math.min(2, jobs.length); i++) {
-      const r = await window.__j('/api/jobs/' + jobs[i].id + '/apply', { method: 'POST', body: JSON.stringify({ coverLetter: 'تجربة نشاط' }) });
-      applied.push({ job: jobs[i].title, s: r.s, msg: r.d.message });
-    }
-    const prof = await window.__j('/api/me/profile', { method: 'PATCH', body: JSON.stringify({ headline: 'مطور واجهات' }) });
-    const act = (await window.__j('/api/me/activity')).d;
-    return { applied: applied, profile: prof.s, total: act.total, counts: act.counts, shown: (act.activity || []).length, limit: act.limit };
+  await p.goto(BASE + '/login', { waitUntil: 'networkidle2', timeout: 60000 });
+  const out = { errors: errs };
+  out.api = await p.evaluate(async function () {
+    await window.__j('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'ahmed@example.com', password: 'demo1234' }) });
+    const a = await window.__j('/api/me/activity');
+    const d = a.d || {};
+    return { total: d.total, grandTotal: d.grandTotal, shown: (d.activity || []).length, counts: d.counts, withAppId: (d.activity || []).filter(function (e) { return e.appId; }).length };
   });
-
-  await page.goto(BASE + '/me/activity', { waitUntil: 'networkidle2' });
-  await sleep(800);
-  out.render = await page.evaluate(function () {
-    const m = document.querySelector('#main');
-    return {
-      chips: Array.prototype.slice.call(m.querySelectorAll('[data-actfilter]')).map(function (b) { return b.innerText.replace(/\s+/g, ' ').trim(); }),
-      items: m.querySelectorAll('[data-acttype]').length,
-      englishLeak: /[a-z_]{4,}/.test(m.innerText.replace(/[\u0600-\u06FF]/g, ' ')),
-      leakSample: (m.innerText.match(/[a-z_]{4,}/g) || []).slice(0, 5),
-      emptyMsg: (document.getElementById('actEmptyFilter') || {}).innerText || '',
-      emptyHidden: document.getElementById('actEmptyFilter') ? document.getElementById('actEmptyFilter').classList.contains('hidden') : null,
-      truncated: (m.innerText.match(/بنتعرض[^\n]*/) || [''])[0]
-    };
-  });
-  await page.screenshot({ path: SHOTS + '/1-all.png' });
-
-  // فلتر «حساب»
-  await page.evaluate(function () { document.querySelector('[data-actfilter="account"]').click(); });
-  await sleep(400);
-  out.filterAccount = await page.evaluate(function () {
-    const m = document.querySelector('#main');
-    const visible = Array.prototype.slice.call(m.querySelectorAll('[data-acttype]')).filter(function (li) { return !li.classList.contains('hidden'); });
-    return {
-      url: location.search,
-      visible: visible.length,
-      types: visible.map(function (li) { return li.getAttribute('data-acttype'); }),
-      emptyMsg: (document.getElementById('actEmptyFilter') || {}).innerText || '',
-      emptyHidden: (document.getElementById('actEmptyFilter') || { classList: { contains: function () { return null; } } }).classList.contains('hidden'),
-      text: visible.slice(0, 3).map(function (li) { return li.innerText.replace(/\s+/g, ' ').slice(0, 80); })
-    };
-  });
-  await page.screenshot({ path: SHOTS + '/2-account.png' });
-
-  // فلتر ليه صفر أحداث: «إشعارات» لو مفيش
-  out.filterNotif = await page.evaluate(function () {
-    document.querySelector('[data-actfilter="notification"]').click();
-    const m = document.querySelector('#main');
-    const visible = Array.prototype.slice.call(m.querySelectorAll('[data-acttype]')).filter(function (li) { return !li.classList.contains('hidden'); });
-    const el = document.getElementById('actEmptyFilter');
-    return { visible: visible.length, emptyMsg: el ? el.innerText : '', emptyHidden: el ? el.classList.contains('hidden') : null, url: location.search };
-  });
-  await page.screenshot({ path: SHOTS + '/3-notif.png' });
-
-  // الفلتر بيفضل بعد التحديث
-  await page.reload({ waitUntil: 'networkidle2' });
-  await sleep(700);
-  out.afterReload = await page.evaluate(function () {
-    const m = document.querySelector('#main');
-    const brand = m.querySelector('[data-actfilter].chip-brand');
-    const visible = Array.prototype.slice.call(m.querySelectorAll('[data-acttype]')).filter(function (li) { return !li.classList.contains('hidden'); });
-    return { url: location.search, activeChip: brand ? brand.innerText.trim() : '', visible: visible.length };
-  });
-
-  // فشل التحميل + «جرّب تاني»
-  await page.setRequestInterception(true);
-  let block = true;
-  page.on('request', function (r) {
-    if (block && /\/api\/me\/activity/.test(r.url())) return r.abort();
-    return r.continue();
-  });
-  await page.goto(BASE + '/me/activity', { waitUntil: 'networkidle2' });
-  await sleep(800);
-  out.loadFail = await page.evaluate(function () {
-    const m = document.querySelector('#main');
-    return { retry: !!document.getElementById('actRetry'), text: m.innerText.replace(/\s+/g, ' ').slice(0, 80) };
-  });
-  block = false;
-  await page.evaluate(function () { const b = document.getElementById('actRetry'); if (b) b.click(); });
+  await p.goto(BASE + '/me/activity', { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(1200);
-  out.retryAfter = await page.evaluate(function () { return { items: document.querySelectorAll('[data-acttype]').length }; });
+  out.ui = await p.evaluate(function () {
+    const chips = Array.from(document.querySelectorAll('[data-actfilter]')).map(function (c) { return c.textContent.trim(); });
+    const t = document.body.innerText;
+    return {
+      chips: chips,
+      items: document.querySelectorAll('[data-acttype]').length,
+      appLinks: document.querySelectorAll('a[href^="/me/applications/"]').length,
+      svgIcons: document.querySelectorAll('.timeline svg.icon').length,
+      emoji: /[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector('.timeline') ? document.querySelector('.timeline').innerText : ''),
+      hasMore: !!document.getElementById('actMore'),
+      countLine: (t.match(/بتعرض [^.]*\./) || [''])[0]
+    };
+  });
+  await p.screenshot({ path: SHOTS + '/1-activity.png', fullPage: true });
 
-  fs.writeFileSync(SHOTS + '/result.json', JSON.stringify(out, null, 2));
-  console.log(JSON.stringify(out, null, 2));
-  await browser.close();
-})().catch(function (e) {
-  try { console.log('PARTIAL', JSON.stringify(global.__out || {}, null, 2)); } catch (x) {}
-  console.error('FAIL', e && e.message); process.exit(1);
-});
+  // فلتر «طلبات»: لازم اللي بيتعرض يساوي الرقم اللي على الشيب
+  out.filter = await p.evaluate(async function () {
+    const chip = document.querySelector('[data-actfilter="application"]');
+    const chipText = chip.textContent.trim();
+    chip.click();
+    await new Promise(function (r) { setTimeout(r, 1500); });
+    return {
+      chipText: chipText,
+      url: location.search,
+      items: document.querySelectorAll('[data-acttype]').length,
+      allApps: Array.from(document.querySelectorAll('[data-acttype]')).every(function (li) { return li.getAttribute('data-acttype') === 'application'; }),
+      countLine: (document.body.innerText.match(/بتعرض [^.]*\./) || [''])[0],
+      active: (document.querySelector('[data-actfilter][aria-pressed="true"]') || {}).getAttribute && document.querySelector('[data-actfilter][aria-pressed="true"]').getAttribute('data-actfilter')
+    };
+  });
+  await p.screenshot({ path: SHOTS + '/2-activity-apps.png', fullPage: true });
+
+  // «حمّل المزيد» (لو ظاهر)
+  out.more = await p.evaluate(async function () {
+    const b2 = document.getElementById('actMore');
+    if (!b2) return { present: false };
+    const before = document.querySelectorAll('[data-acttype]').length;
+    b2.click();
+    await new Promise(function (r) { setTimeout(r, 1800); });
+    return { present: true, before: before, after: document.querySelectorAll('[data-acttype]').length, url: location.search };
+  });
+
+  // فشل التحميل
+  let mode = 'fail';
+  await p.setRequestInterception(true);
+  p.on('request', function (req) {
+    if (mode === 'fail' && req.url().indexOf('/api/me/activity') !== -1) return req.respond({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' });
+    req.continue();
+  });
+  await p.goto(BASE + '/me/activity', { waitUntil: 'networkidle2', timeout: 60000 });
+  await sleep(1200);
+  out.loadFail = await p.evaluate(function () {
+    return { retry: !!document.querySelector('[data-retry]'), english: /boom|Failed|fetch/i.test(document.body.innerText) };
+  });
+  mode = 'ok';
+  await p.evaluate(function () { document.querySelector('[data-retry]').click(); });
+  await sleep(1600);
+  out.loadFail.retryWorked = await p.evaluate(function () { return { items: document.querySelectorAll('[data-acttype]').length, retryGone: !document.querySelector('[data-retry]') }; });
+  // «حمّل المزيد»: بنحقن 60 حدث عشان نشوف الزرار بيظهر وبيطلب limit أكبر
+  mode = 'many';
+  const reqs = [];
+  p.on('request', function (req) { if (req.url().indexOf('/api/me/activity') !== -1) reqs.push(req.url()); });
+  p.removeAllListeners('request');
+  p.on('request', function (req) {
+    const u = req.url();
+    if (mode === 'many' && u.indexOf('/api/me/activity') !== -1) {
+      const m = u.match(/limit=(\d+)/);
+      const lim = m ? Number(m[1]) : 40;
+      const off = (u.match(/offset=(\d+)/) || [null, 0])[1];
+      const items = [];
+      for (let i = 0; i < Math.min(lim, 60); i++) {
+        items.push({ at: new Date(Date.now() - i * 3600000).toISOString(), type: 'application', appId: 'app-200', text: 'طلبك على "وظيفة ' + i + '" → تم التقديم' });
+      }
+      return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ activity: items, total: 60, grandTotal: 60, limit: lim, offset: Number(off), type: '', counts: { application: 60, notification: 0, account: 0 } }) });
+    }
+    req.continue();
+  });
+  await p.goto(BASE + '/me/activity', { waitUntil: 'networkidle2', timeout: 60000 });
+  out.many = { present: false };
+  await sleep(1200);
+  out.many.present = await p.evaluate(function () { return { more: !!document.getElementById('actMore'), items: document.querySelectorAll('[data-acttype]').length, line: (document.body.innerText.match(/بتعرض [^.]*\./) || [''])[0] }; });
+  if (out.many.present.more) {
+    await p.evaluate(function () { document.getElementById('actMore').click(); });
+    await sleep(1500);
+    out.many.afterClick = await p.evaluate(function () { return { items: document.querySelectorAll('[data-acttype]').length, line: (document.body.innerText.match(/بتعرض [^.]*\./) || [''])[0], url: location.search }; });
+  }
+  mode = 'ok';
+  out.errors = errs;
+  console.log(JSON.stringify(out, null, 1));
+  await b.close();
+})().catch(function (e) { console.log('ERR ' + e.message); process.exit(1); });

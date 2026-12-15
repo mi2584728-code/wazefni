@@ -857,7 +857,7 @@ export async function adminAnalyticsPage() {
     '<div class="row-between mb-2" style="gap:10px;flex-wrap:wrap"><div>' +
       '<h1 class="mb-0">' + esc(ui('adm.an.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('adm.an.sub')) + '</p></div>' +
-      '<a class="btn btn-outline btn-sm" href="/admin" data-link>' + esc(ui('adm.navOverview')) + '</a></div>' +
+      '<span class="small muted">' + esc(ui('adm.an.seededAt', { t: fmtDateTime(s.seededAt) })) + '</span></div>' +
 
     (T.reportsOpen ? '<div class="card mb-2" style="border-color:var(--danger)"><p class="mb-0">' +
       esc(tPlural('adm.an.reportsOpen', T.reportsOpen)) + ' <a href="/admin/reports" data-link>' + esc(ui('adm.an.reportsGo')) + '</a></p></div>' : '') +
