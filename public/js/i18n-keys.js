@@ -4,7 +4,7 @@
 // الترجمة الإنجليزية متوقفة مؤقتًا (زرار EN مقفول) — العربي هو اللي بيظهر،
 // والإنجليزي جاهز في نفس المكان لما الزرار يرجع.
 // ============================================================
-import { fmtNum, arPhrase } from './format.js';
+import { fmtNum, arPhrase, toArDigits } from './format.js';
 
 export const STRINGS = {
   // ---------- الشركات ----------
@@ -2668,7 +2668,8 @@ export function t(key, vars) {
   if (!e) return key; // مفتاح ناقص = بنشوفه على الشاشة بدل ما يختفي
   const v = e[lang];
   const s = Array.isArray(v) ? v[0] : v;
-  return fill(s, vars);
+  // القالب العربي بيتكتب بأرقام عربي-هندية؛ القيم اللي بتيجي من برّه بتتنسّق عند مصدرها
+  return fill(lang === 'ar' ? toArDigits(s) : s, vars);
 }
 
 // الكلمة لوحدها بصيغة معيّنة: 'one' مفرد، 'two' مثنى (عربي)، 'few' جمع.

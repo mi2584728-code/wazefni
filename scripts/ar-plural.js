@@ -53,10 +53,11 @@ function expectedType(n) {
 // بيرجّع قايمة مخالفات: { text, want }
 function auditText(text) {
   const out = [];
-  const re = /(^|[^\d\u0660-\u0669])(\d{1,6})\s+([\u0621-\u064A]+)/g;
+  // الأرقام بقت عربي-هندية: بنقبل الشكلين وبنحوّل للاتيني قبل ما نحسب
+  const re = /(^|[^\d\u0660-\u0669])([\d\u0660-\u0669]{1,6})\s+([\u0621-\u064A]+)/g;
   let m;
   while ((m = re.exec(String(text || ''))) !== null) {
-    const n = parseInt(m[2], 10);
+    const n = parseInt(String(m[2]).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }), 10);
     const word = m[3];
     const hit = LOOKUP[word];
     if (!hit) continue;

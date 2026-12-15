@@ -4,7 +4,7 @@
 
 import {
   state, api, icon, avatar, esc, toast, navigate, route, bootRouter,
-  resolveRoute, currentPath, el, fmtRelative, notifyMobile, watchTables, notifHref
+  resolveRoute, currentPath, el, fmtRelative, notifyMobile, watchTables, notifHref, toArDigits
 } from './core.js';
 import { initLang, toggleLang, applyI18n, isEnglish } from './i18n.js';
 import { t } from './i18n-keys.js';
@@ -346,7 +346,8 @@ async function boot() {
   initLang();
   applyTheme(state.theme);
   applyDisplay();
-  document.getElementById('year').textContent = new Date().getFullYear();
+  const yr = document.getElementById('year');
+  if (yr) yr.textContent = toArDigits(new Date().getFullYear());
   const langBtn = document.getElementById('langBtn'); // اتشال من الهيدر مؤقتًا (شوف i18n.js)
   if (langBtn) {
     langBtn.textContent = isEnglish() ? 'ع' : 'EN';

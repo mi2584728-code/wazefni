@@ -17,11 +17,24 @@ export function arNoun(n, one, two, few) {
   return arPick(n, one, two, few);
 }
 
-// نظام أرقام واحد في كل التطبيق: لاتيني بفاصلة آلاف (الرواتب والعدادات والفلاتر كلها).
+// نظام أرقام واحد في كل التطبيق: عربي-هندي (٠١٢٣٤٥٦٧٨٩) في كل نص عربي ظاهر.
+// الاستثناء الوحيد: أرقام التليفون والروابط والأكواد وأي حاجة المستخدم بيكتبها أو بينسخها.
+const AR_DIGITS = ['\u0660', '\u0661', '\u0662', '\u0663', '\u0664', '\u0665', '\u0666', '\u0667', '\u0668', '\u0669'];
+
+// بيحوّل أي أرقام لاتينية جوه نص لأرقام عربي-هندية (والنقطة العشرية لـ«٫»).
+export function toArDigits(s) {
+  // النقطة بتتحوّل للفاصلة العشرية العربية بس لو بين رقمين — غير كده دي نقطة آخر جملة
+  return String(s)
+    .replace(/([0-9])\.([0-9])/g, '$1\u0000$2')
+    .replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; })
+    .replace(/\u0000/g, '\u066B');
+}
+
 export function fmtNum(n) {
   const v = Number(n);
-  if (!isFinite(v)) return '0';
-  return v.toLocaleString('en-US');
+  if (!isFinite(v)) return AR_DIGITS[0];
+  if (Math.abs(v) >= 1e15) return toArDigits(v.toExponential(2));
+  return toArDigits(String(v));
 }
 
 // الرقم + الكلمة

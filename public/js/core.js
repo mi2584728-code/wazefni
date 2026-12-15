@@ -128,9 +128,9 @@ export function initials(name) {
 }
 
 // دوال التنسيق اتنقلت لـ format.js — بنعيد تصديرها هنا عشان كل الاستيرادات القديمة تفضل شغالة
-import { arPhrase, fmtNum } from './format.js';
+import { arPhrase, fmtNum, toArDigits } from './format.js';
 import { t as _t } from './i18n-keys.js';
-export { fmtNum, arPick, arNoun, arPhrase } from './format.js';
+export { fmtNum, toArDigits, arPick, arNoun, arPhrase } from './format.js';
 
 const AR_MONTHS = ['date.m0', 'date.m1', 'date.m2', 'date.m3', 'date.m4', 'date.m5',
   'date.m6', 'date.m7', 'date.m8', 'date.m9', 'date.m10', 'date.m11'];
@@ -139,20 +139,20 @@ export function fmtDate(iso) {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.getDate() + ' ' + _t(AR_MONTHS[d.getMonth()]) + ' ' + d.getFullYear();
+  return toArDigits(d.getDate()) + ' ' + _t(AR_MONTHS[d.getMonth()]) + ' ' + toArDigits(d.getFullYear());
 }
 
 // أرقام لاتينية في كل حاجة: التاريخ والوقت والعدّادات بنفس شكل الأسعار
 export function fmtDayShort(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.getDate() + ' ' + _t(AR_MONTHS[d.getMonth()]);
+  return toArDigits(d.getDate()) + ' ' + _t(AR_MONTHS[d.getMonth()]);
 }
 
 export function fmtTime(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return toArDigits(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
 }
 
 export function fmtDateTime(iso) {
@@ -160,7 +160,7 @@ export function fmtDateTime(iso) {
   const d = new Date(iso);
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  return fmtDate(iso) + ' · ' + hh + ':' + mm;
+  return fmtDate(iso) + ' · ' + toArDigits(hh + ':' + mm);
 }
 
 export function fmtRelative(iso) {
@@ -179,7 +179,7 @@ export function fmtRelative(iso) {
 
 export function fmtMoney(n) {
   if (!n) return _t('money.unknown');
-  return Number(n).toLocaleString('en-US') + _t('money.egp');
+  return fmtNum(n) + _t('money.egp');
 }
 
 // الراتب نص لاتيني جوه صفحة عربية: من غير عزل، المتصفح بيقلب ترتيب الطرفين
@@ -189,7 +189,8 @@ const LRI = '\u2066';
 const PDI = '\u2069';
 export function fmtSalary(min, max) {
   if (!min && !max) return _t('money.salaryTbd');
-  if (min && max) return LRI + Number(min).toLocaleString('en-US') + ' - ' + Number(max).toLocaleString('en-US') + _t('money.egp') + PDI;
+  // الأرقام عربي-هندي: العزل LTR بيخلّي «٤٥٠٠ - ٨٠٠٠» تقرأ من الصغير للكبير
+  if (min && max) return LRI + fmtNum(min) + ' - ' + fmtNum(max) + _t('money.egp') + PDI;
   return LRI + fmtMoney(min || max) + PDI;
 }
 

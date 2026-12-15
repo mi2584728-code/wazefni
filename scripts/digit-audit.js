@@ -1,4 +1,5 @@
-// digit-audit.js — بيصنّف كل عنصر فيه رقم: أرقام لاتينية ولا عربية-هندية، وكام عنصر فيهم الاتنين مع بعض.
+// digit-audit.js — كل رقم ظاهر في نص عربي لازم يكون عربي-هندي (٠-٩).
+// الاستثناء الوحيد: تليفون/رابط/كود/اسم ملف، ولازم يكون متعلّم dir="ltr" أو class="ltr-num" — غير كده FAIL.
 const puppeteer = require('puppeteer');
 const fs = require('fs');
 const BASE = process.env.BASE || 'http://localhost:3123';
@@ -25,7 +26,7 @@ function verdict(line) {
     await p.type('#email', em); await p.type('#password', pw);
     await p.click('button[type=submit]'); await sleep(3000);
   }
-  const totals = { latin: 0, arabicIndic: 0, mixed: 0 };
+  const totals = { latin: 0, arabicIndic: 0, mixed: 0, exempt: 0 };
   const problems = []; // {route, kind, tag, cls, text}
   for (const r of ROUTES) {
     await p.goto(BASE + r, { waitUntil: 'domcontentloaded' }); await sleep(1800);
@@ -43,34 +44,37 @@ function verdict(line) {
         if (!t) return;
         const hasAr = ARr.test(t), hasLat = LATr.test(t);
         if (!hasAr && !hasLat) return;
+        // الاستثناء الوحيد المسموح: تليفون/رابط/كود/اسم ملف — وكل واحد لازم يكون متعلّم dir=ltr صريح
+        const ltrScope = !!(el.closest('[dir="ltr"], .ltr-num'));
         out.push({
           tag: el.tagName.toLowerCase(),
           cls: (el.className || '').toString().slice(0, 28),
           text: t.slice(0, 40),
+          ltr: ltrScope,
           kind: hasAr && hasLat ? 'mixed' : hasAr ? 'arabicIndic' : 'latin'
         });
       });
       return out;
     });
-    const c = { latin: 0, arabicIndic: 0, mixed: 0 };
-    rows.forEach(function (x) { c[x.kind]++; });
-    totals.latin += c.latin; totals.arabicIndic += c.arabicIndic; totals.mixed += c.mixed;
-    console.log('== ' + r + (process.env.MODAL ? ' (+modal)' : '') + ' → لاتيني=' + c.latin + ' عربي-هندي=' + c.arabicIndic + ' مختلط=' + c.mixed);
-    rows.filter(function (x) { return x.kind !== 'latin'; }).forEach(function (x) {
+    const c = { latin: 0, arabicIndic: 0, mixed: 0, exempt: 0 };
+    rows.forEach(function (x) { c[x.kind]++; if (x.ltr && x.kind === 'latin') c.exempt++; });
+    totals.latin += c.latin; totals.arabicIndic += c.arabicIndic; totals.mixed += c.mixed; totals.exempt += c.exempt;
+    console.log('== ' + r + (process.env.MODAL ? ' (+modal)' : '') + ' → عربي-هندي=' + c.arabicIndic + ' لاتيني=' + c.latin + ' (مسموح ltr=' + c.exempt + ') مختلط=' + c.mixed);
+    rows.filter(function (x) { return x.kind === 'mixed' || (x.kind === 'latin' && !x.ltr); }).forEach(function (x) {
       problems.push({ route: r, kind: x.kind, tag: x.tag, cls: x.cls, text: x.text });
       console.log('   [' + x.kind + '] ' + r + ' <' + x.tag + ' class="' + x.cls + '"> ' + x.text);
     });
   }
-  console.log('== الإجمالي: لاتيني=' + totals.latin + ' عربي-هندي=' + totals.arabicIndic + ' مختلط=' + totals.mixed);
+  console.log('== الإجمالي: عربي-هندي=' + totals.arabicIndic + ' لاتيني=' + totals.latin + ' (مسموح ' + totals.exempt + ') مختلط=' + totals.mixed);
   // رسالة الفشل لازم تقول: كام عنصر، في أنهي صفحة، وأنهي عنصر — مش «فشل» وخلاص
   if (problems.length) {
     const first = problems.slice(0, 3).map(function (x) {
       return x.route + ' → <' + x.tag + (x.cls ? ' class="' + x.cls + '"' : '') + '> «' + x.text + '»';
     }).join(' | ');
-    verdict('أرقام عربي-هندية: ' + problems.length + ' عنصر في ' + ROUTES.length + ' صفحة — ' + first + ' FAIL');
+    verdict('أرقام لاتينية في نص عربي: ' + problems.length + ' عنصر في ' + ROUTES.length + ' صفحة — ' + first + ' FAIL');
     process.exitCode = 1;
   } else {
-    verdict('صفر عربي-هندي وصفر مختلط في ' + totals.latin + ' عنصر فيه رقم على ' + ROUTES.length + ' صفحة PASS');
+    verdict('أرقام عربي-هندية في ' + totals.arabicIndic + ' عنصر، وصفر لاتيني بره ltr، وصفر مختلط على ' + ROUTES.length + ' صفحة PASS');
   }
   const bp = b.process();
   try { await Promise.race([b.close(), new Promise(r => setTimeout(r, 1200))]); } catch (_) {}

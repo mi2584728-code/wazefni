@@ -53,7 +53,7 @@ const ROUTES = {
       rows.push([role, path, r]);
     }
   }
-  const bad = rows.filter(function (row) { return row[2] && typeof row[2] === 'object' && (row[2].outside || row[2].h || row[2].arabicIndic || row[2].english || row[2].plural); });
+  const bad = rows.filter(function (row) { return row[2] && typeof row[2] === 'object' && (row[2].outside || row[2].h || row[2].english || row[2].plural); });
   console.log(JSON.stringify(rows));
   console.log('ISSUES=' + bad.length + '/' + rows.length);
   verdict('ISSUES=' + bad.length + '/' + rows.length + ' ' + (bad.length === 0 ? 'PASS' : 'FAIL'));

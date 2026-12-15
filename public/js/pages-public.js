@@ -108,10 +108,10 @@ export async function homePage() {
         '<button class="btn btn-primary btn-lg" type="submit">' + esc(t('pub.home.searchBtn')) + '</button>' +
       '</form>' +
       '<div class="hero-stats">' +
-        '<div><strong>' + LRI + stats.jobs + PDI + '</strong><span>' + esc(arNoun(stats.jobs, t('pub.home.statJobsOne'), t('pub.home.statJobsTwo'), t('pub.home.statJobsMany'))) + '</span></div>' +
-        '<div><strong>' + LRI + stats.companies + PDI + '</strong><span>' + esc(arNoun(stats.companies, t('pub.home.statCoOne'), t('pub.home.statCoTwo'), t('pub.home.statCoMany'))) + '</span></div>' +
-        '<div><strong>' + LRI + stats.applications + PDI + '</strong><span>' + esc(arNoun(stats.applications, t('pub.home.statApOne'), t('pub.home.statApTwo'), t('pub.home.statApMany'))) + '</span></div>' +
-        '<div><strong>' + LRI + stats.hired + PDI + '</strong><span>' + esc(t('pub.home.statHired')) + '</span></div>' +
+        '<div><strong>' + fmtNum(stats.jobs) + '</strong><span>' + esc(arNoun(stats.jobs, t('pub.home.statJobsOne'), t('pub.home.statJobsTwo'), t('pub.home.statJobsMany'))) + '</span></div>' +
+        '<div><strong>' + fmtNum(stats.companies) + '</strong><span>' + esc(arNoun(stats.companies, t('pub.home.statCoOne'), t('pub.home.statCoTwo'), t('pub.home.statCoMany'))) + '</span></div>' +
+        '<div><strong>' + fmtNum(stats.applications) + '</strong><span>' + esc(arNoun(stats.applications, t('pub.home.statApOne'), t('pub.home.statApTwo'), t('pub.home.statApMany'))) + '</span></div>' +
+        '<div><strong>' + fmtNum(stats.hired) + '</strong><span>' + esc(t('pub.home.statHired')) + '</span></div>' +
       '</div>' +
     '</section>' +
 
@@ -141,11 +141,11 @@ export async function homePage() {
     '<section class="section">' +
       '<div class="section-head"><h2>' + esc(t('pub.home.howTitle')) + '</h2></div>' +
       '<div class="steps">' +
-        '<div class="step"><div class="num">' + LRI + '1' + PDI + '</div><h3>' + esc(t('pub.home.step1Title')) + '</h3>' +
+        '<div class="step"><div class="num">' + fmtNum(1) + '</div><h3>' + esc(t('pub.home.step1Title')) + '</h3>' +
           '<p class="muted">' + esc(t('pub.home.step1Body')) + '</p></div>' +
-        '<div class="step"><div class="num">' + LRI + '2' + PDI + '</div><h3>' + esc(t('pub.home.step2Title')) + '</h3>' +
+        '<div class="step"><div class="num">' + fmtNum(2) + '</div><h3>' + esc(t('pub.home.step2Title')) + '</h3>' +
           '<p class="muted">' + esc(t('pub.home.step2Body')) + '</p></div>' +
-        '<div class="step"><div class="num">' + LRI + '3' + PDI + '</div><h3>' + esc(t('pub.home.step3Title')) + '</h3>' +
+        '<div class="step"><div class="num">' + fmtNum(3) + '</div><h3>' + esc(t('pub.home.step3Title')) + '</h3>' +
           '<p class="muted">' + esc(t('pub.home.step3Body')) + '</p></div>' +
       '</div>' +
     '</section>' +
@@ -200,7 +200,7 @@ export async function jobsPage() {
     '<div class="row-between mb-2">' +
       '<div><h1 class="mb-0">' + esc(t('pub.jobs.title')) + '</h1><p class="muted mb-0" id="resultCount">' + esc(t('pub.jobs.loading')) + '</p></div>' +
       '<div class="row">' +
-        '<button class="btn btn-outline btn-sm" id="compareBar">' + esc(t('pub.jobs.compareCount', { n: '\u20660\u2069' })) + '</button>' +
+        '<button class="btn btn-outline btn-sm" id="compareBar">' + esc(t('pub.jobs.compareCount', { n: fmtNum(0) })) + '</button>' +
         '<button class="btn btn-outline btn-sm" id="bulkApplyBtn">' + esc(t('pub.jobs.bulkApply')) + '</button>' +
         '<button class="btn btn-outline btn-sm" id="saveSearchBtn">' + icon('bookmark', 15) + ' ' + esc(t('pub.jobs.saveSearch')) + '</button>' +
       '</div>' +
@@ -216,27 +216,27 @@ export async function jobsPage() {
             '<datalist id="qSuggest"></datalist>' +
           '</div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fCity')) + '</h4><div class="filter-list" data-filter="city">' +
-            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.allCities')) + '<span class="count">' + (meta.total || 0) + '</span></label>' +
+            '<label><input type="radio" name="city" value="" ' + (filters.city ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.allCities')) + '<span class="count">' + fmtNum((meta.total || 0)) + '</span></label>' +
             meta.cities.map(function (c) {
-              return '<label><input type="radio" name="city" value="' + esc(c.value) + '" ' + (filters.city === c.value ? 'checked' : '') + ' /> ' + esc(c.value) + '<span class="count">' + c.count + '</span></label>';
+              return '<label><input type="radio" name="city" value="' + esc(c.value) + '" ' + (filters.city === c.value ? 'checked' : '') + ' /> ' + esc(c.value) + '<span class="count">' + fmtNum(c.count) + '</span></label>';
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fMode')) + '</h4><div class="filter-list" data-filter="mode">' +
-            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '<span class="count">' + (meta.total || 0) + '</span></label>' +
+            '<label><input type="radio" name="mode" value="" ' + (filters.mode ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '<span class="count">' + fmtNum((meta.total || 0)) + '</span></label>' +
             meta.modes.map(function (c) {
-              return '<label><input type="radio" name="mode" value="' + esc(c.value) + '" ' + (filters.mode === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.mode[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
+              return '<label><input type="radio" name="mode" value="' + esc(c.value) + '" ' + (filters.mode === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.mode[c.value] || c.value) + '<span class="count">' + fmtNum(c.count) + '</span></label>';
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fType')) + '</h4><div class="filter-list" data-filter="type">' +
-            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '<span class="count">' + (meta.total || 0) + '</span></label>' +
+            '<label><input type="radio" name="type" value="" ' + (filters.type ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '<span class="count">' + fmtNum((meta.total || 0)) + '</span></label>' +
             meta.types.map(function (c) {
-              return '<label><input type="radio" name="type" value="' + esc(c.value) + '" ' + (filters.type === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.type[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
+              return '<label><input type="radio" name="type" value="' + esc(c.value) + '" ' + (filters.type === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.type[c.value] || c.value) + '<span class="count">' + fmtNum(c.count) + '</span></label>';
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fSeniority')) + '</h4><div class="filter-list" data-filter="seniority">' +
             '<label><input type="radio" name="seniority" value="" ' + (filters.seniority ? '' : 'checked') + ' /> ' + esc(t('pub.jobs.all')) + '</label>' +
             meta.seniorities.map(function (c) {
-              return '<label><input type="radio" name="seniority" value="' + esc(c.value) + '" ' + (filters.seniority === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.seniority[c.value] || c.value) + '<span class="count">' + c.count + '</span></label>';
+              return '<label><input type="radio" name="seniority" value="' + esc(c.value) + '" ' + (filters.seniority === c.value ? 'checked' : '') + ' /> ' + esc(LABELS.seniority[c.value] || c.value) + '<span class="count">' + fmtNum(c.count) + '</span></label>';
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fMinSalary')) + '</h4>' +
@@ -258,7 +258,7 @@ export async function jobsPage() {
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fCompany')) + '</h4>' +
             '<select class="select" id="companyFilter"><option value="">' + esc(t('pub.jobs.allCompanies')) + '</option>' +
               meta.companies.map(function (c) {
-                return '<option value="' + esc(c.id) + '" ' + (filters.company === c.id ? 'selected' : '') + '>' + esc(c.name) + ' (' + c.count + ')</option>';
+                return '<option value="' + esc(c.id) + '" ' + (filters.company === c.id ? 'selected' : '') + '>' + esc(c.name) + ' (' + fmtNum(c.count) + ')</option>';
               }).join('') +
             '</select></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fSkill')) + '</h4><div class="row">' +
@@ -317,7 +317,7 @@ export async function jobsPage() {
     if (data.pages > 1) {
       let html = '<button class="page-btn" data-page="' + (data.page - 1) + '" ' + (data.page === 1 ? 'disabled' : '') + '>' + esc(t('pub.jobs.prev')) + '</button>';
       for (let i = 1; i <= data.pages; i++) {
-        html += '<button class="page-btn ' + (i === data.page ? 'active' : '') + '" data-page="' + i + '">' + i + '</button>';
+        html += '<button class="page-btn ' + (i === data.page ? 'active' : '') + '" data-page="' + i + '">' + fmtNum(i) + '</button>';
       }
       html += '<button class="page-btn" data-page="' + (data.page + 1) + '" ' + (data.page === data.pages ? 'disabled' : '') + '>' + esc(t('pub.jobs.next')) + '</button>';
       pg.innerHTML = html;
@@ -353,7 +353,7 @@ export async function jobsPage() {
       const label = k === 'q' ? t('pub.jobs.chipSearch', { v: filters[k] })
         : k === 'maxKm' ? t('pub.jobs.chipDistance', { n: filters[k] })
         : k === 'postedDays' ? t('pub.jobs.chipPosted', { n: tPlural('pub.jobs.dayUnit', Number(filters[k])) })
-        : k === 'minSalary' ? t('pub.jobs.chipSalary', { n: Number(filters[k]).toLocaleString('en-US') })
+        : k === 'minSalary' ? t('pub.jobs.chipSalary', { n: fmtNum(filters[k]) })
         : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
       return '<span class="chip chip-brand">' + esc(label) + '<span class="x" data-clear="' + k + '">×</span></span>';
     }).join('');
@@ -430,7 +430,7 @@ export async function jobsPage() {
   let compareIds = [];
   const compareBtn = document.getElementById('compareBar');
   function refreshCompare() {
-    compareBtn.textContent = t('pub.jobs.compareCount', { n: '\u2066' + compareIds.length + '\u2069' });
+    compareBtn.textContent = t('pub.jobs.compareCount', { n: fmtNum(compareIds.length) });
   }
   compareBtn.addEventListener('click', function () {
     if (compareIds.length < 2) return toast(t('pub.jobs.needTwo'), 'error');
@@ -638,12 +638,12 @@ export async function jobPage(ctx) {
               esc(job.reportedByMe ? t('pub.job.reportedBtn') : t('pub.job.report')) + '</button>' +
           '</div>' +
           (job.isOwner ? '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/edit" data-link>' + esc(t('pub.job.editJob')) + '</a>' +
-            '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/applicants" data-link>' + esc(t('pub.job.applicantsCount', { n: LRI + job.applicants + PDI })) + '</a>' : '') +
+            '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/applicants" data-link>' + esc(t('pub.job.applicantsCount', { n: fmtNum(job.applicants) })) + '</a>' : '') +
         '</div>' +
       '</div>' +
       '<div class="divider"></div>' +
       '<div class="grid grid-3" style="gap:10px">' +
-        '<div class="stat"><div class="label">' + esc(t('pub.job.deadlineLabel')) + '</div><div class="value" style="font-size:1.1rem">' + fmtDate(job.deadline) + '</div><div class="delta">' + esc(t('pub.job.daysLeft', { n: LRI + job.daysLeft + PDI })) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.job.deadlineLabel')) + '</div><div class="value" style="font-size:1.1rem">' + fmtDate(job.deadline) + '</div><div class="delta">' + esc(t('pub.job.daysLeft', { n: fmtNum(job.daysLeft) })) + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(t('pub.job.yearsLabel')) + '</div><div class="value" style="font-size:1.1rem">' + (job.minYears ? esc(tPlural('pub.job.yearsUnit', job.minYears)) : esc(t('pub.job.noYearsReq'))) + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(t('pub.job.educationLabel')) + '</div><div class="value" style="font-size:1.1rem">' + esc(LABELS.education[job.education] || job.education) + '</div></div>' +
       '</div>' +
@@ -668,8 +668,8 @@ export async function jobPage(ctx) {
           (c.verified ? '<span class="chip chip-info">' + esc(t('pub.job.verified')) + '</span>' : '') + '</div>' +
           '<a class="btn btn-outline btn-sm mt-2" href="/companies/' + esc(c.id) + '" data-link>' + esc(t('pub.job.companyPage')) + '</a></div>' +
         '<div class="card"><h3>' + esc(t('pub.job.statsTitle')) + '</h3>' +
-          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statApplicants')) + '</span><strong>' + job.applicants + '</strong></div>' +
-          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statViews')) + '</span><strong>' + job.views + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statApplicants')) + '</span><strong>' + fmtNum(job.applicants) + '</strong></div>' +
+          '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statViews')) + '</span><strong>' + fmtNum(job.views) + '</strong></div>' +
           '<div class="row-between small"><span class="muted">' + esc(t('pub.job.statPublished')) + '</span><strong>' + fmtDate(job.createdAt) + '</strong></div>' +
         '</div>' +
       '</div>' +
@@ -715,18 +715,18 @@ export async function jobPage(ctx) {
       const taxable = Math.max(0, v - insurance - 4000);
       return Math.max(0, v - insurance - Math.round(taxable * 0.15));
     };
-    netEl.textContent = LRI + netOf(avg).toLocaleString('en-US') + ' ج.م' + PDI;
+    netEl.textContent = fmtNum(netOf(avg)) + ' ج.م';
     // الرقم ده صافي متوسط النطاق — لازم يتقال عشان مايتقريش كأنه صافي الحد الأدنى
     const baseEl = document.getElementById('netSalaryBase');
     if (baseEl) {
-      baseEl.textContent = t('pub.job.netBase', { avg: LRI + avg.toLocaleString('en-US') + ' ج.م' + PDI }) +
-        (min && max ? t('pub.job.netMin', { min: LRI + netOf(min).toLocaleString('en-US') + PDI }) : '');
+      baseEl.textContent = t('pub.job.netBase', { avg: fmtNum(avg) + ' ج.م' }) +
+        (min && max ? t('pub.job.netMin', { min: fmtNum(netOf(min)) }) : '');
     }
     api('/insights').then(function (ins) {
       const row = (ins.depts || []).filter(function (d) { return d.dept === job.dept; })[0];
       const marketEl = document.getElementById('marketRange');
       if (row && marketEl) {
-        marketEl.textContent = t('pub.job.marketRange', { range: LRI + row.min.toLocaleString('en-US') + ' - ' + row.max.toLocaleString('en-US') + ' ج.م' + PDI });
+        marketEl.textContent = t('pub.job.marketRange', { range: fmtNum(row.min) + ' - ' + fmtNum(row.max) + ' ج.م' });
       }
     }).catch(function () {});
   }
@@ -957,7 +957,7 @@ function openApplyModal(job) {
         bits.push(t('pub.apply.prevName', { name: state.user.name }));
         bits.push(hasCv ? t('pub.apply.prevCv', { name: LRI + state.user.cvFile.name + PDI }) : t('pub.apply.prevNoCv'));
         bits.push(cover ? t('pub.apply.prevCover', { text: (cover.length > 90 ? cover.slice(0, 90) + '…' : cover) }) : t('pub.apply.prevNoCover'));
-        bits.push(t('pub.apply.prevAnswers', { n: LRI + answers.length + PDI, total: LRI + (job.questions || []).length + PDI }));
+        bits.push(t('pub.apply.prevAnswers', { n: fmtNum(answers.length), total: fmtNum((job.questions || []).length) }));
         if (files && files.length) bits.push(t('pub.apply.prevFiles', { list: Array.from(files).map(function (x) { return LRI + x.name + PDI; }).join('، ') }));
         previewBox.innerHTML = '<ul class="small" style="margin:6px 0 0;padding-inline-start:18px">' +
           bits.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
@@ -1001,7 +1001,7 @@ function openApplyModal(job) {
           errBox.innerHTML = '<div class="error-text">' +
             (missing.length === 1
               ? esc(t('pub.apply.missingOne', { name: names[0] }))
-              : esc(t('pub.apply.missingMany', { n: LRI + missing.length + PDI, names: names.join(' · ') })) + (missing.length > 2 ? ' …' : '')) +
+              : esc(t('pub.apply.missingMany', { n: fmtNum(missing.length), names: names.join(' · ') })) + (missing.length > 2 ? ' …' : '')) +
             '</div>';
           missing[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
           missing[0].focus({ preventScroll: true });
@@ -1047,7 +1047,7 @@ function openApplyModal(job) {
               return;
             }
             close();
-            toast(t('pub.apply.sent', { n: LRI + matchTotal + '%' + PDI }), 'success');
+            toast(t('pub.apply.sent', { n: fmtNum(matchTotal) + '٪' }), 'success');
             navigate('/me/applications');
           });
         }
@@ -1074,7 +1074,7 @@ function openApplyModal(job) {
             }
           }
           close();
-          toast(t('pub.apply.sent', { n: LRI + matchTotal + '%' + PDI }), 'success');
+          toast(t('pub.apply.sent', { n: fmtNum(matchTotal) + '٪' }), 'success');
           navigate('/me/applications');
         } catch (e) {
           root.querySelector('#applyError').innerHTML = '<div class="error-text">' + esc(e.message) + '</div>';
@@ -1251,7 +1251,7 @@ export async function companyPage(ctx) {
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + (c.size ? ' · <bdi dir="ltr">' + esc(c.size) + '</bdi>' : '') + '</div>' +
       (data.jobs.length ? '<div class="small muted mt-1">' + esc(t('pub.co.lastJob', { when: esc(fmtRelative((data.jobs.slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); })[0] || {}).createdAt)) })) + '</div>' : '') +
       (reviewsFailed ? '<div class="small mt-1" style="color:var(--danger)">' + esc(t('pub.co.reviewsFail')) + '</div>'
-        : reviews.average ? '<div class="small mt-1">' + esc(t('pub.co.ratingSummary', { avg: LRI + reviews.average + PDI, count: LRI + reviews.count + PDI })) + '</div>'
+        : reviews.average ? '<div class="small mt-1">' + esc(t('pub.co.ratingSummary', { avg: fmtNum(reviews.average), count: fmtNum(reviews.count) })) + '</div>'
         : '<div class="small muted mt-1">' + esc(t('pub.co.noRatings')) + '</div>') + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap">' +
         '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
@@ -1260,15 +1260,15 @@ export async function companyPage(ctx) {
       '</div>' +
     '</div>' +
       '<div class="grid grid-4 mt-2" style="gap:10px">' +
-        '<div class="stat"><div class="label">' + esc(t('pub.co.statJobs')) + '</div><div class="value" style="font-size:1.15rem">' + LRI + data.jobs.length + PDI + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(t('pub.co.statAvg')) + '</div><div class="value" style="font-size:1.15rem">' + (reviews.average ? LRI + reviews.average + ' / 5' + PDI : '—') + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(t('pub.co.statReviews')) + '</div><div class="value" style="font-size:1.15rem">' + LRI + reviews.count + PDI + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(t('pub.co.statFollowers')) + '</div><div class="value" style="font-size:1.15rem">' + LRI + (c.followers || 0) + PDI + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statJobs')) + '</div><div class="value" style="font-size:1.15rem">' + fmtNum(data.jobs.length) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statAvg')) + '</div><div class="value" style="font-size:1.15rem">' + (reviews.average ? fmtNum(reviews.average) + ' / ' + fmtNum(5) : '—') + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statReviews')) + '</div><div class="value" style="font-size:1.15rem">' + fmtNum(reviews.count) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(t('pub.co.statFollowers')) + '</div><div class="value" style="font-size:1.15rem">' + fmtNum((c.followers || 0)) + '</div></div>' +
       '</div>' +
       '<p class="mt-2">' + esc(about) + '</p>' +
       '<div class="row"><span class="chip chip-brand">' + esc(arPhrase(data.jobs.length, t('pub.co.jobsOne'), t('pub.co.jobsTwo'), t('pub.co.jobsMany'))) + '</span>' +
       (c.verified ? '<span class="chip chip-info">' + esc(t('pub.co.verified')) + '</span>' : '') +
-      '<span class="chip">' + esc(t('pub.co.followersCount', { n: LRI + (c.followers || 0) + PDI })) + '</span>' +
+      '<span class="chip">' + esc(t('pub.co.followersCount', { n: fmtNum((c.followers || 0)) })) + '</span>' +
       (c.website ? '<a class="chip chip-click" href="' + esc(c.website) + '" target="_blank" rel="noopener">' + esc(t('pub.co.website')) + '</a>' : '') +
       (c.nameEn || c.aboutEn ? '<a class="chip chip-click" href="?lang=' + (en ? 'ar' : 'en') + '">' + esc(en ? t('pub.co.langAr') : 'English') + '</a>' : '') +
       '</div>' +
@@ -1314,7 +1314,7 @@ export async function companyPage(ctx) {
           '<div class="row-between small"><span class="muted">' + esc(t('pub.co.size')) + '</span><strong>' + (c.size ? '<bdi dir="ltr">' + esc(c.size) + '</bdi>' : '—') + '</strong></div>' +
           '<div class="row-between small"><span class="muted">' + esc(t('pub.co.city')) + '</span><strong>' + esc(c.city || '—') + '</strong></div>' +
           '<div class="row-between small"><span class="muted">' + esc(t('pub.co.website')) + '</span><strong>' + (c.website ? '<a href="' + esc(c.website) + '" target="_blank" rel="noopener">' + esc(t('pub.co.visit')) + '</a>' : '—') + '</strong></div>' +
-          (data.jobs.length ? '<a class="btn btn-outline btn-sm mt-2" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">' + esc(t('pub.co.seeAllCompanyJobs', { n: LRI + data.jobs.length + PDI })) + '</a>' : '') +
+          (data.jobs.length ? '<a class="btn btn-outline btn-sm mt-2" data-link href="/jobs?company=' + encodeURIComponent(c.id) + '">' + esc(t('pub.co.seeAllCompanyJobs', { n: fmtNum(data.jobs.length) })) + '</a>' : '') +
         '</div>' +
         ((data.similar || []).length
           ? '<div class="card"><h3 class="mt-0">' + esc(t('pub.co.similar')) + '</h3>' + data.similar.map(function (x) {
@@ -1691,7 +1691,7 @@ export async function publicProfilePage(ctx) {
           '<div class="row mt-1">' +
             (p.openToWork ? '<span class="chip chip-brand">' + esc(t('pub.pf.openToWork')) + '</span>' : '<span class="chip">' + esc(t('pub.pf.notAvailable')) + '</span>') +
             '<span class="chip">' + esc(p.years ? arPhrase(p.years, t('pub.pf.yearOne'), t('pub.pf.yearTwo'), t('pub.pf.yearMany')) : t('pub.pf.noYears')) + '</span>' +
-            '<span class="chip">' + esc(t('pub.pf.completeness', { n: LRI + p.completeness + '%' + PDI })) + '</span>' +
+            '<span class="chip">' + esc(t('pub.pf.completeness', { n: fmtNum(p.completeness) + '٪' })) + '</span>' +
           '</div>' +
         '</div>' +
         '<button class="btn btn-outline btn-sm" id="copyProfile">' + esc(t('pub.pf.copyLink')) + '</button>' +
@@ -1965,7 +1965,7 @@ export async function salariesPage() {
           list: arPhrase(r.sample, t('pub.sal.adOne'), t('pub.sal.adTwo'), t('pub.sal.adMany')),
           city: city ? t('pub.sal.inCity', { city: city }) : '',
           skill: skill ? t('pub.sal.withSkill', { skill: skill }) : '',
-          median: fmtMoney(r.median), factor: LRI + r.factor + PDI
+          median: fmtMoney(r.median), factor: fmtNum(r.factor)
         })) + '</p>' +
         '<div class="row mt-1"><a class="btn btn-outline btn-sm" data-link href="' + esc(similar) + '">' + esc(t('pub.sal.seeSimilar')) + '</a></div>';
     } catch (err) {

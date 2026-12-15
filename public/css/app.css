@@ -105,7 +105,11 @@ html[data-theme="dark"] .nav-link.active { color: #6ee7b7; background: #10322c; 
 .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; position: relative; font-size: 1rem; }
 .icon-btn:hover { background: var(--surface-2); }
 .badge-dot { position: absolute; top: 6px; inset-inline-start: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
-.account { display: flex; align-items: center; gap: 8px; }
+.account { display: flex; align-items: center; gap: 8px; min-width: 196px; justify-content: flex-end; }
+/* الشريط العلوي ما ينطش: بلوك بشكل الأزرار من أول رسم لحد ما نعرف مين داخل */
+.acct-skel { display: inline-block; width: 72px; height: 36px; border-radius: 8px; background: var(--line, #e6eaf0); animation: wzSkel 1.2s ease-in-out infinite; }
+.acct-skel-2 { width: 104px; }
+@media (max-width: 560px) { .account { min-width: 0; } .acct-skel { width: 44px; } .acct-skel-2 { display: none; } }
 .account-btn { min-height: 44px; min-width: 44px; border-radius: 999px; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-weight: 700; font-size: .76rem; line-height: 1; letter-spacing: 0; overflow: hidden; flex: 0 0 auto; }
 .account-name { font-weight: 700; font-size: .92rem; color: var(--ink); line-height: 1.2; }

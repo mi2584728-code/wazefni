@@ -104,7 +104,7 @@ function verdict(line) {
             rg.setStart(n, i); rg.setEnd(n, i + 1);
             const rect = rg.getBoundingClientRect();
             if (!rect.width && !rect.height) continue;
-            out.push({ ch: ch, x: rect.x, y: Math.round(rect.y), digit: /[0-9%]/.test(ch) });
+            out.push({ ch: ch, x: rect.x, y: Math.round(rect.y), digit: /[0-9%\u0660-\u0669\u066a]/.test(ch) });
           }
         }
         return out;
@@ -112,8 +112,8 @@ function verdict(line) {
       const res = { total: 0, bad: [] };
       const els = Array.from(scope.querySelectorAll('*')).filter(function (el) {
         const t = (el.textContent || '').trim();
-        if (!/[0-9%]/.test(t) || t.length > 120) return false;
-        return !Array.from(el.children).some(function (c) { return /[0-9%]/.test(c.textContent); });
+        if (!/[0-9%\u0660-\u0669\u066a]/.test(t) || t.length > 120) return false;
+        return !Array.from(el.children).some(function (c) { return /[0-9%\u0660-\u0669\u066a]/.test(c.textContent); });
       });
       els.forEach(function (el) {
         const all = chars(el);
@@ -130,10 +130,16 @@ function verdict(line) {
         if (cur.length) blocks.push(cur);
         blocks.forEach(function (blk) {
           res.total++;
+          // المقارنة على ترتيب الأرقام بس: علامة النسبة مكانها الطبيعي في العربي شمال الرقم
+          const isDig = function (c) { return /[0-9\u0660-\u0669]/.test(c.ch); };
           const logical = blk.map(function (c) { return c.ch; }).join('');
-          const visual = blk.slice().sort(function (a, b2) { return a.x - b2.x; })
-            .map(function (c) { return c.ch; }).join('');
-          if (logical !== visual) {
+          const visualAll = blk.slice().sort(function (a, b2) { return a.x - b2.x; });
+          const digitsOnly = blk.filter(isDig);
+          if (digitsOnly.length < 2) return;
+          const logicalD = digitsOnly.map(function (c) { return c.ch; }).join('');
+          const visualD = visualAll.filter(isDig).map(function (c) { return c.ch; }).join('');
+          const visual = visualAll.map(function (c) { return c.ch; }).join('');
+          if (logicalD !== visualD) {
             res.bad.push({
               tag: el.tagName.toLowerCase(),
               cls: (el.className || '').toString().slice(0, 30),

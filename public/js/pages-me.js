@@ -480,7 +480,7 @@ export async function profilePage() {
       }).join('') || '<li>' + esc(ui('me.pf.ready')) + '</li>');
       document.getElementById('verifiedSkills').innerHTML = Object.keys(u.skillTests || {}).map(function (k) {
         const t = u.skillTests[k];
-        return '<span class="chip ' + (t.passed ? 'chip-brand' : '') + '">' + esc(k) + ' ' + LRI + t.score + '%' + PDI + '</span>';
+        return '<span class="chip ' + (t.passed ? 'chip-brand' : '') + '">' + esc(k) + ' ' + fmtNum(t.score) + '٪' + '</span>';
       }).join('');
     } catch (e) { /* صامت */ }
   })();
@@ -909,7 +909,7 @@ export async function cvPage() {
           } catch (err) { toast(err.message, 'error'); btn.disabled = false; return; }
           btn.disabled = false;
           root.querySelector('#matchOut').innerHTML =
-            '<div class="card"><div class="row-between"><strong>' + esc(ui('me.cv.overall')) + '</strong><strong>' + LRI + res.overall + '%' + PDI + '</strong></div>' +
+            '<div class="card"><div class="row-between"><strong>' + esc(ui('me.cv.overall')) + '</strong><strong>' + fmtNum(res.overall) + '٪' + '</strong></div>' +
             '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + res.overall + '%"></i></div>' +
             '<div class="small muted mt-1">' + esc(ui(res.fromCv ? 'me.cv.matchSubCv' : 'me.cv.matchSub', { a: res.skillScore, b: res.textScore })) + '</div>' +
             (res.fromCv ? '<div class="small muted">' + esc(ui('me.cv.matchFromCv', { n: res.cvSkills })) + '</div>' : '') +
@@ -2947,9 +2947,9 @@ export async function interviewsPage() {
         fmtTime(soon.when) + ' · ' + esc(soon.with ? soon.with.name : '') + '</div></div>';
     })() +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="ivFilters">' +
-      '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">' + esc(ui('me.iv.fUpcoming', { n: LRI_ + upcoming.length + PDI_ })) + '</button>' +
-      '<button type="button" class="chip chip-click" data-ivfilter="past">' + esc(ui('me.iv.fPast', { n: LRI_ + past.filter(function (i) { return i.status !== 'cancelled' && i.status !== 'declined'; }).length + PDI_ })) + '</button>' +
-      '<button type="button" class="chip chip-click" data-ivfilter="cancelled">' + esc(ui('me.iv.fCancelled', { n: LRI_ + past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length + PDI_ })) + '</button>' +
+      '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">' + esc(ui('me.iv.fUpcoming', { n: fmtNum(upcoming.length) })) + '</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="past">' + esc(ui('me.iv.fPast', { n: fmtNum(past.filter(function (i) { return i.status !== 'cancelled' && i.status !== 'declined'; }).length) })) + '</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="cancelled">' + esc(ui('me.iv.fCancelled', { n: fmtNum(past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length) })) + '</button>' +
       '<span style="flex:1"></span>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="ivIcal">' + esc(ui('me.iv.exportIcal')) + '</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="remindBtn">' + esc(ui('me.iv.reminders')) + '</button>' +
@@ -2966,7 +2966,7 @@ export async function interviewsPage() {
     btn.disabled = true;
     try {
       const res = await api('/me/run-interview-reminders', { method: 'POST' });
-      toast(res.created ? ui('me.iv.remindersMade', { n: LRI_ + res.created + PDI_ }) : ui('me.iv.noReminders'), 'success');
+      toast(res.created ? ui('me.iv.remindersMade', { n: fmtNum(res.created) }) : ui('me.iv.noReminders'), 'success');
     } catch (err) { toast(err.message, 'error'); }
     finally { btn.disabled = false; }
   });
@@ -3285,7 +3285,7 @@ export async function offersPage() {
   const actionable = pending.filter(function (o) { return !o.expired; });
   const rest = list.filter(function (o) { return o.status !== 'sent'; });
   // فلوس جوه نص عربي: معزولة عشان الترتيب ما يتقلبش
-  function money(n) { return LRI + fmtMoney(n) + PDI; }
+  function money(n) { return fmtMoney(n); }
 
   function card(o) {
     const b = o.breakdown || {};
