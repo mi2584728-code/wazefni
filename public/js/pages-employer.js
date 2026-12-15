@@ -1818,9 +1818,11 @@ export async function offersPage() {
     return;
   }
   const list = data.offers || [];
-  const chips = { sent: 'chip-info', pending: 'chip-info', accepted: 'chip-brand', declined: 'chip-danger', cancelled: 'chip-danger', expired: 'chip-danger' };
+  const chips = { sent: 'chip-info', pending: 'chip-info', accepted: 'chip-brand', signed: 'chip-brand', declined: 'chip-danger', cancelled: 'chip-danger', expired: 'chip-danger' };
+  // «موقّع» حالة حقيقية (الطرفين وقّعوا) وكانت بتظهر بالإنجليزي «signed»
   const labels = {
     sent: ui('emp.of.stSent'), pending: ui('emp.of.stSent'), accepted: ui('emp.of.stAccepted'),
+    signed: ui('emp.of.stSigned'),
     declined: ui('emp.of.stDeclined'), cancelled: ui('emp.of.stCancelled'), expired: ui('emp.of.stExpired')
   };
   let filter = ofState.filter || 'all';
@@ -1861,6 +1863,7 @@ export async function offersPage() {
         '<option value="declined">' + esc(ui('emp.of.stDeclined')) + '</option>' +
         '<option value="cancelled">' + esc(ui('emp.of.stCancelled')) + '</option>' +
         '<option value="expired">' + esc(ui('emp.of.stExpired')) + '</option>' +
+        '<option value="signed">' + esc(ui('emp.of.stSigned')) + '</option>' +
       '</select>' +
       '<input class="input" id="offerSearch" placeholder="' + esc(ui('emp.of.searchPlaceholder')) + '" style="max-width:230px" />' +
       '<select class="select" id="offerSort" style="max-width:190px">' +

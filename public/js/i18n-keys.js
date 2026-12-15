@@ -1191,6 +1191,7 @@ export const STRINGS = {
   'emp.of.stDeclined': { ar: 'مرفوض', en: 'Declined' },
   'emp.of.stCancelled': { ar: 'ملغي', en: 'Cancelled' },
   'emp.of.stExpired': { ar: 'منتهي', en: 'Expired' },
+  'emp.of.stSigned': { ar: 'موقّع', en: 'Signed' },
   'emp.of.searchPlaceholder': { ar: 'ابحث باسم المتقدم', en: 'Search by applicant name' },
   'emp.of.sortNew': { ar: 'الأحدث أولاً', en: 'Newest first' },
   'emp.of.sortOld': { ar: 'الأقدم أولاً', en: 'Oldest first' },
