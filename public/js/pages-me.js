@@ -3032,35 +3032,82 @@ export async function offersPage() {
 
 export async function referralsPage() {
   if (!requireRole()) return;
-  const data = await api('/me/referrals');
+  let data;
+  try {
+    data = await api('/me/referrals');
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.rf.errTitle')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('me.rf.errBody')) + '</p>' +
+      '<button class="btn btn-primary" id="refRetry" data-retry>' + esc(ui('me.rf.retry')) + '</button></div>';
+    const r = document.getElementById('refRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; referralsPage(); });
+    return;
+  }
+  const perJoin = Number(data.pointsPerJoin) || 50;
+  const joined = Number(data.joined) || 0;
+  const invited = Number(data.invited) || 0;
+  // اللينك على الدومين اللي إحنا عليه دلوقتي، مش دومين مثبّت في السيرفر
+  const link = location.origin + (data.link || ('/register?ref=' + data.code));
+  const rows = (data.referrals || []).slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+
   main().innerHTML =
     '<h1>' + esc(ui('me.rf.title')) + '</h1>' +
     '<p class="muted">' + esc(ui('me.rf.sub')) + '</p>' +
+    (data.registrationOpen === false ? '<div class="card mb-2" style="border-color:var(--accent)"><p class="small mb-0">' +
+      esc(ui('me.rf.closedNote')) + '</p></div>' : '') +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('me.rf.yourCode')) + '</h3>' +
-        '<div class="row"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" />' +
+        '<div class="row" style="gap:6px"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" />' +
         '<button class="btn btn-outline btn-sm" id="copyCode">' + esc(ui('me.rf.copy')) + '</button></div>' +
         '<div class="field mt-2"><label>' + esc(ui('me.rf.inviteLink')) + '</label>' +
-        '<input class="input" id="refLink" value="' + esc(data.link) + '" readonly dir="ltr" /></div>' +
-        '<button class="btn btn-primary btn-sm" id="copyLink">' + esc(ui('me.rf.copyLink')) + '</button>' +
+        '<input class="input" id="refLink" value="' + esc(link) + '" readonly dir="ltr" /></div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap">' +
+          '<button class="btn btn-primary btn-sm" id="copyLink">' + esc(ui('me.rf.copyLink')) + '</button>' +
+          '<a class="btn btn-outline btn-sm" id="shareWa" href="https://wa.me/?text=' + encodeURIComponent(ui('me.rf.waText', { link: link })) + '" target="_blank" rel="noopener">' + esc(ui('me.rf.shareWa')) + '</a>' +
+        '</div>' +
+        '<p class="small muted mt-2 mb-0">' + esc(ui('me.rf.rule', { n: String(perJoin) })) + '</p>' +
       '</div>' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('me.rf.stats')) + '</h3>' +
         '<div class="grid grid-3" style="gap:10px">' +
-          '<div class="stat"><div class="label">' + esc(ui('me.rf.invited')) + '</div><div class="value">' + data.invited + '</div></div>' +
-          '<div class="stat"><div class="label">' + esc(ui('me.rf.joined')) + '</div><div class="value">' + data.joined + '</div></div>' +
-          '<div class="stat"><div class="label">' + esc(ui('me.rf.points')) + '</div><div class="value">' + data.points + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(ui('me.rf.invited')) + '</div><div class="value">' + invited + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(ui('me.rf.joined')) + '</div><div class="value">' + joined + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(ui('me.rf.points')) + '</div><div class="value">' + (Number(data.points) || 0) + '</div></div>' +
         '</div>' +
-        (data.referrals.length ? '<ul class="small mt-2" style="padding-inline-start:18px">' + data.referrals.map(function (r) {
-          return '<li>' + esc(r.email) + ' — ' + (r.joined ? esc(ui('me.rf.signedUp')) : esc(ui('me.rf.notYet'))) + '</li>';
-        }).join('') + '</ul>' : '<p class="muted small mt-2">' + esc(ui('me.rf.none')) + '</p>') +
+        '<p class="small muted mt-2 mb-0">' + esc(ui('me.rf.pointsLine', { p: String(Number(data.points) || 0), j: String(joined), n: String(perJoin) })) + '</p>' +
+        (rows.length ? '<div class="table-wrap mt-2"><table class="table"><thead><tr><th>' + esc(ui('me.rf.thWho')) + '</th><th>' + esc(ui('me.rf.thWhen')) + '</th><th>' + esc(ui('me.rf.thState')) + '</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td dir="ltr" style="text-align:start">' + esc(r.email) + '</td><td class="small">' + esc(fmtDate(r.at)) + '</td>' +
+              '<td>' + (r.joined ? '<span class="badge badge-offer">' + esc(ui('me.rf.signedUp')) + '</span>' : '<span class="badge badge-applied">' + esc(ui('me.rf.notYet')) + '</span>') + '</td></tr>';
+          }).join('') + '</tbody></table></div>'
+          : '<p class="muted small mt-2">' + esc(ui('me.rf.none')) + '</p>') +
       '</div>' +
     '</div>';
 
-  function copy(value, msg) {
-    navigator.clipboard.writeText(value).then(function () { toast(msg, 'success'); }).catch(function () { toast(msg, 'success'); });
+  // النسخ كان بيقول «اتنسخ» حتى لو الحافظة مرفوضة — دلوقتي لو فشل بنعرض اللينك في مودال
+  function copy(value, okMsg, titleKey, bodyKey) {
+    return navigator.clipboard.writeText(value).then(function () {
+      toast(okMsg, 'success');
+    }).catch(function () {
+      openModal({
+        title: ui(titleKey),
+        body: '<p class="small muted">' + esc(ui(bodyKey)) + '</p>' +
+          '<input class="input" id="refBox" readonly value="' + esc(value) + '" dir="ltr" />',
+        footer: '<button class="btn btn-primary btn-sm" data-close>' + esc(ui('common.close')) + '</button>',
+        onMount: function (root) {
+          const box = root.querySelector('#refBox');
+          if (box) { box.focus(); box.select(); }
+        }
+      });
+    });
   }
-  document.getElementById('copyCode').addEventListener('click', function () { copy(data.code, ui('me.rf.codeCopied')); });
-  document.getElementById('copyLink').addEventListener('click', function () { copy(data.link, ui('me.rf.linkCopied')); });
+  document.getElementById('copyCode').addEventListener('click', function () {
+    copy(String(data.code), ui('me.rf.codeCopied'), 'me.rf.codeTitle', 'me.rf.copyBody');
+  });
+  document.getElementById('copyLink').addEventListener('click', function () {
+    copy(link, ui('me.rf.linkCopied'), 'me.rf.linkTitle', 'me.rf.copyBody');
+  });
 }
 
 // ============================================================

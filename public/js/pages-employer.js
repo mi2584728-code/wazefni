@@ -2620,7 +2620,7 @@ export async function comparePage(ctx) {
       '<p class="muted mb-0">' + esc(ui('emp.cmp.hintBest')) + ' <strong>' +
         esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong>' +
         (bestStrengths.length ? ' — ' + esc(ui('emp.cmp.bestWhy', { list: bestStrengths.join('، ') })) : '') + '</p>' +
-      (multiJob ? '<p class="small" style="color:var(--danger)">' + esc(ui('emp.cmp.multiJob')) + '</p>' : '') +
+      (multiJob ? '<p class="small" style="color:var(--danger);margin:6px 0 0">' + esc(ui('emp.cmp.multiJob')) + '</p>' : '') +
       (trimmed ? '<p class="small mt-1">' + esc(uiPlural('emp.cmp.trimmed', trimmed)) + '</p>' : '') +
     '</div><div class="row no-print">' +
       '<button class="btn btn-outline btn-sm" id="copyCompare">' + esc(ui('emp.cmp.copyLink')) + '</button>' +
