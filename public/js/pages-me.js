@@ -1750,13 +1750,17 @@ export async function settingsPage() {
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
       '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.notifTitle')) + '</h2>' +
         '<p class="muted small">' + esc(ui('me.st.notifSub')) + '</p>' +
+        '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
+          '<span><strong>' + esc(ui('me.st.allPrefs')) + '</strong><div class="small muted">' + esc(ui('me.st.allPrefsHint')) + '</div></span>' +
+          '<input type="checkbox" id="allPrefs" ' + (Object.keys(labels).every(function (k) { return prefs.settings[k] !== false; }) ? 'checked' : '') + ' /></label>' +
         Object.keys(labels).map(function (k) {
           return '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
             '<span>' + labels[k] + '</span>' +
             '<input type="checkbox" data-pref="' + k + '" ' + (prefs.settings[k] !== false ? 'checked' : '') + ' />' +
           '</label>';
         }).join('') +
-        '<button class="btn btn-primary btn-sm mt-2" id="savePrefs">' + esc(ui('me.st.savePrefs')) + '</button>' +
+        '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="savePrefs">' + esc(ui('me.st.savePrefs')) + '</button>' +
+        '<span class="small muted" id="prefsState"></span></div>' +
       '</div>' +
       '<div class="card"><h2 class="mb-1">' + esc(ui('me.st.blockedTitle')) + '</h2>' +
         (blocks.blocks.length ? blocks.blocks.map(function (b) {
@@ -1808,15 +1812,45 @@ export async function settingsPage() {
       '<a class="btn btn-outline btn-sm" href="/terms" data-link>' + esc(ui('me.st.terms')) + '</a></div>' +
     '</div>';
 
+  // مفتاح واحد لكل التنبيهات + رجوع للحالة الحقيقية لو الحفظ فشل
+  const allPrefsBox = document.getElementById('allPrefs');
+  function syncAllPrefs() {
+    const boxes = Array.prototype.slice.call(document.querySelectorAll('[data-pref]'));
+    allPrefsBox.checked = boxes.every(function (c) { return c.checked; });
+  }
+  function paintPrefs(settings) {
+    document.querySelectorAll('[data-pref]').forEach(function (c) {
+      c.checked = settings[c.getAttribute('data-pref')] !== false;
+    });
+    syncAllPrefs();
+  }
+  allPrefsBox.addEventListener('change', function () {
+    document.querySelectorAll('[data-pref]').forEach(function (c) { c.checked = allPrefsBox.checked; });
+  });
+  document.querySelectorAll('[data-pref]').forEach(function (c) { c.addEventListener('change', syncAllPrefs); });
+
   document.getElementById('savePrefs').addEventListener('click', async function () {
+    const btn = document.getElementById('savePrefs');
+    const stateEl = document.getElementById('prefsState');
     const body = {};
     document.querySelectorAll('[data-pref]').forEach(function (c) {
       body[c.getAttribute('data-pref')] = c.checked;
     });
+    btn.disabled = true;
+    if (stateEl) stateEl.textContent = ui('me.st.saving');
     try {
-      await api('/me/notification-settings', { method: 'PATCH', body: body });
+      const res = await api('/me/notification-settings', { method: 'PATCH', body: body });
+      paintPrefs(res.settings || body);
+      if (stateEl) stateEl.textContent = ui('me.st.savedAt', { t: fmtDateTime(new Date().toISOString()) });
       toast(ui('me.st.prefsToast'), 'success');
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      if (stateEl) stateEl.textContent = '';
+      toast(err.message, 'error');
+      // الزراير ترجع للحالة المخزنة فعلًا بدل ما تفضل مقلوبة
+      try { paintPrefs((await api('/me/notification-settings')).settings); } catch (e2) {}
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   // ---------- التحقق بخطوتين (بند 24) ----------
@@ -1933,11 +1967,22 @@ export async function settingsPage() {
     const hidden = Array.from(document.querySelectorAll('[data-hide]'))
       .filter(function (c) { return c.checked; })
       .map(function (c) { return c.getAttribute('data-hide'); });
+    const btn = document.getElementById('saveHide');
+    btn.disabled = true;
     try {
       const res = await api('/me/profile', { method: 'PATCH', body: { hiddenSections: hidden } });
       state.user = res.user;
       toast(ui('me.st.hideToast'), 'success');
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      toast(err.message, 'error');
+      // رجّع التشيك بوكسات للحالة المخزنة على السيرفر
+      const saved = (state.user && state.user.hiddenSections) || [];
+      document.querySelectorAll('[data-hide]').forEach(function (c) {
+        c.checked = saved.indexOf(c.getAttribute('data-hide')) !== -1;
+      });
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   document.querySelectorAll('[data-unblock]').forEach(function (b) {
