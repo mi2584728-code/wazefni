@@ -1148,14 +1148,31 @@ export async function companiesPage() {
 
 export async function companyPage(ctx) {
   const sortParam = new URLSearchParams(location.search).get('rev') || 'newest';
-  const data = await api('/companies/' + ctx.params.id);
+  let data;
+  try {
+    data = await api('/companies/' + ctx.params.id);
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty" style="max-width:520px;margin:40px auto">' +
+      '<div class="icon">' + icon('building', 26) + '</div>' +
+      '<h2>' + esc(t('pub.co.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : t('pub.co.loadFailBody')) + '</p>' +
+      '<div class="row" style="justify-content:center">' +
+        '<button class="btn btn-primary btn-sm" id="coRetry" data-retry>' + esc(t('pub.co.retry')) + '</button>' +
+        '<a class="btn btn-ghost btn-sm" href="/companies" data-link>' + esc(t('pub.co.all')) + '</a></div></div>';
+    const r = document.getElementById('coRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; companyPage(ctx); });
+    return;
+  }
   const c = data.company;
   const en = new URLSearchParams(location.search).get('lang') === 'en';
   const name = en && c.nameEn ? c.nameEn : c.name;
   const about = en && c.aboutEn ? c.aboutEn : c.about;
   const industry = en && c.industryEn ? c.industryEn : c.industry;
+  let reviewsFailed = false;
   const reviews = await api('/companies/' + c.id + '/reviews?sort=' + encodeURIComponent(sortParam))
-    .catch(function () { return { reviews: [], average: null, count: 0, distribution: {} }; });
+    .catch(function () { reviewsFailed = true; return { reviews: [], average: null, count: 0, distribution: {} }; });
   const dist = reviews.distribution || {};
   const maxBar = Math.max.apply(null, [1].concat([5, 4, 3, 2, 1].map(function (n) { return dist[n] || 0; })));
 
@@ -1167,7 +1184,9 @@ export async function companyPage(ctx) {
       '<div style="flex:1"><h1 class="mb-0">' + esc(name) + '</h1>' +
       '<div class="muted">' + esc(industry) + ' · ' + esc(c.city) + (c.size ? ' · <bdi dir="ltr">' + esc(c.size) + '</bdi>' : '') + '</div>' +
       (data.jobs.length ? '<div class="small muted mt-1">' + esc(t('pub.co.lastJob', { when: esc(fmtRelative((data.jobs.slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); })[0] || {}).createdAt)) })) + '</div>' : '') +
-      (reviews.average ? '<div class="small mt-1">' + esc(t('pub.co.ratingSummary', { avg: LRI + reviews.average + PDI, count: LRI + reviews.count + PDI })) + '</div>' : '<div class="small muted mt-1">' + esc(t('pub.co.noRatings')) + '</div>') + '</div>' +
+      (reviewsFailed ? '<div class="small mt-1" style="color:var(--danger)">' + esc(t('pub.co.reviewsFail')) + '</div>'
+        : reviews.average ? '<div class="small mt-1">' + esc(t('pub.co.ratingSummary', { avg: LRI + reviews.average + PDI, count: LRI + reviews.count + PDI })) + '</div>'
+        : '<div class="small muted mt-1">' + esc(t('pub.co.noRatings')) + '</div>') + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap">' +
         '<button class="btn ' + (data.following ? 'btn-outline' : 'btn-primary') + ' btn-sm" id="followBtn">' +
           esc(data.following ? t('pub.co.following') : t('pub.co.follow')) + '</button>' +
@@ -1206,7 +1225,8 @@ export async function companyPage(ctx) {
           : '') +
         '<div class="row mt-2" style="gap:6px;flex-wrap:wrap">' +
           [['newest', t('pub.co.sortNewest')], ['highest', t('pub.co.sortHighest')], ['lowest', t('pub.co.sortLowest')]].map(function (o) {
-            return '<a class="chip chip-click ' + (sortParam === o[0] ? 'chip-brand' : '') + '" href="?rev=' + o[0] + '">' + esc(o[1]) + '</a>';
+            // تغيير الترتيب كان بيلغي اختيار اللغة (?lang=en)
+            return '<a class="chip chip-click ' + (sortParam === o[0] ? 'chip-brand' : '') + '" href="?rev=' + o[0] + (en ? '&lang=en' : '') + '">' + esc(o[1]) + '</a>';
           }).join('') +
         '</div>' +
         '<div class="divider"></div>' +
@@ -1250,6 +1270,9 @@ export async function companyPage(ctx) {
 
   document.getElementById('followBtn').addEventListener('click', async function () {
     if (!state.user) return navigate('/login?next=' + encodeURIComponent(location.pathname));
+    const fbtn = document.getElementById('followBtn');
+    if (fbtn && fbtn.disabled) return;
+    if (fbtn) fbtn.disabled = true;
     try {
       if (data.following) {
         await api('/companies/' + c.id + '/follow', { method: 'DELETE' });
@@ -1271,7 +1294,11 @@ export async function companyPage(ctx) {
       await api('/companies/' + c.id + '/follow', { method: 'POST' });
       toast(t('pub.co.followed', { name: c.name || t('pub.co.theCompany') }), 'success');
       companyPage(ctx);
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : t('pub.co.followFail'), 'error');
+      if (fbtn) fbtn.disabled = false;
+    }
   });
 
   const companyCsv = document.getElementById('companyCsv');
@@ -1292,7 +1319,19 @@ export async function companyPage(ctx) {
   document.getElementById('shareCompany').addEventListener('click', async function () {
     const url = location.origin + '/companies/' + c.id;
     try { await navigator.clipboard.writeText(url); toast(t('pub.co.linkCopied'), 'success'); }
-    catch (e) { openModal({ title: t('pub.co.linkTitle'), body: '<input class="input" dir="ltr" value="' + esc(url) + '" readonly />' }); }
+    catch (e) {
+      // المودال ده كان من غير زرار إغلاق ومن غير تحديد للّينك
+      openModal({
+        title: t('pub.co.linkTitle'),
+        body: '<p class="small muted">' + esc(t('pub.co.copyBody')) + '</p>' +
+          '<input class="input" id="coLinkBox" dir="ltr" value="' + esc(url) + '" readonly />',
+        footer: '<button class="btn btn-primary btn-sm" data-close>' + esc(t('common.close')) + '</button>',
+        onMount: function (root) {
+          const box = root.querySelector('#coLinkBox');
+          if (box) { box.focus(); box.select(); }
+        }
+      });
+    }
   });
 
   const addBtn = document.getElementById('addReview') || document.getElementById('firstReview');
@@ -1307,6 +1346,9 @@ export async function companyPage(ctx) {
       footer: '<button class="btn btn-primary" id="saveReview">' + esc(t('pub.co.save')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#saveReview').addEventListener('click', async function () {
+          const send = root.querySelector('#saveReview');
+          if (send.disabled) return;
+          send.disabled = true;
           try {
             await api('/companies/' + c.id + '/reviews', {
               method: 'POST',
@@ -1319,7 +1361,11 @@ export async function companyPage(ctx) {
             close();
             toast(t('pub.co.reviewSaved'), 'success');
             companyPage(ctx);
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) {
+            const m = String((err && err.message) || '');
+            toast(/[\u0600-\u06FF]/.test(m) ? m : t('pub.co.reviewFail'), 'error');
+            send.disabled = false;
+          }
         });
       }
     });
