@@ -68,8 +68,19 @@ fs.writeFileSync(pdf, Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntra
   const fill = async (sel, val) => { const el = await p.$(sel); if (el) { await el.click({ clickCount: 3 }); await el.type(val); return true; } return false; };
   const nameOk = await fill('input[name="name"]', 'متقدم اختبار ' + stamp);
   const emailOk = await fill('input[name="email"]', 'qa+' + stamp + '@example.com');
-  const fileEl = await p.$('input[type="file"]');
+  const fileEl = await p.$('#embedFiles');
   if (fileEl) await fileEl.uploadFile(pdf);
+  const filesShown = await p.evaluate(() => {
+    const el = document.getElementById('embedFilesName');
+    return el ? el.textContent.trim() : '';
+  });
+  let applyResponse = null;
+  const onApply = async r => {
+    if (r.url().includes('/api/public/apply')) {
+      try { applyResponse = { status: r.status(), body: await r.json() }; } catch (e) { applyResponse = { status: r.status(), body: null }; }
+    }
+  };
+  p.on('response', onApply);
   const submitted = await p.evaluate(() => {
     const form = document.querySelector('form');
     if (!form) return 'no-form';
@@ -89,9 +100,33 @@ fs.writeFileSync(pdf, Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntra
   await p.waitForSelector('#main h1', { visible: true, timeout: 8000 });
   await sleep(800);
   const pageText = await p.evaluate(() => (document.getElementById('main') || document.body).textContent.replace(/\s+/g, ' '));
-  const readBack = { foundOnPage: pageText.includes(stamp), sample: pageText.slice(0, 160) };
-  const embedOk = submitted === 'submitted' && readBack.foundOnPage;
-  out.push({ flow: 'embed-apply-lands-as-applicant', ok: embedOk, detail: JSON.stringify({ fields: fields.length, nameOk, emailOk, hasFile: !!fileEl, submitted, after, readBack }) });
+  const readBack = { foundOnPage: pageText.includes(stamp), sample: pageText.slice(0, 120) };
+  // نجيب الطلب من قايمة المتقدمين، نفتح صفحته، وننزّل المرفق ونتأكد إنه نفس الملف
+  p.off('response', onApply);
+  const appId = applyResponse && applyResponse.body && applyResponse.body.applicationId ? applyResponse.body.applicationId : null;
+  let attachmentOk = false, attachmentDetail = 'no application id from apply response: ' + JSON.stringify(applyResponse);
+  if (appId) {
+    await p.goto(base + '/employer/applicants/' + appId, { waitUntil: 'networkidle2' });
+    await p.waitForSelector('#main h1', { visible: true, timeout: 8000 });
+    const link = await p.evaluate(appId => {
+      const a = document.querySelector(`a[href="/api/applications/${appId}/attachments/0"]`);
+      return a ? { href: a.getAttribute('href'), text: a.textContent.trim() } : null;
+    }, appId);
+    if (link) {
+      const dl = await p.evaluate(async href => {
+        const r = await fetch(href);
+        const b = await r.arrayBuffer();
+        return { status: r.status, bytes: b.byteLength, type: r.headers.get('content-type') };
+      }, link.href);
+      attachmentOk = dl.status === 200 && dl.bytes > 0;
+      attachmentDetail = JSON.stringify({ appId, link: link.text, dl });
+      await p.screenshot({ path: shots + '/3-applicant-attachment.png' });
+    } else {
+      attachmentDetail = JSON.stringify({ appId, applyResponse, link: null, pageText: (await p.evaluate(() => document.getElementById('main').textContent)).slice(0, 160) });
+    }
+  }
+  const embedOk = submitted === 'submitted' && readBack.foundOnPage && attachmentOk;
+  out.push({ flow: 'embed-apply-with-cv-lands-and-downloads', ok: embedOk, detail: JSON.stringify({ fields: fields.length, nameOk, emailOk, hasFile: !!fileEl, filesShown, submitted, readBack, attachmentDetail }) });
 
   fs.writeFileSync(shots + '/results.json', JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 1));

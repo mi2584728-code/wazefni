@@ -1984,11 +1984,32 @@ export async function embedPage(ctx) {
           '<div class="field"><label>' + esc(t('pub.co.city')) + '</label><input class="input" name="city" /></div>' +
         '</div>' +
         '<div class="field"><label>' + esc(t('pub.emb.cover')) + '</label><textarea class="textarea" name="coverLetter" rows="3"></textarea></div>' +
+        '<div class="field"><label>' + esc(t('pub.apply.filesLabel')) + '</label>' +
+          '<input type="file" id="embedFiles" multiple hidden />' +
+          '<div class="row" style="gap:8px;align-items:center">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="embedPickFiles">' + esc(t('pub.apply.pickFiles')) + '</button>' +
+            '<span class="small muted" id="embedFilesName">' + esc(t('pub.apply.noFiles')) + '</span>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="embedClearFiles" hidden>' + esc(t('pub.apply.clearFiles')) + '</button>' +
+          '</div>' +
+          '<div class="hint">' + esc(t('pub.emb.filesHint')) + '</div></div>' +
         '<div id="embedMsg"></div>' +
         '<button class="btn btn-primary btn-block" type="submit">' + esc(t('pub.emb.submit')) + '</button>' +
       '</form>' +
       '<p class="small muted mt-2">' + esc(t('pub.emb.note')) + '</p>' +
     '</div>';
+
+  // ملفات التقديم: نفس حد التقديم العادي — ٣ ملفات و٢ ميجا للملف
+  const embedFiles = document.getElementById('embedFiles');
+  const embedFilesName = document.getElementById('embedFilesName');
+  const embedClear = document.getElementById('embedClearFiles');
+  function syncEmbedFiles() {
+    const list = Array.from(embedFiles.files || []);
+    embedFilesName.textContent = list.length ? list.map(function (f) { return f.name; }).join('، ') : t('pub.apply.noFiles');
+    embedClear.hidden = !list.length;
+  }
+  document.getElementById('embedPickFiles').addEventListener('click', function () { embedFiles.click(); });
+  embedClear.addEventListener('click', function () { embedFiles.value = ''; syncEmbedFiles(); });
+  embedFiles.addEventListener('change', syncEmbedFiles);
 
   document.getElementById('embedForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -2004,6 +2025,20 @@ export async function embedPage(ctx) {
     btn.textContent = t('pub.emb.sending');
     document.getElementById('embedMsg').innerHTML = '';
     try {
+      // الملفات بتتحول لـdata URL وتتبعت مع نفس الطلب، زي التقديم العادي
+      const picked = Array.from(embedFiles.files || []).slice(0, 3);
+      if (picked.length) {
+        const payload = [];
+        for (const f of picked) {
+          if (f.size > 2 * 1024 * 1024) {
+            document.getElementById('embedMsg').innerHTML = '<div class="error-text">' + esc(t('pub.emb.fileTooBig', { name: f.name })) + '</div>';
+            btn.disabled = false; btn.textContent = original; return;
+          }
+          const dataUrl = await new Promise(function (resolve) { const fr = new FileReader(); fr.onload = function () { resolve(fr.result); }; fr.readAsDataURL(f); });
+          payload.push({ name: f.name, type: f.type, data: dataUrl });
+        }
+        body.files = payload;
+      }
       const res = await api('/public/apply', { method: 'POST', body: body });
       document.getElementById('embedMsg').innerHTML =
         '<div class="card mb-2" style="background:var(--brand-100)"><strong>' + esc(t('pub.emb.sent')) + '</strong>' +

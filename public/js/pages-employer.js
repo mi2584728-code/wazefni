@@ -2416,6 +2416,13 @@ export async function applicantPage(ctx) {
         '<p class="small mb-1">' + esc(ui('emp.apd.yearsLabel')) + ': <strong>' + (a.years || 0) + '</strong></p>' +
         '<p class="small mb-1">' + esc(ui('emp.m.partProfile')) + ': <strong>\u2066' + (a.completeness || 0) + '%\u2069</strong></p>' +
         (a.cvFile ? '<a class="btn btn-outline btn-sm mt-2" href="/api/me/cv?userId=' + esc(a.id) + '" target="_blank" rel="noopener">' + esc(ui('emp.apd.downloadCv')) + '</a>' : '<p class="small muted mb-0">' + esc(ui('emp.apd.noCv')) + '</p>') +
+        ((app.attachments || []).length
+          ? '<div class="mt-2"><strong class="small">' + esc(ui('emp.apd.attachments')) + '</strong>' +
+            (app.attachments || []).map(function (f, i) {
+              return '<div class="small"><a href="/api/applications/' + esc(app.id) + '/attachments/' + i + '" target="_blank" rel="noopener">' + esc(f.name) + '</a>' +
+                ' <span class="muted">(' + esc(String(Math.round((f.size || 0) / 1024))) + ' ك.ب)</span></div>';
+            }).join('') + '</div>'
+          : '') +
       '</div>' +
 
       '<div class="card"><h3 class="mt-0">' + esc(ui('emp.apd.quick')) + '</h3>' +
