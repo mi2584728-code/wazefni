@@ -1146,6 +1146,13 @@ export const STRINGS = {
   'emp.iv.cancelOk': { ar: 'إلغاء المقابلة', en: 'Cancel interview' },
   'emp.iv.cancelledToast': { ar: 'اتلغت المقابلة', en: 'Interview cancelled' },
   'emp.iv.cancelReasonShown': { ar: 'سبب الإلغاء: {reason}', en: 'Cancelling reason: {reason}' },
+  'emp.iv.loadErr': { ar: 'مش عارفين نحمّل المقابلات', en: 'Could not load interviews' },
+  'emp.iv.retry': { ar: 'جرّب تاني', en: 'Try again' },
+  'emp.iv.exportFailed': { ar: 'مش عارفين ننزّل ملف المقابلات — جرّب تاني', en: 'Could not download the interviews file — try again' },
+  'emp.iv.noMatch': { ar: 'مفيش مقابلات مطابقة للفلتر ده.', en: 'No interviews match this filter.' },
+  'emp.iv.addCal': { ar: 'أضف للتقويم', en: 'Add to calendar' },
+  'emp.iv.calDone': { ar: 'اتنزّل ملف التقويم', en: 'Calendar file downloaded' },
+  'emp.iv.calFail': { ar: 'مش عارفين ننزّل ملف التقويم', en: 'Could not download the calendar file' },
 
   // ---------- عروض العمل ----------
   'emp.of.title': { ar: 'عروض العمل', en: 'Job offers' },

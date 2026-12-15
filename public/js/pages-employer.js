@@ -1457,7 +1457,17 @@ export async function teamPage() {
 // ============================================================
 export async function interviewsPage() {
   if (!guard()) return;
-  const data = await api('/interviews');
+  let data;
+  try {
+    data = await api('/interviews');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.iv.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="ivRetry">' + esc(ui('emp.iv.retry')) + '</button></div>';
+    const r = document.getElementById('ivRetry');
+    if (r) r.addEventListener('click', function () { interviewsPage(); });
+    return;
+  }
   const now = Date.now();
   const all = data.interviews || [];
   // الملغية بتروح قسم «سابقة وملغية» حتى لو ميعادها لسه جاي، ومابتتحسبش في «قادمة»
@@ -1480,6 +1490,7 @@ export async function interviewsPage() {
         '<button class="btn btn-outline btn-sm" data-reschedule="' + esc(i.id) + '">' + esc(ui('emp.iv.reschedule')) + '</button>' +
         '<button class="btn btn-outline btn-sm" data-feedback="' + esc(i.id) + '">' + esc(i.rating ? ui('emp.iv.editFeedback') : ui('emp.iv.feedback')) + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-copyiv="' + esc(i.id) + '">' + esc(ui('emp.iv.copy')) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-ics="' + esc(i.id) + '">' + esc(ui('emp.iv.addCal')) + '</button>' +
         (i.status !== 'cancelled' && when.getTime() >= now ? '<button class="btn btn-ghost btn-sm" data-cancel="' + esc(i.id) + '" style="color:var(--danger)">' + esc(ui('emp.iv.cancel')) + '</button>' : '') +
       '</div>' +
       (i.rating ? '<div class="small mt-1"><span class="chip chip-brand">' + esc(ui('emp.iv.rated', { n: i.rating })) + '</span>' +
@@ -1509,6 +1520,7 @@ export async function interviewsPage() {
       '</select>' +
       '<span class="small muted" id="ivCount"></span>' +
     '</div>' +
+    '<div class="card" id="ivNoResults" style="display:none"><p class="muted small mb-0">' + esc(ui('emp.iv.noMatch')) + '</p></div>' +
     '<div class="card"><h3 class="mb-1">' + esc(ui('emp.iv.sectionUpcoming')) + '</h3>' +
       (upcoming.length ? '<div class="grid grid-2" style="gap:10px">' + upcoming.map(card).join('') + '</div>'
         : '<p class="muted small mb-0">' + esc(ui('emp.iv.noUpcoming')) + '</p>') +
@@ -1520,20 +1532,24 @@ export async function interviewsPage() {
 
   // فلتر بالاسم والوظيفة
   function filterIv() {
-    const q = (document.getElementById('ivSearch').value || '').trim();
+    const q = (document.getElementById('ivSearch').value || '').trim().toLowerCase();
     const job = document.getElementById('ivJob').value;
     let shown = 0;
     document.querySelectorAll('[data-ivjob]').forEach(function (c) {
-      // نفس شرط التصدير: البحث بالاسم أو باسم الوظيفة
-      const okName = !q || ((c.getAttribute('data-ivname') || '') + ' ' + (c.getAttribute('data-ivtitle') || '')).indexOf(q) !== -1;
+      // نفس شرط التصدير: البحث بالاسم أو باسم الوظيفة (من غير حساسية لحالة الحروف)
+      const okName = !q || ((c.getAttribute('data-ivname') || '') + ' ' + (c.getAttribute('data-ivtitle') || '')).toLowerCase().indexOf(q) !== -1;
       const okJob = !job || c.getAttribute('data-ivjob') === job;
       c.classList.toggle('hidden', !(okName && okJob));
       if (okName && okJob) shown++;
     });
     document.getElementById('ivCount').textContent = uiPlural('emp.iv.shown', shown);
+    // فلتر مالوش نتايج كان بيسيب قسمين فاضيين من غير أي كلمة
+    const none = document.getElementById('ivNoResults');
+    if (none) none.style.display = shown ? 'none' : 'block';
   }
   document.getElementById('ivSearch').addEventListener('input', filterIv);
   document.getElementById('ivJob').addEventListener('change', filterIv);
+  filterIv();
 
   // تصدير CSV باحترام الفلاتر الحالية (البحث + الوظيفة) مع توست بالعدد
   document.getElementById('ivExport').addEventListener('click', function () {
@@ -1546,10 +1562,46 @@ export async function interviewsPage() {
     }).length;
     if (!shown) { toast(ui('emp.iv.exportEmpty'), 'error'); return; }
     const url = '/api/employer/interviews.csv?q=' + encodeURIComponent(q) + '&job=' + encodeURIComponent(job);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'interviews.csv';
-    document.body.appendChild(a); a.click(); a.remove();
-    toast(ui('emp.iv.exportedToast', { n: shown }), 'success');
+    // لينك مباشر كان بيفتح JSON خام لو التصدير فشل
+    (async function () {
+      try {
+        const res = await fetch(url, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(ui('emp.iv.exportFailed'));
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl; a.download = 'interviews.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(objUrl); }, 2000);
+        toast(ui('emp.iv.exportedToast', { n: shown }), 'success');
+      } catch (err) {
+        const msg = String(err && err.message || '');
+        toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.iv.exportFailed'), 'error');
+      }
+    })();
+  });
+
+  // إضافة المقابلة لتقويم الجهاز (ملف ics من السيرفر)
+  document.querySelectorAll('[data-ics]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        const res = await fetch('/api/interviews/' + b.getAttribute('data-ics') + '/ics', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(ui('emp.iv.calFail'));
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl; a.download = 'interview.ics';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(objUrl); }, 2000);
+        toast(ui('emp.iv.calDone'), 'success');
+      } catch (err) {
+        const msg = String(err && err.message || '');
+        toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.iv.calFail'), 'error');
+      } finally {
+        b.disabled = false;
+      }
+    });
   });
 
   // نسخ تفاصيل المقابلة
@@ -1604,11 +1656,15 @@ export async function interviewsPage() {
   document.querySelectorAll('[data-feedback]').forEach(function (b) {
     b.addEventListener('click', function () {
       const id = b.getAttribute('data-feedback');
+      const cur = all.filter(function (x) { return x.id === id; })[0] || {};
+      // «تعديل التقييم» كان بيفتح 5/5 وملاحظة فاضية ويضيّع اللي محفوظ
+      const curScore = Number(cur.rating) || 5;
+      const curNote = cur.feedbackComment || '';
       openModal({
         title: ui('emp.iv.feedbackTitle'),
         body: '<div class="field"><label>' + esc(ui('emp.iv.scoreLabel')) + '</label><select class="select" id="fbScore">' +
-                [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + n + ' / 5</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>' + esc(ui('emp.iv.notesLabel')) + '</label><textarea class="textarea" id="fbNote" rows="3"></textarea></div>',
+                [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '"' + (n === curScore ? ' selected' : '') + '>' + n + ' / 5</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>' + esc(ui('emp.iv.notesLabel')) + '</label><textarea class="textarea" id="fbNote" rows="3">' + esc(curNote) + '</textarea></div>',
         footer: '<button class="btn btn-primary" id="doFeedback">' + esc(ui('emp.iv.saveFeedback')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#doFeedback').addEventListener('click', async function () {
