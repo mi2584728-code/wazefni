@@ -1,7 +1,7 @@
 {
   "safeReads": ["/api/auth/me", "/api/health", "/api/jobs", "/api/jobs/job-114", "/api/companies"],
-  "destinations": ["/jobs"],
-  "destinationPrefixes": ["/jobs/", "/companies/"],
+  "destinations": ["/jobs", "/login"],
+  "destinationPrefixes": ["/companies/"],
   "targets": [
     { "route": "/jobs/job-114", "role": "visitor", "ready": "#main h1", "title": "كاتب محتوى تسويقي" }
   ]

@@ -1,0 +1,8 @@
+{
+  "safeReads": ["/api/auth/me", "/api/health", "/api/jobs", "/api/companies", "/api/companies/com-1"],
+  "destinations": ["/jobs", "/companies"],
+  "destinationPrefixes": ["/jobs/", "/companies/"],
+  "targets": [
+    { "route": "/companies/com-1", "role": "visitor", "ready": "#main h1" }
+  ]
+}
