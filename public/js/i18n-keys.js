@@ -679,6 +679,7 @@ export const STRINGS = {
   'pub.sal.title': { ar: 'الرواتب حسب المدينة', en: 'Salaries by city' },
   'pub.sal.lead': { ar: 'متوسط الرواتب المعروضة على وظفني في كل مدينة — مبني على الإعلانات المنشورة اللي فيها راتب.', en: 'Average salaries advertised on Wazefni in each city, based on published jobs that list a salary.' },
   'pub.sal.hint': { ar: 'دوس على أي مدينة تشوف وظايفها.', en: 'Tap any city to see its jobs.' },
+  'pub.sal.sortLabel': { ar: 'ترتيب المدن', en: 'Order cities' },
   'pub.sal.sortHigh': { ar: 'الأعلى راتباً', en: 'Highest salary' },
   'pub.sal.sortLow': { ar: 'الأقل راتباً', en: 'Lowest salary' },
   'pub.sal.sortJobs': { ar: 'الأكتر إعلانات', en: 'Most jobs' },

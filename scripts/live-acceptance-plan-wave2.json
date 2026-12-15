@@ -1,0 +1,10 @@
+{
+  "safeReads": ["/api/auth/me", "/api/auth/config", "/api/health", "/api/notifications", "/api/me/notification-settings", "/api/companies"],
+  "targets": [
+    {"route":"/login","role":"visitor","ready":"#loginForm","title":"تسجيل الدخول"},
+    {"route":"/register","role":"visitor","ready":"#main h1","title":"حساب جديد"},
+    {"route":"/companies","role":"visitor","ready":"#main h1","title":"الشركات"},
+    {"route":"/me/notifications","role":"seeker","ready":"#notifFilters"},
+    {"route":"/employer/settings","role":"employer","ready":"#saveEmpPrefs","title":"الإعدادات"}
+  ]
+}

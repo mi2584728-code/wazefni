@@ -1,0 +1,39 @@
+{
+  "safeReads": [
+    "/api/auth/me",
+    "/api/health",
+    "/api/insights/salaries-by-city",
+    "/api/insights/salary-estimate"
+  ],
+  "targets": [
+    {
+      "route": "/terms",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "شروط الاستخدام"
+    },
+    {
+      "route": "/privacy",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "سياسة الخصوصية"
+    },
+    {
+      "route": "/about",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "إزاي وظفني بيشتغل؟"
+    },
+    {
+      "route": "/salaries",
+      "role": "visitor",
+      "ready": "#cityList",
+      "expect": {
+        "estBtn": {
+          "selector": "#estResult .stat, #estResult .card"
+        }
+      },
+      "title": "الرواتب حسب المدينة"
+    }
+  ]
+}

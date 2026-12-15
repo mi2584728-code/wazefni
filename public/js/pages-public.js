@@ -1775,24 +1775,28 @@ export async function sharedSearchPage(ctx) {
 // ---------- مقارنة الرواتب بين المدن ----------
 
 export async function salariesPage() {
+  const path = location.pathname;
   let data;
   try {
     data = await api('/insights/salaries-by-city');
   } catch (err) {
+    if (location.pathname !== path) return;
     main().innerHTML = '<div class="empty"><h2>' + esc(t('pub.sal.loadErr')) + '</h2><p>' + esc(err.message || '') + '</p>' +
       '<button class="btn btn-primary" id="salRetry">' + esc(t('pub.sal.retry')) + '</button></div>';
     const r = document.getElementById('salRetry');
-    if (r) r.addEventListener('click', function () { salariesPage(); });
+    if (r) r.addEventListener('click', function () { r.disabled = true; salariesPage(); });
     return;
   }
+  if (location.pathname !== path) return;
   const cities = data.cities || [];
   const max = Math.max.apply(null, cities.map(function (c) { return c.average; }).concat([1]));
-  const sortParam = new URLSearchParams(location.search).get('sort') || 'high';
+  const rawSort = new URLSearchParams(location.search).get('sort');
+  const sortParam = ['high', 'low', 'jobs'].includes(rawSort) ? rawSort : 'high';
   main().innerHTML =
     '<h1>' + esc(t('pub.sal.title')) + '</h1>' +
     '<p class="muted">' + esc(t('pub.sal.lead')) + '</p>' +
     (cities.length ? '<div class="row-between mb-1"><p class="small muted mb-0">' + esc(t('pub.sal.hint')) + '</p>' +
-      '<select class="select" id="citySort" style="max-width:170px">' +
+      '<select class="select" id="citySort" aria-label="' + esc(t('pub.sal.sortLabel')) + '" style="max-width:170px">' +
         [['high', t('pub.sal.sortHigh')], ['low', t('pub.sal.sortLow')], ['jobs', t('pub.sal.sortJobs')]].map(function (o) {
           return '<option value="' + o[0] + '"' + (o[0] === sortParam ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select></div>' +
@@ -1807,42 +1811,64 @@ export async function salariesPage() {
     (data.remote ? '<div class="card mt-2"><div class="row-between">' +
       '<div><strong>' + esc(t('pub.sal.remoteTitle')) + '</strong><div class="muted small">' + esc(t('pub.sal.remoteBody')) + '</div></div>' +
       '<strong class="small">' + esc(fmtMoney(data.remote.average)) + ' · ' + esc(arPhrase(data.remote.jobs, t('pub.sal.adOne'), t('pub.sal.adTwo'), t('pub.sal.adMany'))) + '</strong></div></div>' : '') +
-    '<div class="card mt-2"><h2 class="mt-0">' + esc(t('pub.sal.calcTitle')) + '</h2>' +
+    '<form class="card mt-2" id="salaryEstimate" novalidate><h2 class="mt-0">' + esc(t('pub.sal.calcTitle')) + '</h2>' +
       '<p class="small muted">' + esc(t('pub.sal.calcBody')) + '</p>' +
       '<div class="grid grid-3" style="gap:10px">' +
-        '<div class="field"><label>' + esc(t('pub.co.city')) + '</label><select class="select" id="estCity"><option value="">' + esc(t('pub.home.allCities')) + '</option>' +
+        '<div class="field"><label for="estCity">' + esc(t('pub.co.city')) + '</label><select class="select" id="estCity"><option value="">' + esc(t('pub.home.allCities')) + '</option>' +
           data.cities.map(function (c) { return '<option value="' + esc(c.city) + '">' + esc(c.city) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label>' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="number" min="0" max="40" step="1" value="3" inputmode="numeric" /></div>' +
-        '<div class="field"><label>' + esc(t('pub.sal.skillLabel')) + '</label><input class="input" id="estSkill" placeholder="' + esc(t('pub.sal.skillPh')) + '" /></div>' +
+        '<div class="field"><label for="estYears">' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="number" min="0" max="40" step="1" value="3" inputmode="numeric" /></div>' +
+        '<div class="field"><label for="estSkill">' + esc(t('pub.sal.skillLabel')) + '</label><input class="input" id="estSkill" placeholder="' + esc(t('pub.sal.skillPh')) + '" /></div>' +
       '</div>' +
-      '<button class="btn btn-primary mt-1" id="estBtn">' + esc(t('pub.sal.calcBtn')) + '</button>' +
-      '<div id="estResult" class="mt-2"></div>' +
-    '</div>' +
+      '<button type="submit" class="btn btn-primary mt-1" id="estBtn">' + esc(t('pub.sal.calcBtn')) + '</button>' +
+      '<div id="estResult" class="mt-2" aria-live="polite"></div>' +
+    '</form>' +
     '<div class="row mt-2"><a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.sal.seeJobs')) + '</a></div>';
 
+  const form = document.getElementById('salaryEstimate');
+  const cityField = form.querySelector('#estCity');
+  const yearsField = form.querySelector('#estYears');
+  const skillField = form.querySelector('#estSkill');
+  const box = form.querySelector('#estResult');
+  const button = form.querySelector('#estBtn');
+  let version = 0;
+  function resetEstimate() {
+    version++;
+    button.disabled = false;
+    box.removeAttribute('aria-busy');
+    box.replaceChildren();
+  }
   async function estimate() {
-    const city = document.getElementById('estCity').value;
-    const yearsRaw = String(document.getElementById('estYears').value).trim();
-    const skill = document.getElementById('estSkill').value.trim();
-    const box = document.getElementById('estResult');
+    const request = ++version;
+    const city = cityField.value;
+    const yearsRaw = String(yearsField.value).trim();
+    const skill = skillField.value.trim();
     // الفاليديشن قبل أي طلب: سنين الخبرة رقم صحيح من 0 لـ40 — قبل كده كان السيرفر بيقصّها في سكوت
     if (yearsRaw === '' || !/^[0-9]+$/.test(yearsRaw) || Number(yearsRaw) > 40) {
       box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(t('pub.sal.yearsInvalid')) + '</p>';
-      const el = document.getElementById('estYears');
-      if (el) el.focus();
+      button.disabled = false;
+      box.removeAttribute('aria-busy');
+      yearsField.focus();
       return;
     }
     const years = Number(yearsRaw);
+    button.disabled = true;
+    box.setAttribute('aria-busy', 'true');
     box.innerHTML = '<p class="muted small">' + esc(t('pub.sal.calculating')) + '</p>';
     try {
       const q = '/insights/salary-estimate?years=' + encodeURIComponent(years) +
         (city ? '&city=' + encodeURIComponent(city) : '') +
         (skill ? '&skill=' + encodeURIComponent(skill) : '');
       const r = await api(q);
+      if (request !== version || !form.isConnected) return;
       if (!r.sample) {
         box.innerHTML = '<div class="empty"><h3>' + esc(t('pub.sal.notEnoughTitle')) + '</h3><p>' + esc(t('pub.sal.notEnoughBody')) + '</p></div>';
         return;
       }
+      const jobs = new URLSearchParams();
+      if (city) jobs.set('city', city);
+      if (skill) jobs.set('q', skill);
+      const jobsQuery = jobs.toString();
+      const similar = '/jobs' + (jobsQuery ? '?' + jobsQuery : '');
       box.innerHTML =
         '<div class="grid grid-3" style="gap:10px">' +
           '<div class="stat"><div class="label">' + esc(t('pub.sal.lowLabel')) + '</div><div class="value" style="font-size:1.2rem">' + esc(fmtMoney(r.low)) + '</div></div>' +
@@ -1855,13 +1881,25 @@ export async function salariesPage() {
           skill: skill ? t('pub.sal.withSkill', { skill: skill }) : '',
           median: fmtMoney(r.median), factor: LRI + r.factor + PDI
         })) + '</p>' +
-        '<div class="row mt-1"><a class="btn btn-outline btn-sm" data-link href="/jobs?q=' + encodeURIComponent(skill || '') + '">' + esc(t('pub.sal.seeSimilar')) + '</a></div>';
+        '<div class="row mt-1"><a class="btn btn-outline btn-sm" data-link href="' + esc(similar) + '">' + esc(t('pub.sal.seeSimilar')) + '</a></div>';
     } catch (err) {
-      box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(err.message || t('pub.sal.calcFailed')) + '</p>';
+      if (request === version && form.isConnected) {
+        box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(t('pub.sal.calcFailed')) + '</p>';
+      }
+    } finally {
+      if (request === version && form.isConnected) {
+        button.disabled = false;
+        box.removeAttribute('aria-busy');
+      }
     }
   }
-  document.getElementById('estBtn').addEventListener('click', estimate);
-  document.getElementById('estCity').addEventListener('change', estimate);
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!button.disabled) estimate();
+  });
+  cityField.addEventListener('change', estimate);
+  yearsField.addEventListener('input', resetEstimate);
+  skillField.addEventListener('input', resetEstimate);
 
   const sortSel = document.getElementById('citySort');
   function applySort(mode) {
