@@ -6,6 +6,8 @@
 // مطابقة العدد للمعدود في العربي: 1 مفرد، 2 مثنى، 3–10 جمع، 11+ مفرد.
 export function arPick(n, one, two, few) {
   const v = Math.abs(Math.trunc(Number(n) || 0));
+  // صفر بياخد صيغة الجمع: «0 متقدم واحد» كانت بتطلع على الشاشة قبل كده
+  if (v === 0) return few;
   const m = v % 100;
   if (m === 2) return two;
   if (m >= 3 && m <= 10) return few;
@@ -32,5 +34,7 @@ export function arPhrase(n, one, two, few) {
   if (form.indexOf('{n}') !== -1) return form.replace('{n}', fmtNum(v));
   // واحد واتنين من غير رقم: «دقيقة»، «يومين»
   if (v === 1 || v === 2) return form;
+  // من 11 وطالع العربي بياخد الاسم المفرد من غير «واحد»: «11 متقدم» مش «11 متقدم واحد»
+  if (v >= 11) return fmtNum(v) + ' ' + form.replace(/\s*واحد$/, '');
   return fmtNum(v) + ' ' + form;
 }

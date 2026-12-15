@@ -227,7 +227,10 @@ export const STRINGS = {
   'emp.app.emptyFiltered': { ar: 'مفيش متقدمين مطابقين للفلاتر دي.', en: 'No applicants match these filters.' },
   'emp.app.clearFilters': { ar: 'مسح الفلاتر', en: 'Clear filters' },
   'emp.app.loadErr': { ar: 'مش عارف أجيب المتقدمين', en: 'Could not load the applicants' },
-  'emp.app.retry': { ar: 'جرّب تاني', en: 'Try again' },
+
+  'emp.app.loadErrBody': { ar: 'في مشكلة في الاتصال بالسيرفر. جرّب تاني.', en: 'There is a problem reaching the server. Try again.' },
+  'emp.app.blindFail': { ar: 'الإعداد مفتحش — جرّب تاني', en: 'The setting did not change, try again' },
+  'emp.app.backFail': { ar: 'الرجوع متمّش — جرّب تاني', en: 'Moving back did not go through, try again' },  'emp.app.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'emp.app.selHiddenOne': { ar: '— منهم واحد مش ظاهر في الفلتر الحالي', en: '— one of them is hidden by the current filter' },
   'emp.app.selHidden': { ar: '— منهم {n} مش ظاهرين في الفلتر الحالي', en: '— {n} of them are hidden by the current filter' },
   'emp.app.bulkTitle': { ar: 'نقل المتقدمين', en: 'Move applicants' },

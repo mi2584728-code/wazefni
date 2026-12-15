@@ -774,13 +774,24 @@ export async function applicantsPage(ctx) {
     jobsData = both[0];
     appsData = both[1];
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.app.loadErr')) + '</h2><p>' + esc(err.message || '') + '</p>' +
-      '<button class="btn btn-primary" id="appRetry">' + esc(ui('emp.app.retry')) + '</button></div>';
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.app.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('emp.app.loadErrBody')) + '</p>' +
+      '<button class="btn btn-primary" id="appRetry" data-retry>' + esc(ui('emp.app.retry')) + '</button></div>';
     const r = document.getElementById('appRetry');
-    if (r) r.addEventListener('click', function () { applicantsPage(ctx); });
+    if (r) r.addEventListener('click', function () { r.disabled = true; applicantsPage(ctx); });
     return;
   }
-  let filters = { status: '', starred: false, minScore: 0, sort: 'score', q: '' };
+  // الفلاتر جاية من الرابط عشان الـrefresh والرجوع ميرجعوش كل حاجة من الأول
+  const SORTS = ['score', 'rating', 'new'];
+  let filters = {
+    status: LABELS.stage[params.get('status')] ? params.get('status') : '',
+    starred: params.get('starred') === '1',
+    minScore: Math.max(0, Number(params.get('minScore')) || 0),
+    sort: SORTS.indexOf(params.get('sort')) !== -1 ? params.get('sort') : 'score',
+    q: String(params.get('q') || '').slice(0, 80)
+  };
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.app.title')) + '</h1>' +
@@ -815,6 +826,15 @@ export async function applicantsPage(ctx) {
     '</div>' +
     '<div id="appTable"></div>' +
     '<div id="appBoard" class="hidden mt-2"></div>';
+
+  // القيم المحفوظة تظهر في عناصر الفلتر نفسها، مش بس تتطبق في السكوت
+  (function initFilterControls() {
+    const st = document.getElementById('statusFilter'); if (st) st.value = filters.status;
+    const q1 = document.getElementById('applicantSearch'); if (q1) q1.value = filters.q;
+    const m1 = document.getElementById('minScore'); if (m1) m1.value = filters.minScore || '';
+    const sr = document.getElementById('starredOnly'); if (sr) sr.checked = filters.starred;
+    const so = document.getElementById('sortBy'); if (so) so.value = filters.sort;
+  })();
 
   let selected = new Set();
 
@@ -851,9 +871,23 @@ export async function applicantsPage(ctx) {
     a.setAttribute('href', '/api/employer/applicants/export' + (p.length ? '?' + p.join('&') : ''));
   }
 
+  // الفلاتر في الرابط: refresh أو مشاركة اللينك يفتح على نفس القائمة
+  function syncUrl() {
+    const p = new URLSearchParams();
+    if (jobId) p.set('jobId', jobId);
+    if (filters.status) p.set('status', filters.status);
+    if (filters.q) p.set('q', filters.q);
+    if (filters.minScore) p.set('minScore', String(filters.minScore));
+    if (filters.starred) p.set('starred', '1');
+    if (filters.sort !== 'score') p.set('sort', filters.sort);
+    const qs = p.toString();
+    try { history.replaceState({}, '', '/employer/applicants' + (qs ? '?' + qs : '')); } catch (e) { /* متصفح قديم */ }
+  }
+
   function render() {
     const list = applyFilters();
     syncExportHref();
+    syncUrl();
     // العدّاد + تلميح الترتيب الحالي (ديناميكي عشان ما يكذبش لو المستخدم غيّر الترتيب)
     const hintKey = filters.sort === 'new' ? 'emp.app.hintNew' : filters.sort === 'rating' ? 'emp.app.hintRating' : 'emp.app.hintScore';
     document.getElementById('appCount').textContent = ui('emp.app.countLine', {
@@ -912,6 +946,9 @@ export async function applicantsPage(ctx) {
             '<button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
           onMount: function (root, close) {
             root.querySelector('#doBack').addEventListener('click', async function () {
+              const send = root.querySelector('#doBack');
+              if (send.disabled) return;
+              send.disabled = true;
               try {
                 await api('/applications/' + b.getAttribute('data-back'), {
                   method: 'PATCH', body: { back: true, note: root.querySelector('#backReason').value }
@@ -919,7 +956,11 @@ export async function applicantsPage(ctx) {
                 close();
                 toast(ui('emp.app.backDone', { to: stageLabel(to) }), 'success');
                 applicantsPage(ctx);
-              } catch (err) { toast(err.message, 'error'); }
+              } catch (err) {
+                const m = String((err && err.message) || '');
+                toast(/[\u0600-\u06FF]/.test(m) ? m : ui('emp.app.backFail'), 'error');
+                send.disabled = false;
+              }
             });
           }
         });
@@ -980,13 +1021,20 @@ export async function applicantsPage(ctx) {
   document.getElementById('applicantSearch').addEventListener('input', function (e) {
     filters.q = e.target.value.trim(); render();
   });
-  document.getElementById('blindToggle').addEventListener('click', async function () {
+  document.getElementById('blindToggle').addEventListener('click', async function (e) {
+    const btn = e.currentTarget;
+    if (btn.disabled) return; // دبل كليك كان بيقلب الإعداد مرتين
+    btn.disabled = true;
     try {
       const cur = await api('/employer/blind-screening');
       await api('/employer/blind-screening', { method: 'POST', body: { enabled: !cur.blindScreening } });
       toast(!cur.blindScreening ? ui('emp.app.blindOn') : ui('emp.app.blindOff'), 'success');
       applicantsPage(ctx);
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('emp.app.blindFail'), 'error');
+      btn.disabled = false;
+    }
   });
   document.getElementById('starredOnly').addEventListener('change', function (e) {
     filters.starred = e.target.checked; render();
@@ -1006,6 +1054,9 @@ export async function applicantsPage(ctx) {
     );
     if (!ok) return;
     const reasonEl = document.getElementById('bulkReason');
+    const applyBtn = document.getElementById('bulkApply');
+    if (applyBtn && applyBtn.disabled) return;
+    if (applyBtn) applyBtn.disabled = true;
     let res;
     try {
       res = await api('/applications/bulk', {
@@ -1014,7 +1065,9 @@ export async function applicantsPage(ctx) {
       });
     } catch (err) {
       // قبل كده الفشل كان بيسيب الزرار شكله شغال من غير أي رسالة
-      toast(err.message || ui('emp.app.bulkFailed'), 'error');
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('emp.app.bulkFailed'), 'error');
+      if (applyBtn) applyBtn.disabled = false;
       return;
     }
     if (!res.updated && res.skipped) {
