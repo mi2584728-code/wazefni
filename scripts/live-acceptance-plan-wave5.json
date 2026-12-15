@@ -1,0 +1,87 @@
+{
+  "safeReads": [
+    "/api/auth/me",
+    "/api/employer/applicants",
+    "/api/employer/blind-screening",
+    "/api/employer/compare",
+    "/api/employer/embed-code",
+    "/api/employer/insights",
+    "/api/employer/integrations",
+    "/api/employer/jobs",
+    "/api/employer/stats",
+    "/api/employer/team",
+    "/api/employer/time-to-hire",
+    "/api/health",
+    "/api/interviews",
+    "/api/jobs",
+    "/api/offers"
+  ],
+  "safeReadPrefixes": [
+    "/api/jobs/",
+    "/api/companies/"
+  ],
+  "destinations": [
+    "/employer",
+    "/employer/jobs",
+    "/employer/applicants",
+    "/employer/analytics",
+    "/employer/interviews",
+    "/employer/offers",
+    "/employer/report",
+    "/employer/compare",
+    "/employer/team",
+    "/employer/company"
+  ],
+  "targets": [
+    {
+      "route": "/employer",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/jobs",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/applicants",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/analytics",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/interviews",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/offers",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/report",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/compare",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/team",
+      "role": "employer",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/employer/company",
+      "role": "employer",
+      "ready": "#main h1"
+    }
+  ]
+}

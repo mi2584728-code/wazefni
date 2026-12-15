@@ -96,7 +96,14 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           },spec.role);
         } finally { authAllowed=false; }
       }
-      await go(spec.route);
+      try {
+        await go(spec.route);
+      } catch (e) {
+        fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify({route:spec.route,role:spec.role,scope:'Visible main content, initial state only',discovered:0,live:0,isolated:0,testCopy:0,unverified:0,routeError:e.message.split('\n')[0].slice(0,160),rows:[]},null,2));
+        console.log(JSON.stringify({route:spec.route,role:spec.role,live:0,isolated:0,testCopy:0,unverified:0,routeError:true}));
+        await context.close();
+        continue;
+      }
       const items=await observe(p,selector);
       await p.screenshot({path:path.join(dir,'baseline.png')});
       const rows=[];
