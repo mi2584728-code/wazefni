@@ -627,6 +627,15 @@ export async function cvPage() {
       '</div></div>' +
     '<div class="cv-layout">' +
       '<div class="stack no-print">' +
+        '<div class="card" id="cvImportCard"><h3>' + esc(ui('me.cv.impTitle')) + '</h3>' +
+          '<p class="small muted">' + esc(ui('me.cv.impBody')) + '</p>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+            (user.cvFile ? '<button class="btn btn-primary btn-sm" id="cvParseStored">' + icon('doc', 15) + ' ' + esc(ui('me.cv.impStored')) + '</button>' : '') +
+            '<label class="btn btn-outline btn-sm" for="cvParseFile">' + esc(ui('me.cv.impNew')) + '</label>' +
+            '<input type="file" id="cvParseFile" accept=".pdf,.docx,.txt,.md" class="hidden" />' +
+          '</div>' +
+          '<div id="cvParseOut" class="mt-1"></div>' +
+        '</div>' +
         '<div class="card"><h3>' + esc(ui('me.cv.template')) + '</h3>' +
           '<div class="stack">' +
             '<label class="check"><input type="radio" name="tpl" value="1" ' + (template === '1' ? 'checked' : '') + ' /> ' + esc(ui('me.cv.tpl1')) + '</label>' +
@@ -644,6 +653,88 @@ export async function cvPage() {
       '</div>' +
       '<div>' + cvHtml() + '</div>' +
     '</div>';
+
+  // ---------- قراءة السيرة وملء البيانات بعد موافقة المستخدم ----------
+  const cvParseOut = document.getElementById('cvParseOut');
+  function renderParsed(res) {
+    const f = res.fields || {};
+    const cur = res.current || {};
+    const src = (res.source && res.source.name) || '';
+    const found = [f.name, f.title, f.phone, f.years, (f.skills || []).length].filter(Boolean).length;
+    if (!found) {
+      cvParseOut.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(ui('me.cv.impNothing')) + '</p>';
+      return;
+    }
+    // اللي لقيناه في السيرة بيتحط في الحقل، واللي مش موجود بيفضل فاضي
+    // وقيمة الملف الشخصي الحالية بتظهر كتلميح — عشان مايبانش كأن السيرة قالته
+    const row = function (label, id, value, type, hint) {
+      return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' +
+        '<input class="input" id="' + id + '" type="' + (type || 'text') + '" value="' + esc(value == null ? '' : String(value)) + '"' +
+        (hint ? ' placeholder="' + esc(hint) + '"' : '') + ' /></div>';
+    };
+    cvParseOut.innerHTML =
+      '<p class="small muted">' + esc(ui('me.cv.impFound')) + ' · ' + esc(ui('me.cv.impSrc', { name: src })) + '</p>' +
+      '<div class="grid grid-2" style="gap:10px">' +
+        row(ui('me.pf.fName'), 'impName', f.name, 'text', cur.name) +
+        row(ui('me.pf.fTitle'), 'impTitle', f.title, 'text', cur.title) +
+        row(ui('me.pf.fPhone'), 'impPhone', f.phone, 'text', cur.phone) +
+        row(ui('me.pf.fCity'), 'impCity', f.city, 'text', cur.city) +
+        row(ui('me.pf.fYears'), 'impYears', f.years, 'number', cur.years ? String(cur.years) : '') +
+        row(ui('me.cv.impSkills'), 'impSkills', (f.skills || []).join(', '), 'text', (cur.skills || []).slice(0, 4).join(', ')) +
+      '</div>' +
+      ((f.education || []).length ? '<p class="small muted">' + esc(ui('me.cv.impEdu')) + ': ' + esc(f.education[0]) + '</p>' : '') +
+      '<div class="row mt-1" style="gap:8px">' +
+        '<button class="btn btn-primary btn-sm" id="impSave">' + esc(ui('me.cv.impSave')) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="impCancel">' + esc(ui('me.cv.impCancel')) + '</button></div>';
+    document.getElementById('impCancel').addEventListener('click', function () { cvParseOut.innerHTML = ''; });
+    document.getElementById('impSave').addEventListener('click', async function (ev) {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      const body = {
+        name: document.getElementById('impName').value.trim(),
+        title: document.getElementById('impTitle').value.trim(),
+        phone: document.getElementById('impPhone').value.trim(),
+        city: document.getElementById('impCity').value.trim(),
+        years: Number(document.getElementById('impYears').value) || 0,
+        skills: document.getElementById('impSkills').value.split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean)
+      };
+      try {
+        await api('/me/profile', { method: 'PATCH', body: body });
+        toast(ui('me.cv.impSaved'), 'success');
+        cvPage();
+      } catch (err) {
+        btn.disabled = false;
+        toast((err && err.message) || ui('me.cv.impSaveFail'), 'error');
+      }
+    });
+  }
+  async function parseCv(file) {
+    cvParseOut.innerHTML = '<p class="small muted">' + esc(ui('me.cv.impReading')) + '</p>';
+    try {
+      const body = {};
+      if (file) {
+        const data = await new Promise(function (resolve, reject) {
+          const fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = function () { reject(new Error(ui('me.cv.impNothing'))); };
+          fr.readAsDataURL(file);
+        });
+        body.file = { name: file.name, type: file.type, data: data };
+      }
+      const res = await api('/me/cv/parse', { method: 'POST', body: body });
+      renderParsed(res);
+    } catch (err) {
+      cvParseOut.innerHTML = '<p class="small" style="color:var(--danger)">' + esc((err && err.message) || ui('me.cv.impNothing')) + '</p>';
+    }
+  }
+  const parseStoredBtn = document.getElementById('cvParseStored');
+  if (parseStoredBtn) parseStoredBtn.addEventListener('click', function () { parseStoredBtn.disabled = true; parseCv(null); });
+  document.getElementById('cvParseFile').addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { toast(ui('me.pf.fileTooBig', { n: 2 }), 'error'); e.target.value = ''; return; }
+    parseCv(file);
+  });
 
   document.querySelectorAll('[name=tpl]').forEach(function (r) {
     r.addEventListener('change', function () {
@@ -815,6 +906,8 @@ export async function cvPage() {
             '<div class="card"><div class="row-between"><strong>' + esc(ui('me.cv.overall')) + '</strong><strong>' + LRI + res.overall + '%' + PDI + '</strong></div>' +
             '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + res.overall + '%"></i></div>' +
             '<div class="small muted mt-1">' + esc(ui('me.cv.matchSub', { a: res.skillScore, b: res.textScore })) + '</div>' +
+            (res.fromCv ? '<div class="small muted">' + esc(ui('me.cv.matchFromCv', { n: res.cvSkills })) + '</div>' : '') +
+            (res.yearsGap ? '<div class="small muted">' + esc(ui('me.cv.matchYearsGap', { a: res.years, b: res.yearsGap })) + '</div>' : '') +
             '<div class="row mt-1">' + res.matched.map(function (x) { return '<span class="chip chip-brand">' + esc(x) + '</span>'; }).join('') + '</div>' +
             '<p class="small mt-1">' + esc(res.advice) + '</p></div>';
         });
