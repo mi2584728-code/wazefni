@@ -2498,6 +2498,7 @@ export const STRINGS = {
   'me.st.pushDefault': { ar: 'الإشعارات مش مفعّلة لسه.', en: 'Notifications are not on yet.' },
   'me.st.pushOnToast': { ar: 'تم تفعيل الإشعارات', en: 'Notifications enabled' },
   'me.st.pushDeniedToast': { ar: 'المتصفح رفض الإذن', en: 'The browser denied permission' },
+  'me.st.pushErrorToast': { ar: 'مش قادرين نطلب إذن الإشعارات دلوقتي — جرّب من إعدادات المتصفح', en: 'Could not ask for notification permission right now, try from your browser settings' },
   'me.st.appName': { ar: 'وظفني', en: 'Wazefni' },
   'me.st.testBody': { ar: 'ده إشعار تجريبي — كده هتوصلك تحديثات الطلبات.', en: 'This is a test notification — this is how application updates reach you.' },
   'me.st.testSent': { ar: 'اتبعت الإشعار', en: 'Notification sent' },

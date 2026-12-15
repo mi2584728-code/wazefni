@@ -2416,6 +2416,10 @@ export async function settingsPage() {
     renderPush();
     if (res === 'granted') toast(ui('me.st.pushOnToast'), 'success');
     else if (res === 'denied') toast(ui('me.st.pushDeniedToast'), 'error');
+    // لو الطلب نفسه فشل (متصفح بيمنع الطلب أو إضافة بتمنعه) الزرار كان بيسكت تمامًا
+    // والمستخدم يفضل يدوس من غير ما يعرف ليه — كل نتيجة غير «المستخدم لسه ماقررش» لازم تتقال
+    else if (res === 'unsupported') toast(ui('me.st.pushUnsupported'), 'error');
+    else if (res !== 'default') toast(ui('me.st.pushErrorToast'), 'error');
   });
   testPush.addEventListener('click', async function () {
     const mod = await import('./core.js');
