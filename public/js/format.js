@@ -27,7 +27,9 @@ export function fmtNum(n) {
 // الرقم + الكلمة
 export function arPhrase(n, one, two, few) {
   const v = Math.abs(Math.trunc(Number(n) || 0));
-  const form = arPick(v, one, two, few);
+  const form = String(arPick(v, one, two, few));
+  // لو الصيغة نفسها فيها مكان للرقم ({n}) نحطه مكانه — من غير كده «3 {n} عروض» بتظهر على الشاشة
+  if (form.indexOf('{n}') !== -1) return form.replace('{n}', fmtNum(v));
   // واحد واتنين من غير رقم: «دقيقة»، «يومين»
   if (v === 1 || v === 2) return form;
   return fmtNum(v) + ' ' + form;

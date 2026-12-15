@@ -1648,7 +1648,9 @@ export async function offersPage() {
               '</div>' +
               (o.message ? '<p class="small mt-2">' + esc(o.message) + '</p>' : '') +
               (o.startDate ? '<p class="small muted">' + esc(ui('emp.of.startDate', { date: fmtDate(o.startDate) })) + '</p>' : '') +
-              (o.expiresAt ? '<p class="small muted">' + esc(ui('emp.of.validUntil', { date: fmtDate(o.expiresAt) })) + '</p>' : ''),
+              (o.expiresAt ? '<p class="small muted">' + esc(ui('emp.of.validUntil', { date: fmtDate(o.expiresAt) })) + '</p>' : '') +
+              // سبب الرفض اللي المتقدم كتبه كان بيتسجل ومحدش بيشوفه
+              (o.declineReason ? '<p class="small mt-1">' + esc(ui('emp.of.declineReason', { reason: o.declineReason })) + '</p>' : ''),
             footer: '<button class="btn btn-ghost" data-close>' + esc(ui('emp.of.close')) + '</button>'
           });
         } catch (err) { toast(err.message, 'error'); }

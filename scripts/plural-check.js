@@ -26,16 +26,18 @@ function verdict(line) {
       // لازم: ٠ = جمع، ١ = مفرد (من غير رقم أو برقم)، ٢ = مثنى مختلف عن المفرد، ٣ و٩ = جمع
       const forms = m.STRINGS[k].ar;
       // بنقارن الكلمة بس (بعد شيل الأرقام) عشان ٣ و٩ نفس الجمع برقمين مختلفين
-      const nounOf = function (x) { return String(x).replace(/[0-9\u0660-\u0669]/g, '').replace(/\s+/g, ' ').trim(); };
+      // بنشيل الرقم ومكان الرقم ({n}) — الصيغة ممكن تحط الرقم في نص الجملة مش في أولها
+      const nounOf = function (x) { return String(x).replace(/\{n\}/g, '').replace(/[0-9\u0660-\u0669]/g, '').replace(/\s+/g, ' ').trim(); };
       const n0 = nounOf(ar[0]), n1 = nounOf(ar[1]), n2 = nounOf(ar[2]);
       const n3 = nounOf(ar[3]), n9 = nounOf(ar[4]), n11 = nounOf(ar[5]), n100 = nounOf(ar[6]);
       // عقد arPick في format.js: ٠ و١ و١١ و١٠٠ = مفرد، ٢ = مثنى، ٣–١٠ = جمع.
       // (المثنى والجمع ممكن يكونوا نفس الكلمة زي «متقدمين» — ده مقبول.)
+      const f0 = nounOf(forms[0]), f1 = nounOf(forms[1]), f2 = nounOf(forms[2]);
       const ok = forms.length === 3 &&
-        n0 === forms[0] && n1 === forms[0] && n11 === forms[0] && n100 === forms[0] &&
-        n2 === forms[1] &&
-        n3 === forms[2] && n9 === forms[2] &&
-        forms[0] !== forms[1] && forms[0] !== forms[2];
+        n0 === f0 && n1 === f0 && n11 === f0 && n100 === f0 &&
+        n2 === f1 &&
+        n3 === f2 && n9 === f2 &&
+        f0 !== f1 && f0 !== f2;
       rows.push({ key: k, ar: ar, en: m.STRINGS[k].en, ok: ok });
     });
     return rows;

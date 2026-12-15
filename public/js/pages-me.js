@@ -2568,10 +2568,16 @@ export async function offersPage() {
 
   function card(o) {
     const b = o.breakdown || {};
-    const chipClass = o.status === 'accepted' ? 'chip-brand'
-      : (o.status === 'declined' || o.status === 'cancelled') ? 'chip-danger' : 'chip-info';
+    const signed = o.signatures && o.signatures.seeker ? o.signatures.seeker : null;
+    // عرض سايبه انتهى: مفيش قبول ولا رفض — لازم تمديد من صاحب العمل الأول
+    const dead = o.status === 'sent' && o.expired;
+    const canRespond = o.status === 'sent' && !o.expired;
+    const canSign = !signed && o.status !== 'cancelled' && o.status !== 'declined' && !dead;
+    const chipClass = (o.status === 'accepted') ? 'chip-brand'
+      : (o.status === 'declined' || o.status === 'cancelled' || dead) ? 'chip-danger' : 'chip-info';
     // أي حالة مش معروفة بتظهر بالعربي — ممنوع يتسرّب كود إنجليزي على الشاشة
-    const chipText = o.status === 'sent' ? ui('me.of.stPending')
+    const chipText = dead ? ui('me.of.expired')
+      : o.status === 'sent' ? ui('me.of.stPending')
       : o.status === 'accepted' ? ui('me.of.stAccepted')
       : o.status === 'declined' ? ui('me.of.stDeclined')
       : o.status === 'cancelled' ? ui('me.of.stCancelled') : ui('me.of.stOther');
@@ -2587,19 +2593,21 @@ export async function offersPage() {
       '<p class="small muted mt-1">' + esc(b.note || '') + ' · ' + esc(ui('me.of.termsLine', { leave: b.annualLeaveDays || 21, prob: o.probationMonths || 3 })) + '</p>' +
       (o.expiresAt ? '<p class="small muted">' + esc(ui('me.of.validUntil', { d: fmtDate(o.expiresAt) })) + (o.expired ? ' — ' + esc(ui('me.of.expired')) : '') + '</p>' : '') +
       '<div class="row mt-2">' +
-        (o.status === 'sent'
+        (canRespond
           ? '<button class="btn btn-primary btn-sm" data-accept="' + esc(o.id) + '">' + esc(ui('me.of.accept')) + '</button>' +
             '<button class="btn btn-ghost btn-sm" data-decline="' + esc(o.id) + '" style="color:var(--danger)">' + esc(ui('me.of.decline')) + '</button>'
           : '') +
         '<button class="btn btn-outline btn-sm" data-letter="' + esc(o.id) + '">' + esc(ui('me.of.letter')) + '</button>' +
-        '<button class="btn btn-outline btn-sm" data-sign="' + esc(o.id) + '">' + esc(ui('me.of.sign')) + '</button>' +
+        (canSign ? '<button class="btn btn-outline btn-sm" data-sign="' + esc(o.id) + '">' + esc(ui('me.of.sign')) + '</button>' : '') +
       '</div>' +
+      (dead ? '<p class="small mt-1" style="color:var(--danger)">' + esc(ui('me.of.expiredHint', { d: fmtDate(o.expiresAt) })) + '</p>' : '') +
+      (signed ? '<p class="small muted mt-1">' + esc(ui('me.of.signedAt', { at: fmtDateTime(signed.at) })) + '</p>' : '') +
     '</div>';
   }
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.of.title')) + '</h1>' +
-      '<p class="muted mb-0">' + esc(uiPlural('me.of.subPending', pending.length)) + '</p></div>' +
+      '<p class="muted mb-0">' + esc(pending.length ? uiPlural('me.of.subPending', pending.length) : ui('me.of.nonePending')) + '</p></div>' +
       '<button class="btn btn-ghost btn-sm" id="offerReminders">' + esc(ui('me.of.reminders')) + '</button></div>' +
     (pending.length ? '<div class="stack">' + pending.map(card).join('') + '</div>'
       : '<div class="empty"><div class="icon">📄</div><h3>' + esc(ui('me.of.emptyTitle')) + '</h3><p>' + esc(ui('me.of.emptyBody')) + '</p></div>') +
@@ -2648,7 +2656,10 @@ export async function offersPage() {
 
   main().querySelectorAll('[data-letter]').forEach(function (btn) {
     btn.addEventListener('click', async function () {
-      const res = await api('/offers/' + btn.getAttribute('data-letter'));
+      let res;
+      try {
+        res = await api('/offers/' + btn.getAttribute('data-letter'));
+      } catch (err) { return toast(err.message, 'error'); }
       const o = res.offer;
       openModal({
         title: ui('me.of.letterTitle'),
