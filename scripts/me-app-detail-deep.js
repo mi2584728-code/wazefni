@@ -112,7 +112,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await sleep(1500);
     out.withdraw.fail = await p.evaluate(function () { return { toast: window.__toast(), disabled: document.getElementById('withdrawApp').disabled }; });
     await p.screenshot({ path: SHOTS + '/4-withdraw-fail.png', fullPage: false });
-    // نجاح
+    // نجاح — مش بيتنفذ على اللايف (بيسحب طلب حقيقي)
+    if (process.env.NO_REAL_WITHDRAW) { out.withdraw.successSkipped = true; mode = 'ok'; console.log(JSON.stringify(out, null, 1)); await b.close(); return; }
     mode = 'ok';
     await p.evaluate(function () { document.getElementById('withdrawApp').click(); });
     await sleep(700);

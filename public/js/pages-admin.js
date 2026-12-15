@@ -28,7 +28,7 @@ function adminNav(active) {
     }
   }, 30);
   return '<div class="pill-tabs mb-2">' +
-    [['/admin', ui('adm.navOverview')], ['/admin/users', ui('adm.navUsers')], ['/admin/jobs', ui('adm.navJobs')], ['/admin/reports', ui('adm.navReports')], ['/admin/audit', ui('adm.navAudit')]]
+    [['/admin', ui('adm.navOverview')], ['/admin/users', ui('adm.navUsers')], ['/admin/jobs', ui('adm.navJobs')], ['/admin/analytics', ui('adm.navAnalytics')], ['/admin/reports', ui('adm.navReports')], ['/admin/audit', ui('adm.navAudit')]]
       .map(function (i) {
         return '<a class="btn btn-sm ' + (active === i[0] ? 'btn-primary' : 'btn-ghost') + '"' +
           (active === i[0] ? ' data-active="1" aria-current="page"' : '') + ' href="' + i[0] + '" data-link>' + i[1] + '</a>';
@@ -820,4 +820,105 @@ export async function managePage() {
       }
     });
   });
+}
+
+// ============================================================
+// تحليلات المنصة: أرقام كل الموقع في شاشة واحدة (مستخدمين، إعلانات،
+// قمع الطلبات، آخر 8 أسابيع، أكبر الشركات، وتوزيع المدن)
+// ============================================================
+export async function adminAnalyticsPage() {
+  if (!guard()) return;
+  let s;
+  try {
+    s = await api('/admin/analytics');
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = adminNav('/admin/analytics') +
+      '<div class="empty"><h2>' + esc(ui('adm.an.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('adm.an.loadFailBody')) + '</p>' +
+      '<button class="btn btn-primary" id="anRetry" data-retry>' + esc(ui('adm.retry')) + '</button></div>';
+    const r = document.getElementById('anRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; adminAnalyticsPage(); });
+    return;
+  }
+  const T = s.totals || {};
+  const L30 = s.last30 || {};
+  const funnel = s.funnel || [];
+  const maxFunnel = Math.max.apply(null, funnel.map(function (f) { return f.count; }).concat([1]));
+  const weeks = s.weeks || [];
+  const maxWeek = Math.max.apply(null, weeks.map(function (w) { return w.count; }).concat([1]));
+  const cities = Object.keys(s.byCity || {}).map(function (k) { return { k: k, v: s.byCity[k] }; })
+    .sort(function (a, b) { return b.v - a.v; });
+  const maxCity = Math.max.apply(null, cities.map(function (c) { return c.v; }).concat([1]));
+  const tops = s.topCompanies || [];
+
+  main().innerHTML = adminNav('/admin/analytics') +
+    '<div class="row-between mb-2" style="gap:10px;flex-wrap:wrap"><div>' +
+      '<h1 class="mb-0">' + esc(ui('adm.an.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(ui('adm.an.sub')) + '</p></div>' +
+      '<a class="btn btn-outline btn-sm" href="/admin" data-link>' + esc(ui('adm.navOverview')) + '</a></div>' +
+
+    (T.reportsOpen ? '<div class="card mb-2" style="border-color:var(--danger)"><p class="mb-0">' +
+      esc(tPlural('adm.an.reportsOpen', T.reportsOpen)) + ' <a href="/admin/reports" data-link>' + esc(ui('adm.an.reportsGo')) + '</a></p></div>' : '') +
+
+    '<div class="grid grid-3" style="gap:10px">' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiUsers')) + '</div><div class="value">' + (T.users || 0) + '</div>' +
+        '<div class="small muted">' + esc(ui('adm.an.usersSplit', { s: T.seekers || 0, e: T.employers || 0 })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiJobs')) + '</div><div class="value">' + (T.published || 0) + '</div>' +
+        '<div class="small muted">' + esc(ui('adm.an.jobsSplit', { d: T.draft || 0, p: T.pending || 0, c: T.closed || 0 })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiApps')) + '</div><div class="value">' + (T.applications || 0) + '</div>' +
+        '<div class="small muted">' + esc(ui('adm.an.appsLast30', { n: L30.applications || 0 })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiHired')) + '</div><div class="value">' + (T.hired || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiInterviews')) + '</div><div class="value">' + (T.interviews || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiOffers')) + '</div><div class="value">' + (T.offers || 0) + '</div>' +
+        '<div class="small muted">' + esc(ui('adm.an.offersWaiting', { n: T.offersWaiting || 0 })) + '</div></div>' +
+    '</div>' +
+
+    '<div class="grid grid-3 mt-2" style="gap:10px">' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiCompanies')) + '</div><div class="value">' + (T.companies || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiNewUsers')) + '</div><div class="value">' + (L30.users || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('adm.an.kpiNewJobs')) + '</div><div class="value">' + (L30.jobs || 0) + '</div></div>' +
+    '</div>' +
+
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('adm.an.funnel')) + '</h3>' +
+      '<p class="muted small" style="margin:0 0 8px">' + esc(ui('adm.an.funnelNote')) + '</p>' +
+      funnel.map(function (f) {
+        const w = Math.round((f.count / maxFunnel) * 100);
+        const pct = maxFunnel ? Math.round((f.count / maxFunnel) * 100) : 0;
+        return '<div class="row-between small" style="margin:6px 0"><span style="min-width:110px">' + esc(LABELS.stage[f.stage] || f.stage) + '</span>' +
+          '<div style="flex:1;background:var(--line);height:10px;border-radius:6px;overflow:hidden;margin:0 10px">' +
+            (f.count ? '<div style="width:' + Math.max(6, w) + '%;height:100%;background:var(--brand)"></div>' : '') + '</div>' +
+          '<strong>' + f.count + ' · ' + pct + '%</strong></div>';
+      }).join('') +
+    '</div>' +
+
+    '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('adm.an.weeks')) + '</h3>' +
+      '<div class="row" style="align-items:flex-end;gap:8px;height:150px">' +
+      weeks.map(function (w) {
+        // الأسبوع الفاضي مش بيترسم له عمود (عمود 6px كان بيبان كأن فيه بيانات)
+        const bar = w.count
+          ? '<div style="height:' + Math.max(6, Math.round((w.count / maxWeek) * 110)) + 'px;background:var(--brand);border-radius:6px 6px 0 0"></div>'
+          : '<div style="height:2px;background:var(--line);border-radius:2px" aria-hidden="true"></div>';
+        return '<div style="flex:1;text-align:center" title="' + esc((w.from && w.to ? fmtDate(w.from) + ' — ' + fmtDate(w.to) + ' · ' : '') + ui('adm.an.weekCount', { n: w.count })) + '">' +
+          bar + '<div class="small ' + (w.count ? '' : 'muted') + '" style="margin-top:4px">' + w.count + '</div>' +
+          '<div class="small ' + (w.current ? '' : 'muted') + '" style="font-size:11px;white-space:nowrap;font-weight:' + (w.current ? '700' : '400') + '">' + esc(w.label || '') + '</div></div>';
+      }).join('') + '</div></div>' +
+
+    '<div class="grid grid-2 mt-2" style="align-items:start">' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('adm.an.topCompanies')) + '</h3>' +
+        (tops.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('adm.an.thCompany')) + '</th><th>' + esc(ui('adm.an.thJobs')) + '</th><th>' + esc(ui('adm.an.thApplicants')) + '</th><th>' + esc(ui('adm.an.thHired')) + '</th></tr></thead><tbody>' +
+          tops.map(function (c) {
+            return '<tr><td>' + esc(c.name) + '</td><td>' + c.jobs + '</td><td>' + c.applicants + '</td><td>' + c.hired + '</td></tr>';
+          }).join('') + '</tbody></table></div>' : '<p class="muted small mb-0">' + esc(ui('adm.an.noCompanies')) + '</p>') +
+      '</div>' +
+      '<div class="card"><h3 class="mt-0">' + esc(ui('adm.an.cities')) + '</h3>' +
+        (cities.length ? cities.map(function (c) {
+          return '<div class="row-between small" style="margin:6px 0"><span style="min-width:90px">' + esc(c.k) + '</span>' +
+            '<div style="flex:1;background:var(--line);height:8px;border-radius:6px;overflow:hidden;margin:0 10px">' +
+              '<div style="width:' + Math.max(4, Math.round((c.v / maxCity) * 100)) + '%;height:100%;background:var(--brand)"></div></div>' +
+            '<strong>' + c.v + '</strong></div>';
+        }).join('') : '<p class="muted small mb-0">' + esc(ui('adm.an.noCompanies')) + '</p>') +
+      '</div>' +
+    '</div>';
 }
