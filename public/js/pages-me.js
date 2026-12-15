@@ -1054,7 +1054,23 @@ function searchChips(q) {
 
 export async function savedPage() {
   if (!requireRole()) return;
-  const [jobs, searches] = await Promise.all([api('/me/saved-jobs'), api('/saved-searches')]);
+  let jobs, searches;
+  try {
+    const res = await Promise.all([api('/me/saved-jobs'), api('/saved-searches')]);
+    jobs = res[0]; searches = res[1];
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.sv.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="svRetry">' + esc(ui('me.sv.retry')) + '</button></div>';
+    const r = document.getElementById('svRetry');
+    if (r) r.addEventListener('click', function () { savedPage(); });
+    return;
+  }
+  // أي إجراء هنا كان من غير معالجة فشل: الزرار يسكت من غير أي كلمة
+  function svFail(err) {
+    const msg = String(err && err.message || '');
+    toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.sv.actionFail'), 'error');
+  }
   const list = searches.searches;
   const active = list.filter(function (s) { return s.alerts; }).length;
   const fresh = list.reduce(function (n, s) { return n + (s.newSince || 0); }, 0);
@@ -1078,7 +1094,7 @@ export async function savedPage() {
           : '') +
         '<div class="stack" id="savedJobs"></div></div>' +
       '<div><div class="row-between mb-1"><h2 class="mb-0">' + esc(ui('me.sv.searchesTitle', { n: list.length })) + '</h2>' +
-        '<a class="btn btn-ghost btn-sm" href="/api/me/saved-searches/export">' + esc(ui('me.sv.csv')) + '</a></div>' +
+        '<button class="btn btn-ghost btn-sm" id="searchCsv">' + esc(ui('me.sv.csv')) + '</button></div>' +
 
         (list.length
           ? '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between" style="flex-wrap:wrap;gap:8px">' +
@@ -1189,14 +1205,18 @@ export async function savedPage() {
       b.addEventListener('click', async function () {
         const id = b.getAttribute('data-unsave');
         const job = savedJobs.filter(function (j) { return j.id === id; })[0];
-        await api('/jobs/' + id + '/save', { method: 'DELETE' });
+        try {
+          await api('/jobs/' + id + '/save', { method: 'DELETE' });
+        } catch (err) { svFail(err); return; }
         const idx = savedJobs.indexOf(job);
         if (idx !== -1) savedJobs.splice(idx, 1);
         renderSavedJobs();
         toast(ui('me.sv.unsavedToast'), 'success', {
           action: ui('me.sv.undo'),
           onAction: async function () {
-            await api('/jobs/' + id + '/save', { method: 'POST' });
+            try {
+              await api('/jobs/' + id + '/save', { method: 'POST' });
+            } catch (err) { svFail(err); return; }
             savedJobs.push(job);
             renderSavedJobs();
             toast(ui('me.sv.restoredToast'), 'success');
@@ -1236,7 +1256,14 @@ export async function savedPage() {
     const removeSel = document.getElementById('savedRemoveSel');
     if (removeSel) removeSel.addEventListener('click', async function () {
       const ids = Object.keys(savedState.sel).filter(function (k) { return savedState.sel[k]; });
-      for (const id of ids) await api('/jobs/' + id + '/save', { method: 'DELETE' });
+      removeSel.disabled = true;
+      try {
+        for (const id of ids) await api('/jobs/' + id + '/save', { method: 'DELETE' });
+      } catch (err) {
+        removeSel.disabled = false;
+        svFail(err);
+        return;
+      }
       toast(ui('me.sv.removedToast', { n: uiPlural('me.sv.jobs', ids.length) }), 'success');
       savedPage();
     });
@@ -1258,10 +1285,39 @@ export async function savedPage() {
     });
   }
 
+  // تصدير البحثات المحفوظة: كان لينك مباشر (فشل = JSON خام في تاب جديد)
+  const searchCsv = document.getElementById('searchCsv');
+  if (searchCsv) searchCsv.addEventListener('click', async function () {
+    searchCsv.disabled = true;
+    try {
+      const res = await fetch('/api/me/saved-searches/export', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(ui('me.sv.csvFail'));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'saved-searches.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast(ui('me.sv.csv'), 'success');
+    } catch (err) {
+      const msg = String(err && err.message || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.sv.csvFail'), 'error');
+    } finally { searchCsv.disabled = false; }
+  });
+
   // تشغيل بحث واحد
   document.querySelectorAll('[data-run]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const res = await api('/saved-searches/' + b.getAttribute('data-run') + '/run', { method: 'POST' });
+      let res;
+      b.disabled = true;
+      try {
+        res = await api('/saved-searches/' + b.getAttribute('data-run') + '/run', { method: 'POST' });
+      } catch (err) {
+        b.disabled = false;
+        svFail(err);
+        return;
+      }
+      b.disabled = false;
       openModal({
         title: ui('me.sv.resultsTitle', { n: res.total }),
         body: res.jobs.length ? res.jobs.map(function (j) {
@@ -1290,7 +1346,14 @@ export async function savedPage() {
   const pauseAll = document.getElementById('pauseAll');
   if (pauseAll) pauseAll.addEventListener('click', async function () {
     const turningOn = !list.some(function (s) { return s.alerts; });
-    await api('/saved-searches/pause-all', { method: 'POST', body: { alerts: turningOn } });
+    pauseAll.disabled = true;
+    try {
+      await api('/saved-searches/pause-all', { method: 'POST', body: { alerts: turningOn } });
+    } catch (err) {
+      pauseAll.disabled = false;
+      svFail(err);
+      return;
+    }
     toast(turningOn ? ui('me.sv.alertsOnToast') : ui('me.sv.alertsOffToast'), 'success');
     savedPage();
   });
@@ -1314,8 +1377,10 @@ export async function savedPage() {
 
   document.querySelectorAll('[data-seen]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      await api('/saved-searches/' + b.getAttribute('data-seen') + '/seen', { method: 'POST' });
-      toast(ui('me.sv.seenToast'));
+      try {
+        await api('/saved-searches/' + b.getAttribute('data-seen') + '/seen', { method: 'POST' });
+      } catch (err) { svFail(err); return; }
+      toast(ui('me.sv.seenToast'), 'success');
       savedPage();
     });
   });
@@ -1349,7 +1414,9 @@ export async function savedPage() {
           root.querySelector('#saveName').addEventListener('click', async function () {
             const name = root.querySelector('#nameInput').value.trim();
             if (!name) return toast(ui('me.sv.needName'), 'error');
-            await api('/saved-searches/' + s.id, { method: 'PATCH', body: { name: name } });
+            try {
+              await api('/saved-searches/' + s.id, { method: 'PATCH', body: { name: name } });
+            } catch (e) { toast(e.message || ui('me.sv.actionFail'), 'error'); return; }
             toast(ui('me.sv.nameSaved'), 'success');
             close();
             savedPage();
@@ -1364,7 +1431,9 @@ export async function savedPage() {
           });
           root.querySelector('#freqSearch').addEventListener('click', async function () {
             const next = s.frequency === 'weekly' ? 'daily' : 'weekly';
-            await api('/saved-searches/' + s.id, { method: 'PATCH', body: { frequency: next } });
+            try {
+              await api('/saved-searches/' + s.id, { method: 'PATCH', body: { frequency: next } });
+            } catch (e) { toast(e.message || ui('me.sv.actionFail'), 'error'); return; }
             toast(next === 'weekly' ? ui('me.sv.freqWeeklyToast') : ui('me.sv.freqDailyToast'), 'success');
             close();
             savedPage();
@@ -1388,8 +1457,10 @@ export async function savedPage() {
               delBtn.textContent = ui('me.sv.confirmDelete');
               return;
             }
-            await api('/saved-searches/' + s.id, { method: 'DELETE' });
-            toast(ui('me.sv.deletedToast'));
+            try {
+              await api('/saved-searches/' + s.id, { method: 'DELETE' });
+            } catch (e) { toast(e.message || ui('me.sv.actionFail'), 'error'); return; }
+            toast(ui('me.sv.deletedToast'), 'success');
             close();
             savedPage();
           });
