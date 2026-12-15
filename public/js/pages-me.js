@@ -1403,13 +1403,37 @@ export async function savedPage() {
 
 // فقاعة الرسالة — تُستخدم في التاريخ وبعد الإرسال مباشرةً (كانت بعد الإرسال
 // من غير لينك للمرفق ومن غير أزرار الاقتباس/النسخ/الحذف)
+// تنزيل مرفق: لينك مباشر كان بيستبدل الصفحة بـJSON لو الملف مش موجود أو مش مسموح
+async function downloadAttachment(url, name, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(ui('me.msg.attFail'));
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = name || 'attachment';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(objUrl); }, 2000);
+    toast(ui('me.msg.attDone'), 'success');
+  } catch (err) {
+    const msg = String(err && err.message || '');
+    toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.msg.attFail'), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function msgBubbleHtml(m) {
   const atts = (m.attachments || []).map(function (a, i) {
     return { name: a.name, url: a.url || ('/api/messages/' + m.id + '/attachments/' + i) };
   });
   return '<div class="bubble ' + (m.mine ? 'mine' : '') + '" data-msgid="' + esc(m.id) + '">' + esc(m.body) +
     (atts.length ? '<div class="small">' + atts.map(function (a) {
-      return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">📎 ' + esc(a.name) + '</a>';
+      return '<button type="button" class="btn btn-ghost btn-sm" data-att="' + esc(a.url) + '" data-attname="' + esc(a.name) + '">📎 ' + esc(a.name) + '</button>';
     }).join('<br/>') + '</div>' : '') +
     '<span class="when">' + fmtDateTime(m.createdAt) + '</span>' +
     '<button class="icon-btn" data-quote="' + esc(m.id) + '" title="' + esc(ui('me.msg.quoteMsg')) + '" style="opacity:.7;font-size:.8rem">❝</button>' +
@@ -1422,7 +1446,17 @@ export async function messagesPage(ctx) {
   if (!requireRole()) return;
   const activeId = ctx && ctx.params ? ctx.params.id : null;
   const archived = new URLSearchParams(location.search).get('archived') === '1';
-  const data = await api('/threads' + (archived ? '?archived=1' : ''));
+  let data;
+  try {
+    data = await api('/threads' + (archived ? '?archived=1' : ''));
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.msg.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="msgRetry">' + esc(ui('me.msg.retry')) + '</button></div>';
+    const retryBtn = document.getElementById('msgRetry');
+    if (retryBtn) retryBtn.addEventListener('click', function () { messagesPage(ctx); });
+    return;
+  }
   const isEmployer = state.user.role === 'employer';
 
   function threadItem(t) {
@@ -1443,7 +1477,7 @@ export async function messagesPage(ctx) {
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.msg.title')) + '' +
       ((data.unreadAll || 0) ? '<span class="chip chip-brand">' + arPhrase(data.unreadAll, ui('me.msg.unread1'), ui('me.msg.unread2'), ui('me.msg.unreadMany')) + '</span>' : '') + '</h1>' +
-      '<p class="muted mb-0">' + data.threads.length + ' ' + esc(ui('me.msg.threadWord')) + (archived ? esc(ui('me.msg.archivedSuffix')) : '') + esc(ui('me.msg.subTail')) + '</p></div>' +
+      '<p class="muted mb-0">' + (data.threads.length ? esc(arPhrase(data.threads.length, ui('me.msg.thread1'), ui('me.msg.thread2'), ui('me.msg.threadMany'))) : esc(ui('me.msg.noThreads'))) + (archived ? esc(ui('me.msg.archivedSuffix')) : '') + esc(ui('me.msg.subTail')) + '</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? esc(ui('me.msg.activeThreads')) : esc(ui('me.msg.archived'))) + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>' + esc(ui('me.msg.notifSettings')) + '</a></div></div>' +
     '<div class="field mb-2"><input class="input" id="msgSearch" placeholder="' + esc(ui('me.msg.searchAll')) + '" autocomplete="off" /></div>' +
@@ -1497,6 +1531,21 @@ export async function messagesPage(ctx) {
       if (old) old.remove();
     }
   }
+  // أعداد الفلاتر كانت بتتحسب مرة واحدة وقت التحميل، فتفضل قديمة بعد التمييز أو «الكل مقروء»
+  function refreshFilterCounts() {
+    const items = Array.prototype.slice.call(document.querySelectorAll('#threadList [data-thread]'));
+    const counts = {
+      all: items.length,
+      unread: items.filter(function (i) { return i.getAttribute('data-hasunread') === '1'; }).length,
+      star: items.filter(function (i) { return i.getAttribute('data-hasstar') === '1'; }).length
+    };
+    Object.keys(counts).forEach(function (k) {
+      const chip = document.querySelector('[data-mfilter="' + k + '"]');
+      if (!chip) return;
+      const label = chip.textContent.replace(/\s*\([\d٠-٩]+\)\s*$/, '').trim();
+      chip.textContent = label + ' (' + counts[k] + ')';
+    });
+  }
   document.querySelectorAll('[data-mfilter]').forEach(function (b) {
     b.addEventListener('click', function () {
       mfilter = b.getAttribute('data-mfilter');
@@ -1518,6 +1567,8 @@ export async function messagesPage(ctx) {
         b.title = on ? ui('me.msg.unstar') : ui('me.msg.star');
         const item = b.closest('[data-thread]');
         if (item) item.setAttribute('data-hasstar', on ? '1' : '0');
+        refreshFilterCounts();
+        if (mfilter !== 'all') applyFilter();
         toast(on ? ui('me.msg.starred') : ui('me.msg.unstarred'), 'success');
       } catch (err) { toast(err.message, 'error'); }
     });
@@ -1528,8 +1579,10 @@ export async function messagesPage(ctx) {
   if (readAllBtn) readAllBtn.addEventListener('click', async function () {
     try {
       const res = await api('/threads/read-all', { method: 'POST' });
-      toast(ui('me.msg.readAllToast', { n: arPhrase(res.marked, ui('me.msg.msgWord1'), ui('me.msg.msgWord2'), ui('me.msg.msgWordMany')) }), 'success');
-      messagesPage(ctx);
+      // «اتعلّم 0 رسالة إنها مقروءة» مش جملة — ليها رسالة لوحدها
+      toast(res.marked
+        ? ui('me.msg.readAllToast', { n: arPhrase(res.marked, ui('me.msg.msgWord1'), ui('me.msg.msgWord2'), ui('me.msg.msgWordMany')) })
+        : ui('me.msg.readAllNone'), res.marked ? 'success' : '');
     } catch (err) { toast(err.message, 'error'); }
   });
 
@@ -1568,9 +1621,19 @@ export async function messagesPage(ctx) {
   });
 
   if (!activeId) return;
-  const chat = await api('/threads/' + activeId);
-  const other = isEmployer ? chat.thread.seeker : chat.thread.employer;
   const panel = document.getElementById('chatPanel');
+  let chat;
+  try {
+    chat = await api('/threads/' + activeId);
+  } catch (err) {
+    // قبل كده فتح محادثة مش موجودة كان بيسيب الشاشة ساكتة من غير أي رسالة
+    panel.innerHTML = '<div class="empty" style="margin:auto;border:0">' +
+      '<p>' + esc(ui('me.msg.threadErr')) + '</p>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<a class="btn btn-outline btn-sm" href="/messages" data-link>' + esc(ui('me.msg.backList')) + '</a></div>';
+    return;
+  }
+  const other = isEmployer ? chat.thread.seeker : chat.thread.employer;
   panel.innerHTML =
     '<div class="row-between" style="padding:12px 16px;border-bottom:1px solid var(--line)">' +
       '<div class="row">' + avatar(other) + '<div><strong>' + esc(other ? other.name : '') + '</strong>' +
@@ -1583,6 +1646,7 @@ export async function messagesPage(ctx) {
         '<button class="btn btn-ghost btn-sm" id="blockUser" style="color:var(--danger)">' + esc(ui('me.msg.block')) + '</button>' +
       '</div>' +
     '</div>' +
+    (chat.thread.blocked ? '<div class="small" id="blockedBanner" style="margin:10px 16px 0;padding:8px 12px;border-radius:8px;background:#fff4e5;color:#8a5a00">' + esc(ui('me.msg.blockedBanner')) + '</div>' : '') +
     '<div style="padding:8px 16px 0"><input class="input" id="inChatSearch" placeholder="' + esc(ui('me.msg.searchInChat')) + '" autocomplete="off" /></div>' +
     '<div class="small muted" id="inChatCount" style="padding:2px 16px 0"></div>' +
     '<div class="chat-messages" id="chatMessages">' +
@@ -1604,15 +1668,29 @@ export async function messagesPage(ctx) {
   box.scrollTop = box.scrollHeight;
   const input = document.querySelector('#msgForm [name=body]');
 
+  // حظر بين الطرفين: نقفل الإرسال من الأول بدل ما الرسالة تفشل بعد ما يكتبها
+  if (chat.thread.blocked) {
+    input.disabled = true;
+    input.placeholder = ui('me.msg.blockedHint');
+    const sendBtn = document.querySelector('#msgForm button[type=submit]');
+    if (sendBtn) sendBtn.disabled = true;
+    const fileInput = document.getElementById('msgFiles');
+    if (fileInput) fileInput.disabled = true;
+    const tplSel = document.getElementById('tplPick');
+    if (tplSel) tplSel.disabled = true;
+  }
+
   // شريط المرفقات: يعرض أسماء الملفات المختارة ويسمح بشيلها قبل الإرسال
   const attachBar = document.getElementById('attachBar');
   const attachNames = document.getElementById('attachNames');
   function paintAttach() {
     const fi = document.getElementById('msgFiles');
-    const files = fi && fi.files ? Array.from(fi.files) : [];
-    if (!files.length) { attachBar.style.display = 'none'; attachNames.textContent = ''; return; }
+    const all = fi && fi.files ? Array.from(fi.files) : [];
+    if (!all.length) { attachBar.style.display = 'none'; attachNames.textContent = ''; return; }
+    const files = all.slice(0, 3);
     attachBar.style.display = 'flex';
-    attachNames.textContent = ui('me.msg.attachChosen', { n: files.length, list: files.map(function (f) { return f.name; }).join('، ') });
+    attachNames.textContent = ui('me.msg.attachChosen', { n: files.length, list: files.map(function (f) { return f.name; }).join('، ') }) +
+      (all.length > 3 ? ' — ' + ui('me.msg.maxFiles', { list: all.slice(3).map(function (f) { return f.name; }).join('، ') }) : '');
   }
   document.getElementById('msgFiles').addEventListener('change', paintAttach);
   document.getElementById('clearAttach').addEventListener('click', function () {
@@ -1653,12 +1731,19 @@ export async function messagesPage(ctx) {
         '<div><strong class="small">' + esc(ui('me.msg.attachInChat', { n: files.length })) + '</strong>' +
           (files.length ? files.map(function (a) {
             return '<div class="row-between small" style="padding:6px 0;border-top:1px solid var(--line)">' +
-              '<a href="' + esc(a.url) + '" target="_blank" rel="noopener" dir="ltr">' + esc(a.name) + '</a>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-att="' + esc(a.url) + '" data-attname="' + esc(a.name) + '" dir="ltr">' + esc(a.name) + '</button>' +
               '<span class="muted">' + esc(ui('me.msg.kb', { n: Math.round((a.size || 0) / 1024) })) + '</span></div>';
           }).join('') : '<div class="small muted mt-1">' + esc(ui('me.msg.noAttach')) + '</div>') +
         '</div>' +
       '</div>',
-      footer: '<button class="btn btn-ghost" data-close>' + esc(ui('me.msg.ok')) + '</button>'
+      footer: '<button class="btn btn-ghost" data-close>' + esc(ui('me.msg.ok')) + '</button>',
+      onMount: function (root) {
+        root.querySelectorAll('[data-att]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            downloadAttachment(b.getAttribute('data-att'), b.getAttribute('data-attname'), b);
+          });
+        });
+      }
     });
   });
 
@@ -1687,6 +1772,11 @@ export async function messagesPage(ctx) {
       const text = Array.from(bubble.childNodes).filter(function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim();
       input.value = '> ' + text.slice(0, 200) + '\n' + input.value;
       input.focus();
+    });
+  });
+  scope.querySelectorAll('[data-att]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      downloadAttachment(b.getAttribute('data-att'), b.getAttribute('data-attname'), b);
     });
   });
   scope.querySelectorAll('[data-copy]').forEach(function (b) {
@@ -1736,6 +1826,8 @@ export async function messagesPage(ctx) {
             await api('/me/blocks', { method: 'POST', body: { userId: other.id, reason: root.querySelector('#blockReason').value } });
             close();
             toast(ui('me.msg.blockedToast'), 'success');
+            // إعادة الرسم عشان بانر الحظر وقفل الإرسال يظهروا فورًا
+            messagesPage(ctx);
           } catch (err) { toast(err.message, 'error'); }
         });
       }
@@ -1762,7 +1854,12 @@ export async function messagesPage(ctx) {
   document.getElementById('msgForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const filesInput = document.getElementById('msgFiles');
-    const files = filesInput && filesInput.files ? Array.from(filesInput.files).slice(0, 3) : [];
+    const picked = filesInput && filesInput.files ? Array.from(filesInput.files) : [];
+    // كان بيقصّ على 3 ملفات بالسكوت — الملفات الزيادة كانت تختفي من غير ما حد يعرف
+    const files = picked.slice(0, 3);
+    if (picked.length > 3) {
+      toast(ui('me.msg.maxFiles', { list: picked.slice(3).map(function (f) { return f.name; }).join('، ') }), 'error');
+    }
     // زرار الإرسال كان بيعمل لا شيء بالسكوت لو الرسالة فاضية
     if (!input.value.trim() && !files.length) { toast(ui('me.msg.needBody'), 'error'); input.focus(); return; }
     // السيرفر بيرمي أي ملف أكبر من ٢ ميجا بصمت — بنمنعه هنا برسالة فيها اسم الملف
