@@ -2566,11 +2566,14 @@ export async function comparePage(ctx) {
   try {
     data = await api('/employer/compare?ids=' + encodeURIComponent(ids.join(',')));
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.cmp.errTitle')) + '</h2><p>' + esc(err.message || '') + '</p>' +
-      '<div class="row" style="justify-content:center"><button class="btn btn-primary" id="cmpRetry">' + esc(ui('emp.cmp.retry')) + '</button>' +
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.cmp.errTitle')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('emp.cmp.errBody')) + '</p>' +
+      '<div class="row" style="justify-content:center"><button class="btn btn-primary" id="cmpRetry" data-retry>' + esc(ui('emp.cmp.retry')) + '</button>' +
       '<a class="btn btn-ghost" data-link href="/employer/applicants">' + esc(ui('emp.cmp.backToApplicants')) + '</a></div></div>';
     const retry = document.getElementById('cmpRetry');
-    if (retry) retry.addEventListener('click', function () { comparePage(); });
+    if (retry) retry.addEventListener('click', function () { retry.disabled = true; comparePage(); });
     return;
   }
   const cands = data.candidates || [];
@@ -2602,27 +2605,37 @@ export async function comparePage(ctx) {
     return best;
   }
   const bestCand = cands.filter(function (c) { return c.id === data.best; })[0];
+  // ليه ده أفضل واحد؟ بنقول أنهي معايير هو الأول فيها بدل شيب من غير تفسير
+  const bestStrengths = bestCand ? criteria.filter(function (k) {
+    return bestOf(k) > 0 && valueOf(bestCand, k) === bestOf(k);
+  }).map(function (k) { return label[k]; }) : [];
+  // مقارنة متقدمين على وظيفتين مختلفتين: الدرجات مش على نفس الأساس
+  const jobIds = cands.map(function (c) { return c.jobId; }).filter(Boolean);
+  const multiJob = jobIds.filter(function (v, i, arr) { return arr.indexOf(v) === i; }).length > 1;
 
   main().innerHTML =
-    '<div class="row-between mb-2"><div>' +
+    '<div class="row-between mb-2" style="gap:10px;flex-wrap:wrap"><div>' +
       '<a class="small muted" data-link href="/employer/applicants">&larr; ' + esc(ui('emp.cmp.allApplicants')) + '</a>' +
       '<h1 class="mb-0">' + esc(ui('emp.cmp.heading', { n: uiPlural('emp.cmp.count', cands.length) })) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.cmp.hintBest')) + ' <strong>' +
-        esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong></p>' +
+        esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong>' +
+        (bestStrengths.length ? ' — ' + esc(ui('emp.cmp.bestWhy', { list: bestStrengths.join('، ') })) : '') + '</p>' +
+      (multiJob ? '<p class="small" style="color:var(--danger)">' + esc(ui('emp.cmp.multiJob')) + '</p>' : '') +
       (trimmed ? '<p class="small mt-1">' + esc(uiPlural('emp.cmp.trimmed', trimmed)) + '</p>' : '') +
-    '</div><div class="row">' +
+    '</div><div class="row no-print">' +
       '<button class="btn btn-outline btn-sm" id="copyCompare">' + esc(ui('emp.cmp.copyLink')) + '</button>' +
       '<button class="btn btn-outline btn-sm" id="printCompare">' + esc(ui('emp.cmp.print')) + '</button></div></div>' +
 
-    '<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th style="min-width:130px">' + esc(ui('emp.cmp.thCriterion')) + '</th>' +
+    '<div class="card table-wrap"><table class="table"><thead><tr><th style="min-width:130px">' + esc(ui('emp.cmp.thCriterion')) + '</th>' +
       cands.map(function (c) {
         const a = c.applicant || {};
         return '<th style="min-width:170px">' +
           '<div class="row" style="gap:8px;align-items:center">' + avatar(a) +
           '<a data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(a.name || ui('emp.cmp.applicantFallback')) + '</a></div>' +
           '<div class="small muted">' + esc(a.title || '') + '</div>' +
+          (c.job && c.job.title ? '<div class="small muted">' + esc(ui('emp.cmp.forJob', { job: c.job.title })) + '</div>' : '') +
           (c.id === data.best ? '<span class="badge badge-ok">' + esc(ui('emp.cmp.best')) + '</span>' : '') +
-          ' <button class="btn btn-ghost btn-sm" data-drop="' + esc(c.id) + '" title="' + esc(ui('emp.cmp.dropTitle')) + '">' + esc(ui('emp.cmp.drop')) + '</button></th>';
+          ' <button class="btn btn-ghost btn-sm no-print" data-drop="' + esc(c.id) + '" title="' + esc(ui('emp.cmp.dropTitle')) + '">' + esc(ui('emp.cmp.drop')) + '</button></th>';
       }).join('') + '</tr></thead><tbody>' +
 
       criteria.map(function (key) {
@@ -2672,6 +2685,14 @@ export async function comparePage(ctx) {
       const url = '/employer/compare' + (next.length ? '?ids=' + next.join(',') : '');
       try { history.replaceState({}, '', url); } catch (e) { /* متصفح قديم */ }
       comparePage();
+      // دوسة غلط على «شيل» كانت بتضيّع المتقدم من المقارنة على طول — «تراجع» بيرجّعه بترتيبه
+      toast(ui('emp.cmp.removed'), 'success', {
+        action: ui('common.undo'),
+        onAction: function () {
+          try { history.replaceState({}, '', '/employer/compare?ids=' + ids.join(',')); } catch (e) { /* متصفح قديم */ }
+          comparePage();
+        }
+      });
     });
   });
 
@@ -2680,9 +2701,19 @@ export async function comparePage(ctx) {
     const url = location.origin + '/employer/compare?ids=' + cands.map(function (c) { return c.id; }).join(',');
     try {
       await navigator.clipboard.writeText(url);
-      toast(ui('emp.cmp.copyToast'));
+      toast(ui('emp.cmp.copyToast'), 'success');
     } catch (e) {
-      toast(url);
+      // المتصفح رفض الحافظة: مربع فيه اللينك محدد بدل ما نرميه في توست
+      openModal({
+        title: ui('emp.cmp.copyTitle'),
+        body: '<p class="small muted">' + esc(ui('emp.cmp.copyBody')) + '</p>' +
+          '<input class="input" id="cmpLinkBox" readonly value="' + esc(url) + '" dir="ltr" />',
+        footer: '<button class="btn btn-primary btn-sm" data-close>' + esc(ui('common.close')) + '</button>',
+        onMount: function (root) {
+          const box = root.querySelector('#cmpLinkBox');
+          if (box) { box.focus(); box.select(); }
+        }
+      });
     }
   });
 }

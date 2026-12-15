@@ -1,143 +1,122 @@
-// emp-compare-deep.js — تدقيق /employer/compare: النسب، شيل متقدم، أكتر من 4، فشل التحميل
+// emp-compare-deep.js — /employer/compare: سبب «الأفضل»، شيل متقدم + تراجع،
+// نسخ اللينك بمودال، الطباعة، تحذير اختلاف الوظايف، وفشل التحميل
 const puppeteer = require('puppeteer');
 const fs = require('fs');
-const BASE = process.env.BASE || 'http://127.0.0.1:3630';
-const SHOTS = process.env.SHOTS || '/tmp/shots-cmp';
+const BASE = process.env.BASE || 'http://127.0.0.1:3656';
+const SHOTS = process.env.SHOTS || '/downloads/wz-emp-cmp';
 const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 fs.mkdirSync(SHOTS, { recursive: true });
-
 (async function () {
-  const out = {};
-  global.__out = out;
-  const browser = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 1000 });
-  await page.evaluateOnNewDocument(function () {
+  const b = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
+  const p = await b.newPage();
+  const errs = [];
+  p.on('pageerror', function (e) { errs.push(e.message); });
+  await p.setViewport({ width: 1400, height: 1000 });
+  await p.evaluateOnNewDocument(function () {
     window.__j = function (u, o) {
-      const c = (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '';
-      return fetch(u, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': c } }, o || {}))
+      const cc = (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '';
+      return fetch(u, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cc } }, o || {}))
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { s: r.status, d: d }; }); });
     };
-    window.__toast = function () { const e = document.querySelector('.toast, [class*=toast]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; };
+    window.__toast = function () { const e = document.querySelector('#toasts .toast'); return e ? { text: e.innerText.replace(/\s+/g, ' ').trim(), cls: e.className, action: !!e.querySelector('.toast-action') } : null; };
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: function () { return Promise.reject(new Error('denied')); } }, configurable: true });
   });
-  await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
-
-  out.setup = await page.evaluate(async function () {
-    await window.__j('/api/auth/demo', { method: 'POST', body: JSON.stringify({ role: 'employer' }) });
-    const apps = (await window.__j('/api/employer/applicants')).d.applicants || [];
-    const seen = {};
-    const picks = [];
-    apps.forEach(function (a) { if (!seen[a.userId]) { seen[a.userId] = 1; picks.push(a); } });
-    return { count: picks.length, ids: picks.map(function (a) { return a.id; }), names: picks.map(function (a) { return a.name; }), years: picks.map(function (a) { return a.years; }) };
+  await p.goto(BASE + '/login', { waitUntil: 'networkidle2', timeout: 60000 });
+  const out = { errors: errs };
+  const ids = await p.evaluate(async function () {
+    await window.__j('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'noura@madatech.example', password: 'demo1234' }) });
+    const r = await window.__j('/api/employer/applicants');
+    const list = (r.d.applicants || r.d.applications || []);
+    const byJob = {};
+    list.forEach(function (a) { (byJob[a.jobId] = byJob[a.jobId] || []).push(a.id); });
+    const firstJob = Object.keys(byJob)[0];
+    // الديمو مفيش فيه متقدمين على نفس الإعلان، فالمقارنة بتاخد أول ٣ متقدمين (كل واحد على إعلان)
+    const same = (byJob[firstJob] || []).length > 1 ? (byJob[firstJob] || []).slice(0, 3) : list.slice(0, 3).map(function (a) { return a.id; });
+    const otherJob = Object.keys(byJob).filter(function (k) { return k !== firstJob && byJob[k].length; })[0];
+    return { all: list.length, same: same, other: otherJob ? byJob[otherJob][0] : null, jobs: Object.keys(byJob).length };
   });
-  const ids = out.setup.ids;
-
-  // ---------- 1) ثلاث متقدمين: النسب لازم تطابق أعلى درجة في كل معيار ----------
-  await page.goto(BASE + '/employer/compare?ids=' + ids.slice(0, 3).join(','), { waitUntil: 'networkidle2' });
-  await sleep(800);
-  out.table = await page.evaluate(async function (list) {
-    const rows = Array.prototype.slice.call(document.querySelectorAll('#main table tbody tr'));
-    const api = (await window.__j('/api/employer/compare?ids=' + list.join(','))).d;
-    const PART_MAX = { total: 100, skills: 50, years: 20, education: 10, location: 10, profile: 10 };
-    const expect = {};
-    ['total', 'skills', 'years', 'education', 'location', 'profile'].forEach(function (k) {
-      expect[k] = api.candidates.map(function (c) {
-        const raw = k === 'total' ? (c.match ? c.match.total : 0) : ((c.match && c.match.parts) ? (c.match.parts[k] || 0) : 0);
-        return Math.round((raw / (PART_MAX[k] || 100)) * 100) + '%';
-      });
-    });
-    const readRow = function (label) {
-      const r = rows.filter(function (x) { return x.querySelector('td') && x.querySelector('td').innerText.trim() === label; })[0];
-      return r ? Array.prototype.slice.call(r.querySelectorAll('td')).slice(1).map(function (t) { return t.innerText.trim(); }) : null;
-    };
+  out.ids = ids;
+  const sameIds = ids.same.slice(0, 3);
+  await p.goto(BASE + '/employer/compare?ids=' + sameIds.join(','), { waitUntil: 'networkidle2', timeout: 60000 });
+  await sleep(1300);
+  out.ui = await p.evaluate(function () {
+    const t = document.body.innerText.replace(/\s+/g, ' ');
     return {
-      labels: rows.map(function (r) { return (r.querySelector('td') || {}).innerText; }),
-      scores: readRow('درجة التوافق'), skills: readRow('المهارات'), yearsMatch: readRow('مطابقة الخبرة'),
-      locationMatch: readRow('مطابقة الموقع'), profile: readRow('اكتمال الملف'), stage: readRow('المرحلة'),
-      expYears: readRow('سنين الخبرة'),
-      expect: expect,
-      note: (document.querySelector('#main p.small.muted.mt-2') || {}).innerText || '',
-      dropBtns: document.querySelectorAll('[data-drop]').length,
-      heads: Array.prototype.slice.call(document.querySelectorAll('#main thead th')).map(function (t) { return t.innerText.replace(/\s+/g, ' ').trim(); })
+      cols: document.querySelectorAll('table thead th').length - 1,
+      bestBadge: document.querySelectorAll('.badge-ok').length,
+      bestWhy: (t.match(/الأول في:[^.]*/) || [''])[0],
+      forJob: (t.match(/على وظيفة: [^0-9]{0,40}/g) || []).slice(0, 2),
+      multiJob: t.indexOf('بتقارن متقدمين على وظايف مختلفة') !== -1,
+      rows: document.querySelectorAll('table tbody tr').length,
+      hasNoPrint: document.querySelectorAll('.no-print').length
     };
-  }, ids.slice(0, 3));
-  await page.screenshot({ path: SHOTS + '/1-table.png' });
+  });
+  await p.screenshot({ path: SHOTS + '/1-compare.png', fullPage: true });
 
-  // ---------- 2) شيل متقدم ----------
-  const dropId = ids[2];
-  await page.evaluate(function (id) { document.querySelector('[data-drop="' + id + '"]').click(); }, dropId);
+  // شيل متقدم + تراجع
+  out.drop = await p.evaluate(async function () {
+    const btn = document.querySelector('[data-drop]');
+    btn.click();
+    await new Promise(function (r) { setTimeout(r, 1500); });
+    const afterDrop = { cols: document.querySelectorAll('table thead th').length - 1, toast: window.__toast(), url: location.search };
+    const act = document.querySelector('#toasts .toast-action');
+    if (act) act.click();
+    await new Promise(function (r) { setTimeout(r, 1500); });
+    return { afterDrop: afterDrop, afterUndo: { cols: document.querySelectorAll('table thead th').length - 1, url: location.search, toast: window.__toast() } };
+  });
+  await p.screenshot({ path: SHOTS + '/2-compare-undo.png', fullPage: false });
+
+  // نسخ اللينك والحافظة مرفوضة
+  await p.evaluate(function () { document.getElementById('copyCompare').click(); });
   await sleep(900);
-  out.afterDrop = await page.evaluate(function () {
+  out.copy = await p.evaluate(function () {
+    const box = document.getElementById('cmpLinkBox');
+    return { modal: !!box, value: box ? box.value : '', selected: box ? (box.selectionEnd - box.selectionStart > 10) : false };
+  });
+  await p.evaluate(function () { const c = document.querySelector('[data-close]'); if (c) c.click(); });
+  await sleep(300);
+
+  // الطباعة
+  await p.emulateMediaType('print');
+  await sleep(300);
+  out.print = await p.evaluate(function () {
+    const row = document.querySelector('.no-print');
+    const wrap = document.querySelector('.table-wrap');
     return {
-      url: location.pathname + location.search,
-      cols: document.querySelectorAll('#main thead th').length - 1,
-      dropBtns: document.querySelectorAll('[data-drop]').length,
-      hasDropped: !!document.querySelector('[data-drop="' + location.search + '"]')
+      headerHidden: row ? getComputedStyle(row).display === 'none' : true,
+      dropHidden: document.querySelector('[data-drop]') ? getComputedStyle(document.querySelector('[data-drop]')).display === 'none' : true,
+      wrapOverflow: wrap ? getComputedStyle(wrap).overflowX : 'none'
     };
   });
-  await page.screenshot({ path: SHOTS + '/2-dropped.png' });
-  // شيل كمان واحد → أقل من اتنين
-  const dropId2 = ids[0];
-  await page.evaluate(function (id) { const b = document.querySelector('[data-drop="' + id + '"]'); if (b) b.click(); }, dropId2);
-  await sleep(800);
-  out.afterDropTwo = await page.evaluate(function () {
-    const m = document.querySelector('#main');
-    return { url: location.pathname + location.search, text: m.innerText.replace(/\s+/g, ' ').slice(0, 120) };
-  });
+  await p.screenshot({ path: SHOTS + '/3-compare-print.png', fullPage: true });
+  await p.emulateMediaType('screen');
 
-  // ---------- 3) خمسة في اللينك: واحد بيتشال بلسان ----------
-  out.five = { ids: ids.length };
-  {
-    const five = ids.slice(0, 3).concat(['app-0000000000000000', 'app-1111111111111111']);
-    await page.goto(BASE + '/employer/compare?ids=' + five.join(','), { waitUntil: 'networkidle2' });
-    await sleep(800);
-    out.fiveView = await page.evaluate(function () {
-      const m = document.querySelector('#main');
-      return {
-        cols: document.querySelectorAll('#main thead th').length - 1,
-        notice: (m.innerText.match(/اتشال[^\n]*/) || [''])[0]
-      };
-    });
-    await page.screenshot({ path: SHOTS + '/3-five.png' });
-  }
-  if (false) {
-    await page.goto(BASE + '/employer/compare?ids=' + ids.slice(0, 5).join(','), { waitUntil: 'networkidle2' });
-    await sleep(800);
-    out.fiveView = await page.evaluate(function () {
-      const m = document.querySelector('#main');
-      return {
-        cols: document.querySelectorAll('#main thead th').length - 1,
-        notice: (m.innerText.match(/اتشال[^\n]*/) || [''])[0]
-      };
-    });
-    await page.screenshot({ path: SHOTS + '/3-five.png' });
+  // متقدمين من وظيفتين مختلفتين
+  if (ids.other) {
+    const mixed = [sameIds[0], ids.other];
+    await p.goto(BASE + '/employer/compare?ids=' + mixed.join(','), { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(1200);
+    out.mixed = await p.evaluate(function () { return { warn: document.body.innerText.indexOf('وظايف مختلفة') !== -1, cols: document.querySelectorAll('table thead th').length - 1 }; });
+    await p.screenshot({ path: SHOTS + '/4-compare-mixed.png', fullPage: false });
   }
 
-  // ---------- 4) فشل التحميل: زرار «جرّب تاني» ----------
-  await page.setRequestInterception(true);
-  let block = true;
-  page.on('request', function (r) {
-    if (block && /\/api\/employer\/compare/.test(r.url())) return r.abort();
-    return r.continue();
+  // فشل التحميل
+  let mode = 'fail';
+  await p.setRequestInterception(true);
+  p.on('request', function (req) {
+    if (mode === 'fail' && req.url().indexOf('/api/employer/compare') !== -1) return req.respond({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' });
+    req.continue();
   });
-  await page.goto(BASE + '/employer/compare?ids=' + ids.slice(0, 2).join(','), { waitUntil: 'networkidle2' });
-  await sleep(900);
-  out.loadFail = await page.evaluate(function () {
-    const m = document.querySelector('#main');
-    return { retry: !!document.querySelector('#cmpRetry'), text: m.innerText.replace(/\s+/g, ' ').slice(0, 90) };
-  });
-  block = false;
-  await page.evaluate(function () { const b = document.querySelector('#cmpRetry'); if (b) b.click(); });
+  await p.goto(BASE + '/employer/compare?ids=' + sameIds.join(','), { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(1200);
-  out.retryAfter = await page.evaluate(function () {
-    return { table: !!document.querySelector('#main table'), cols: document.querySelectorAll('#main thead th').length - 1 };
+  out.loadFail = await p.evaluate(function () {
+    return { retry: !!document.querySelector('[data-retry]'), english: /boom|Failed|fetch/i.test(document.body.innerText) };
   });
-  await page.setRequestInterception(false);
-
-  fs.writeFileSync(SHOTS + '/result.json', JSON.stringify(out, null, 2));
-  console.log(JSON.stringify(out, null, 2));
-  await browser.close();
-})().catch(function (e) {
-  try { console.log('PARTIAL', JSON.stringify(global.__out || {}, null, 2)); } catch (x) {}
-  console.error('FAIL', e && e.message); process.exit(1);
-});
+  mode = 'ok';
+  await p.evaluate(function () { document.querySelector('[data-retry]').click(); });
+  await sleep(1600);
+  out.loadFail.retryWorked = await p.evaluate(function () { return { cols: document.querySelectorAll('table thead th').length - 1, retryGone: !document.querySelector('[data-retry]') }; });
+  out.errors = errs;
+  console.log(JSON.stringify(out, null, 1));
+  await b.close();
+})().catch(function (e) { console.log('ERR ' + e.message); process.exit(1); });
