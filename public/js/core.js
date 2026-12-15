@@ -479,9 +479,13 @@ export function openModal(opts) {
     '</div>'
   );
   root.appendChild(backdrop);
+  let closed = false;
   function close() {
+    if (closed) return;
+    closed = true;
     backdrop.remove();
     document.removeEventListener('keydown', onKey);
+    if (typeof opts.onClose === 'function') opts.onClose();
   }
   function onKey(e) { if (e.key === 'Escape') close(); }
   backdrop.addEventListener('click', function (e) {
@@ -494,22 +498,19 @@ export function openModal(opts) {
 
 export function confirmDialog(title, message, confirmLabel) {
   return new Promise(function (resolve) {
-    const close = openModal({
+    openModal({
       title: title,
       body: '<p class="mb-0">' + esc(message) + '</p>',
       footer: '<button class="btn btn-danger" data-yes>' + esc(confirmLabel || _t('common.confirm')) + '</button>' +
               '<button class="btn btn-ghost" data-close>' + esc(_t('common.cancel')) + '</button>',
+      onClose: function () { resolve(false); },
       onMount: function (root, closeFn) {
         root.querySelector('[data-yes]').addEventListener('click', function () {
-          closeFn();
           resolve(true);
-        });
-        root.addEventListener('click', function (e) {
-          if (e.target.closest('[data-close]') || e.target === root) resolve(false);
+          closeFn();
         });
       }
     });
-    void close;
   });
 }
 

@@ -2557,6 +2557,8 @@ function dayGroups(items) {
 
 export async function notificationsPage() {
   if (!requireRole()) return;
+  const originUrl = location.pathname + location.search;
+  function stillHere() { return originUrl === location.pathname + location.search; }
   const params = new URLSearchParams(location.search);
   const type = params.get('type') || '';
   const unread = params.get('unread') === '1';
@@ -2567,7 +2569,17 @@ export async function notificationsPage() {
   if (unread) qs.push('unread=1');
   if (q) qs.push('q=' + encodeURIComponent(q));
   if (days) qs.push('days=' + encodeURIComponent(days));
-  const data = await api('/notifications' + (qs.length ? '?' + qs.join('&') : ''));
+  let data;
+  try { data = await api('/notifications' + (qs.length ? '?' + qs.join('&') : '')); }
+  catch (err) {
+    if (!stillHere()) return;
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.nt.loadFail')) + '</h2>' +
+      '<button class="btn btn-primary" id="ntRetry" data-retry>' + esc(ui('me.nt.retry')) + '</button></div>';
+    const retry = document.getElementById('ntRetry');
+    retry.addEventListener('click', function () { retry.disabled = true; notificationsPage(); });
+    return;
+  }
+  if (!stillHere()) return;
   const counts = data.counts || {};
   const TYPE_LABELS = {
     application: ui('me.nt.type.application'), interview: ui('me.nt.type.interview'),
@@ -2578,13 +2590,16 @@ export async function notificationsPage() {
   // تحويل مرجع الإشعار (معرّف) لمسار حقيقي بدل ما الزرار يودّي على صفحة مش موجودة
   function notifHrefLocal(n) { return notifHref(n, state.user && state.user.role); }
 
-  function link(o) {
-    const p = [];
-    if (o.type) p.push('type=' + encodeURIComponent(o.type));
-    if (o.unread) p.push('unread=1');
-    if (o.q || q) p.push('q=' + encodeURIComponent(o.q !== undefined ? o.q : q));
-    if (o.days || days) p.push('days=' + encodeURIComponent(o.days !== undefined ? o.days : days));
-    return '/me/notifications' + (p.length ? '?' + p.join('&') : '');
+  function link(o, raw) {
+    const f = Object.assign({type: type, unread: unread, q: q, days: days}, o);
+    const p = new URLSearchParams();
+    if (f.type) p.set('type', f.type);
+    if (f.unread) p.set('unread', '1');
+    if (f.q) p.set('q', f.q);
+    if (f.days) p.set('days', f.days);
+    const query = p.toString();
+    const path = '/me/notifications' + (query ? '?' + query : '');
+    return raw ? path : esc(path);
   }
 
   main().innerHTML =
@@ -2595,9 +2610,9 @@ export async function notificationsPage() {
         (data.unread ? '<button class="btn btn-outline btn-sm" id="markAll">' + esc(ui('me.nt.markAll')) + '</button>' : '') +
         '<button class="btn btn-ghost btn-sm" id="clearRead">' + esc(ui('me.nt.clearRead')) + '</button>' +
       '</div></div>' +
-    '<div class="row mb-2" style="gap:6px;flex-wrap:wrap">' +
-      '<a class="chip chip-click ' + (!type && !unread ? 'chip-brand' : '') + '" data-link href="' + link({}) + '">' + esc(ui('me.nt.filterAll', { n: counts.all || 0 })) + '</a>' +
-      '<a class="chip chip-click ' + (unread ? 'chip-brand' : '') + '" data-link href="' + link({ unread: true, type: type }) + '">' + esc(ui('me.nt.filterUnread', { n: counts.unread || 0 })) + '</a>' +
+    '<div class="row mb-2" id="notifFilters" style="gap:6px;flex-wrap:wrap">' +
+      '<a class="chip chip-click ' + (!type && !unread ? 'chip-brand' : '') + '" data-link href="' + link({type: '', unread: false}) + '">' + esc(ui('me.nt.filterAll', { n: counts.all || 0 })) + '</a>' +
+      '<a class="chip chip-click ' + (unread ? 'chip-brand' : '') + '" data-link href="' + link({ unread: !unread }) + '">' + esc(ui('me.nt.filterUnread', { n: counts.unread || 0 })) + '</a>' +
       Object.keys(TYPE_LABELS).filter(function (k) { return counts[k]; }).map(function (k) {
         return '<a class="chip chip-click ' + (type === k ? 'chip-brand' : '') + '" data-link href="' + link({ type: k }) + '">' + TYPE_LABELS[k] + ' (' + counts[k] + ')</a>';
       }).join('') +
@@ -2607,8 +2622,9 @@ export async function notificationsPage() {
       '<input class="input" id="notifSearch" placeholder="' + esc(ui('me.nt.searchPh')) + '" value="' + esc(q) + '" style="max-width:280px" />' +
       '<button class="btn btn-outline btn-sm" id="notifSearchBtn">' + esc(ui('me.nt.search')) + '</button>' +
       (q ? '<a class="btn btn-ghost btn-sm" data-link href="' + link({ q: '' }) + '">' + esc(ui('me.nt.clearSearch')) + '</a>' : '') +
-      '<button class="btn btn-ghost btn-sm" id="notifCsv">' + esc(ui('me.nt.csv')) + '</button>' +
+      '<button class="btn btn-ghost btn-sm" id="notifCsv"' + (data.notifications.length ? '' : ' disabled') + '>' + esc(ui('me.nt.csv')) + '</button>' +
     '</div>' +
+    (data.total > data.notifications.length ? '<p class="small muted" id="ntExportScope">' + esc(ui('me.nt.visibleOnly', {n: data.notifications.length, total: data.total})) + '</p>' : '') +
     (data.notifications.length
       ? dayGroups(data.notifications).map(function (g) {
           return '<div class="small muted mt-2 mb-1" style="font-weight:700">' + g.title + '</div>' +
@@ -2630,7 +2646,7 @@ export async function notificationsPage() {
   const searchBtn = document.getElementById('notifSearchBtn');
   const searchInput = document.getElementById('notifSearch');
   if (searchBtn && searchInput) {
-    const runSearch = function () { navigate(link({ q: searchInput.value.trim() })); };
+    const runSearch = function () { navigate(link({ q: searchInput.value.trim() }, true)); };
     searchBtn.addEventListener('click', runSearch);
     searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
   }
@@ -2638,9 +2654,9 @@ export async function notificationsPage() {
   if (csvBtn) {
     csvBtn.addEventListener('click', function () {
       const rows = [[ui('me.nt.csvType'), ui('me.nt.csvText'), ui('me.nt.csvDate'), ui('me.nt.csvState')]].concat(data.notifications.map(function (n) {
-        return [TYPE_LABELS[n.type] || n.type, String(n.text || '').replace(/"/g, '""'), fmtDateTime(n.createdAt), n.read ? ui('me.nt.read') : ui('me.nt.unread')];
+        return [TYPE_LABELS[n.type] || n.type, String(n.text || ''), fmtDateTime(n.createdAt), n.read ? ui('me.nt.read') : ui('me.nt.unread')];
       }));
-      const csv = rows.map(function (r) { return r.map(function (c) { return '"' + c + '"'; }).join(','); }).join('\r\n');
+      const csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2656,40 +2672,49 @@ export async function notificationsPage() {
       api('/notifications/' + a.getAttribute('data-opennotif') + '/read', { method: 'POST' }).catch(function () {});
     });
   });
-  const markAll = document.getElementById('markAll');
-  if (markAll) markAll.addEventListener('click', async function () {
-    await api('/notifications/read-all', { method: 'POST' });
-    toast(ui('me.nt.markAllToast'), 'success');
-    notificationsPage();
-  });
-  document.getElementById('clearRead').addEventListener('click', async function () {
-    // مسح كل المقروء كان بيمسح على طول من غير تأكيد ولا رجوع
-    const readCount = Math.max(0, (counts.all || 0) - (counts.unread || 0));
-    if (!readCount) { toast(ui('me.nt.noReadToClear'), 'success'); return; }
-    const ok = await confirmDialog(ui('me.nt.clearTitle'), ui('me.nt.clearBody', { n: readCount }), ui('me.nt.clearBtn'));
-    if (!ok) return;
+  const controls = Array.from(main().querySelectorAll('#markAll, #clearRead, [data-read], [data-delnotif]'));
+  let busy = false;
+  async function change(button, action, message, confirm) {
+    if (busy) return;
+    busy = true;
+    controls.forEach(function (item) { item.disabled = true; });
     try {
-      const res = await api('/notifications/clear-read', { method: 'POST' });
-      toast(ui('me.nt.clearedToast', { n: uiPlural('me.nt.cleared', res.deleted) }), 'success');
-      notificationsPage();
-    } catch (e) { toast(e.message, 'error'); }
+      if (confirm && !(await confirm())) return;
+      if (!stillHere() || !button.isConnected) return;
+      const res = await action();
+      if (window.__wz && typeof window.__wz.refreshNotificationBadge === 'function') window.__wz.refreshNotificationBadge();
+      if (!stillHere() || !button.isConnected) return;
+      toast(message(res), 'success');
+      await notificationsPage();
+    } catch (err) {
+      if (stillHere() && button.isConnected) toast(ui('me.nt.actionFail'), 'error');
+    } finally {
+      busy = false;
+      controls.forEach(function (item) { item.disabled = false; });
+    }
+  }
+  const markAll = document.getElementById('markAll');
+  if (markAll) markAll.addEventListener('click', function () {
+    change(markAll, function () { return api('/notifications/read-all', { method: 'POST' }); }, function () { return ui('me.nt.markAllToast'); });
+  });
+  const clearRead = document.getElementById('clearRead');
+  clearRead.addEventListener('click', function () {
+    const readCount = Math.max(0, (counts.all || 0) - (counts.unread || 0));
+    if (!readCount) { toast(ui('me.nt.noReadToClear')); return; }
+    change(clearRead, function () { return api('/notifications/clear-read', { method: 'POST' }); }, function (res) {
+      return res.deleted ? ui('me.nt.clearedToast', { n: uiPlural('me.nt.cleared', res.deleted) }) : ui('me.nt.noReadToClear');
+    }, function () { return confirmDialog(ui('me.nt.clearTitle'), ui('me.nt.clearBody', { n: readCount }), ui('me.nt.clearBtn')); });
   });
   main().querySelectorAll('[data-read]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      try {
-        await api('/notifications/' + b.getAttribute('data-read') + '/read', { method: 'POST' });
-        toast(ui('me.nt.markOneToast'), 'success');
-        notificationsPage();
-      } catch (e) { toast(e.message, 'error'); }
+    b.addEventListener('click', function () {
+      change(b, function () { return api('/notifications/' + encodeURIComponent(b.getAttribute('data-read')) + '/read', { method: 'POST' }); }, function () { return ui('me.nt.markOneToast'); });
     });
   });
   main().querySelectorAll('[data-delnotif]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      try {
-        await api('/notifications/' + b.getAttribute('data-delnotif'), { method: 'DELETE' });
-        toast(ui('me.nt.deletedToast'), 'success');
-        notificationsPage();
-      } catch (e) { toast(e.message, 'error'); }
+    b.addEventListener('click', function () {
+      change(b, function () { return api('/notifications/' + encodeURIComponent(b.getAttribute('data-delnotif')), { method: 'DELETE' }); }, function () { return ui('me.nt.deletedToast'); }, function () {
+        return confirmDialog(ui('me.nt.deleteTitle'), ui('me.nt.deleteBody'), ui('me.nt.delete'));
+      });
     });
   });
 }
