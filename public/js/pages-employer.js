@@ -1293,6 +1293,7 @@ export async function interviewsPage() {
   const data = await api('/interviews');
   const now = Date.now();
   const all = data.interviews || [];
+  // الملغية بتروح قسم «سابقة وملغية» حتى لو ميعادها لسه جاي، ومابتتحسبش في «قادمة»
   const upcoming = all.filter(function (i) { return new Date(i.when).getTime() >= now && i.status !== 'cancelled'; });
   const past = all.filter(function (i) { return new Date(i.when).getTime() < now || i.status === 'cancelled'; });
 
@@ -1301,9 +1302,10 @@ export async function interviewsPage() {
     const statusChip = i.status === 'cancelled'
       ? '<span class="chip chip-danger">' + esc(ui('emp.iv.chipCancelled')) + '</span>'
       : (when.getTime() >= now ? '<span class="chip chip-brand">' + esc(ui('emp.iv.chipUpcoming')) + '</span>' : '<span class="chip">' + esc(ui('emp.iv.chipDone')) + '</span>');
-    return '<div class="card" style="padding:14px" data-ivjob="' + esc((i.job && i.job.id) || '') + '" data-ivname="' + esc((i.with && i.with.name) || '') + '">' +
+    return '<div class="card" style="padding:14px" data-ivjob="' + esc((i.job && i.job.id) || '') + '" data-ivname="' + esc((i.with && i.with.name) || '') + '" data-ivtitle="' + esc((i.job && i.job.title) || '') + '">' +
       '<div class="row-between mb-1"><strong>' + esc((i.with && i.with.name) || ui('emp.iv.unknownApplicant')) + '</strong>' + statusChip + '</div>' +
       '<div class="small muted mb-1">' + esc((i.job && i.job.title) || '') + '</div>' +
+      (i.status === 'cancelled' && i.cancelReason ? '<div class="small" style="color:var(--danger)">' + esc(ui('emp.iv.cancelReasonShown', { reason: i.cancelReason })) + '</div>' : '') +
       '<div class="small">' + icon('clock', 14) + ' ' + esc(fmtDateTime(i.when)) + ' · ' + esc(LABELS.ivMode[i.mode] || LABELS.ivMode.onsite) + '</div>' +
       (i.location ? '<div class="small muted">' + esc(i.location) + '</div>' : '') +
       (i.notes ? '<p class="small mt-1 mb-0">' + esc(i.notes) + '</p>' : '') +
@@ -1325,7 +1327,7 @@ export async function interviewsPage() {
       '<div class="row"><button class="btn btn-outline btn-sm" id="ivExport">' + esc(ui('emp.iv.export')) + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/employer/applicants" data-link>' + esc(ui('emp.iv.applicants')) + '</a></div></div>' +
     '<div class="grid grid-4 mb-2" style="gap:10px">' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiUpcoming')) + '</div><div class="value">' + upcoming.length + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiUpcoming')) + '</div><div class="value">' + upcoming.filter(function (i) { return i.status !== 'cancelled'; }).length + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiToday')) + '</div><div class="value">' + all.filter(function (i) { return new Date(i.when).toDateString() === new Date().toDateString() && i.status !== 'cancelled'; }).length + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiWeek')) + '</div><div class="value">' + all.filter(function (i) { const t = new Date(i.when).getTime(); return t >= now && t < now + 7 * 86400000 && i.status !== 'cancelled'; }).length + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.iv.kpiCancelled')) + '</div><div class="value">' + all.filter(function (i) { return i.status === 'cancelled'; }).length + '</div></div>' +
@@ -1355,7 +1357,8 @@ export async function interviewsPage() {
     const job = document.getElementById('ivJob').value;
     let shown = 0;
     document.querySelectorAll('[data-ivjob]').forEach(function (c) {
-      const okName = !q || (c.getAttribute('data-ivname') || '').indexOf(q) !== -1;
+      // نفس شرط التصدير: البحث بالاسم أو باسم الوظيفة
+      const okName = !q || ((c.getAttribute('data-ivname') || '') + ' ' + (c.getAttribute('data-ivtitle') || '')).indexOf(q) !== -1;
       const okJob = !job || c.getAttribute('data-ivjob') === job;
       c.classList.toggle('hidden', !(okName && okJob));
       if (okName && okJob) shown++;
@@ -1370,7 +1373,7 @@ export async function interviewsPage() {
     const q = (document.getElementById('ivSearch').value || '').trim();
     const job = document.getElementById('ivJob').value;
     const shown = all.filter(function (i) {
-      const okName = !q || ((i.with && i.with.name) || '').indexOf(q) !== -1;
+      const okName = !q || (((i.with && i.with.name) || '') + ' ' + ((i.job && i.job.title) || '')).indexOf(q) !== -1;
       const okJob = !job || ((i.job && i.job.id) || '') === job;
       return okName && okJob;
     }).length;
@@ -1400,9 +1403,14 @@ export async function interviewsPage() {
   function reload() { interviewsPage(); }
 
   document.querySelectorAll('[data-reschedule]').forEach(function (b) {
-    b.addEventListener('click', function () {
+    b.addEventListener('click', async function () {
       const id = b.getAttribute('data-reschedule');
       const item = all.filter(function (i) { return i.id === id; })[0];
+      // إعادة جدولة مقابلة ملغية بترجّعها للحياة — لازم تتأكد الأول
+      if (item && item.status === 'cancelled') {
+        const ok = await confirmDialog(ui('emp.iv.reviveTitle'), ui('emp.iv.reviveBody', { name: (item.with && item.with.name) || '' }), ui('emp.iv.reviveOk'));
+        if (!ok) return;
+      }
       openModal({
         title: ui('emp.iv.rescheduleTitle'),
         body: '<div class="field"><label>' + esc(ui('emp.iv.newWhen')) + '</label>' + dtFields('newWhen', item ? item.when : '') + '</div>' +
@@ -1412,6 +1420,8 @@ export async function interviewsPage() {
           root.querySelector('#doReschedule').addEventListener('click', async function () {
             const when = dtFieldsValue(root, 'newWhen');
             if (!when) return toast(ui('emp.iv.pickTime'), 'error');
+            // تحقق محلي قبل ما نكلم السيرفر: ميعاد فات = رسالة واضحة بدل خطأ من الشبكة
+            if (new Date(when).getTime() < Date.now() - 60000) return toast(ui('emp.iv.errPast'), 'error');
             try {
               await api('/interviews/' + id, { method: 'PATCH', body: { when: when, notes: root.querySelector('#newNote').value } });
               close();
@@ -1448,13 +1458,30 @@ export async function interviewsPage() {
   });
 
   document.querySelectorAll('[data-cancel]').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      if (!(await confirmDialog(ui('emp.iv.cancelTitle'), ui('emp.iv.cancelBody'), ui('emp.iv.cancelOk')))) return;
-      try {
-        await api('/interviews/' + b.getAttribute('data-cancel'), { method: 'PATCH', body: { status: 'cancelled' } });
-        toast(ui('emp.iv.cancelledToast'), 'success');
-        reload();
-      } catch (err) { toast(err.message, 'error'); }
+    b.addEventListener('click', function () {
+      const id = b.getAttribute('data-cancel');
+      const item = all.filter(function (i) { return i.id === id; })[0];
+      const who = item && item.with && item.with.name ? item.with.name : ui('emp.iv.unknownApplicant');
+      // سبب الإلغاء اختياري وبيوصل للمتقدم في الإشعار
+      openModal({
+        title: ui('emp.iv.cancelTitle'),
+        body: '<p class="small muted">' + esc(ui('emp.iv.cancelBody', { name: who })) + '</p>' +
+              '<div class="field"><label>' + esc(ui('emp.iv.cancelReasonLabel')) + '</label>' +
+              '<input class="input" id="cancelReason" maxlength="300" placeholder="' + esc(ui('emp.iv.cancelReasonPh')) + '" /></div>',
+        footer: '<button class="btn btn-primary" id="doCancel">' + esc(ui('emp.iv.cancelOk')) + '</button>' +
+                '<button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
+        onMount: function (root, close) {
+          root.querySelector('#doCancel').addEventListener('click', async function () {
+            const reason = (root.querySelector('#cancelReason').value || '').trim();
+            try {
+              await api('/interviews/' + id, { method: 'PATCH', body: { status: 'cancelled', reason: reason } });
+              close();
+              toast(ui('emp.iv.cancelledToast'), 'success');
+              reload();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
     });
   });
 }
