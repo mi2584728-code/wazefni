@@ -68,6 +68,7 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
         const fixture=spec.fixtures?.find(f=>f.method===method&&f.path===u.pathname);
         if (fixture) { isolated.push([method,u.pathname]); return r.respond({status:fixture.status,contentType:'application/json',body:JSON.stringify(fixture.body)}); }
         if (method==='GET' && !u.pathname.startsWith('/api/')) return r.continue();
+        if (method!=='GET' && plan.allowWrites) return r.continue();
         const safePrefix=(plan.safeReadPrefixes||[]).some(x=>u.pathname.startsWith(x));
         if (method==='GET' && ((plan.safeReads||[]).includes(u.pathname) || safePrefix)) return r.continue();
         blocked.push([method,u.pathname]);
@@ -100,8 +101,9 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
       await p.screenshot({path:path.join(dir,'baseline.png')});
       const rows=[];
       const save = () => {
-        const amounts={live:rows.filter(x=>x.status==='live').length,isolated:rows.filter(x=>x.status==='isolated').length};
-        fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify({route:spec.route,role:spec.role,scope:'Visible main content, initial state only',discovered:items.length,...amounts,unverified:items.length-amounts.live-amounts.isolated,rows},null,2));
+        const amounts={live:rows.filter(x=>x.status==='live').length,isolated:rows.filter(x=>x.status==='isolated').length,testCopy:rows.filter(x=>x.status==='testcopy').length};
+        const used=amounts.live+amounts.isolated+amounts.testCopy;
+        fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify({route:spec.route,role:spec.role,scope:'Visible main content, initial state only',discovered:items.length,...amounts,unverified:items.length-used,rows},null,2));
       };
       save();
       for (let i=0;i<items.length;i++) {
@@ -186,11 +188,34 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
             });
             if(appeared) proof=appeared==='dialog'?'Dialog appeared after click':'Toast appeared after click';
           }
+          if (plan.testCopy && row.action) {
+            const stateOf = async () => p.evaluate(({sel,item})=>{
+              const nodes=[...document.querySelectorAll(sel)].filter(el=>el.getClientRects().length);
+              const seen=new Map();
+              for (const el of nodes) {
+                const label=(el.innerText||el.getAttribute('aria-label')||el.title||el.labels?.[0]?.textContent||el.id||'').trim().replace(/\s+/g,' ').slice(0,100);
+                const sig=[el.localName,el.id,label,el.getAttribute('href'),el.getAttribute('type')].join('|');
+                const n=seen.get(sig)||0; seen.set(sig,n+1);
+                if (sig+'|'+n===item.key) return [String(!!el.checked),String(el.value),String(el.className||''),String(el.getAttribute('aria-pressed')||'')].join('|');
+              }
+              return null;
+            },{sel:selector,item});
+            const afterClick = await stateOf();
+            const preState=[String(pre.checked),String(pre.value),pre.cls,pre.pressed].join('|');
+            if (proof && afterClick && afterClick !== preState) {
+              try { await p.close(); } catch (e) {}
+              await openPage();
+              await go(spec.route);
+              const afterReload = await stateOf();
+              if (afterReload && afterReload === afterClick) proof = 'Change persisted after reload';
+              else { proof=''; row.reason='Change did not persist after reload'; }
+            }
+          }
           await sleep(260);
           row.blocked=[...blocked]; row.errors=[...errors];
           row.screenshot=`${String(i).padStart(2,'0')}.png`;
           await p.screenshot({path:path.join(dir,row.screenshot)});
-          if(proof && !blocked.length && !errors.length) {row.reason=proof;row.status=isolated.length||spec.fixtures?.length?'isolated':'live';}
+          if(proof && !blocked.length && !errors.length) {row.reason=proof;row.status=plan.testCopy?'testcopy':(isolated.length||spec.fixtures?.length?'isolated':'live');}
           else if(blocked.length) row.reason='Audit guard blocked a request';
           else { row.reason='No expected result established from click';
             if(process.env.DEBUG_ROW) console.error('DBG', JSON.stringify({i,label:item.label.slice(0,20),href:item.href,tag:item.tag,acc:item.href?accept(target.pathname):null,proof})); }
@@ -205,7 +230,7 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
       }
       save();
       const stats=JSON.parse(fs.readFileSync(path.join(dir,'coverage.json')));
-      console.log(JSON.stringify({route:stats.route,role:stats.role,live:stats.live,isolated:stats.isolated,unverified:stats.unverified}));
+      console.log(JSON.stringify({route:stats.route,role:stats.role,live:stats.live,isolated:stats.isolated,testCopy:stats.testCopy,unverified:stats.unverified}));
       await context.close();
     }
   } finally {await browser.close();}

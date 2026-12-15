@@ -1,0 +1,36 @@
+{
+  "testCopy": true,
+  "allowWrites": true,
+  "safeReadPrefixes": [
+    "/api/"
+  ],
+  "destinations": [
+    "/me/profile",
+    "/me/cv",
+    "/me/applications",
+    "/me/saved",
+    "/me/activity",
+    "/messages",
+    "/me/settings",
+    "/me/interviews",
+    "/me/offers",
+    "/me/referrals"
+  ],
+  "targets": [
+    {
+      "route": "/me/settings",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/notifications",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/interviews",
+      "role": "seeker",
+      "ready": "#main h1"
+    }
+  ]
+}
