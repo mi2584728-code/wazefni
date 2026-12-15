@@ -2119,7 +2119,10 @@ export async function applicantPage(ctx) {
 export async function comparePage(ctx) {
   if (!guard()) return;
   const params = new URLSearchParams(location.search);
-  const ids = (params.get('ids') || '').split(',').filter(Boolean).slice(0, 4);
+  const rawIds = (params.get('ids') || '').split(',').filter(Boolean);
+  const ids = rawIds.slice(0, 4);
+  // أكتر من 4: بنقول إن الباقي اتشال بدل ما يختفي في سكوت
+  const trimmed = Math.max(0, rawIds.length - ids.length);
 
   if (ids.length < 2) {
     main().innerHTML =
@@ -2136,7 +2139,10 @@ export async function comparePage(ctx) {
     data = await api('/employer/compare?ids=' + encodeURIComponent(ids.join(',')));
   } catch (err) {
     main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.cmp.errTitle')) + '</h2><p>' + esc(err.message || '') + '</p>' +
-      '<a class="btn btn-primary" data-link href="/employer/applicants">' + esc(ui('emp.cmp.backToApplicants')) + '</a></div>';
+      '<div class="row" style="justify-content:center"><button class="btn btn-primary" id="cmpRetry">' + esc(ui('emp.cmp.retry')) + '</button>' +
+      '<a class="btn btn-ghost" data-link href="/employer/applicants">' + esc(ui('emp.cmp.backToApplicants')) + '</a></div></div>';
+    const retry = document.getElementById('cmpRetry');
+    if (retry) retry.addEventListener('click', function () { comparePage(); });
     return;
   }
   const cands = data.candidates || [];
@@ -2152,9 +2158,15 @@ export async function comparePage(ctx) {
     total: ui('emp.cmp.cTotal'), skills: ui('emp.cmp.cSkills'), years: ui('emp.cmp.cYears'),
     education: ui('emp.cmp.cEducation'), location: ui('emp.cmp.cLocation'), profile: ui('emp.cmp.cProfile')
   };
+  // الدرجات بتيجي نقاط (المهارات من 50، الخبرة من 20، الباقي من 10) وكانت بتتعرض كأنها نسب:
+  // متقدم عنده 25 من 50 كان مكتوب جنبه 25% وهو في الحقيقة نص المهارات. بنحوّل لنسبة من أعلى درجة.
+  const PART_MAX = { total: 100, skills: 50, years: 20, education: 10, location: 10, profile: 10 };
   function valueOf(c, key) {
-    if (key === 'total') return c.match ? c.match.total : 0;
-    return c.match && c.match.parts ? Math.round(c.match.parts[key] || 0) : 0;
+    const raw = key === 'total'
+      ? (c.match ? c.match.total : 0)
+      : (c.match && c.match.parts ? (c.match.parts[key] || 0) : 0);
+    const max = PART_MAX[key] || 100;
+    return Math.round(((Number(raw) || 0) / max) * 100);
   }
   function bestOf(key) {
     let best = -1;
@@ -2169,6 +2181,7 @@ export async function comparePage(ctx) {
       '<h1 class="mb-0">' + esc(ui('emp.cmp.heading', { n: uiPlural('emp.cmp.count', cands.length) })) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.cmp.hintBest')) + ' <strong>' +
         esc(bestCand && bestCand.applicant ? bestCand.applicant.name : '—') + '</strong></p>' +
+      (trimmed ? '<p class="small mt-1">' + esc(uiPlural('emp.cmp.trimmed', trimmed)) + '</p>' : '') +
     '</div><div class="row">' +
       '<button class="btn btn-outline btn-sm" id="copyCompare">' + esc(ui('emp.cmp.copyLink')) + '</button>' +
       '<button class="btn btn-outline btn-sm" id="printCompare">' + esc(ui('emp.cmp.print')) + '</button></div></div>' +
@@ -2180,7 +2193,8 @@ export async function comparePage(ctx) {
           '<div class="row" style="gap:8px;align-items:center">' + avatar(a) +
           '<a data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(a.name || ui('emp.cmp.applicantFallback')) + '</a></div>' +
           '<div class="small muted">' + esc(a.title || '') + '</div>' +
-          (c.id === data.best ? '<span class="badge badge-ok">' + esc(ui('emp.cmp.best')) + '</span>' : '') + '</th>';
+          (c.id === data.best ? '<span class="badge badge-ok">' + esc(ui('emp.cmp.best')) + '</span>' : '') +
+          ' <button class="btn btn-ghost btn-sm" data-drop="' + esc(c.id) + '" title="' + esc(ui('emp.cmp.dropTitle')) + '">' + esc(ui('emp.cmp.drop')) + '</button></th>';
       }).join('') + '</tr></thead><tbody>' +
 
       criteria.map(function (key) {
@@ -2209,7 +2223,7 @@ export async function comparePage(ctx) {
 
       '<tr><td class="small muted">' + esc(ui('emp.cmp.rowYears')) + '</td>' + cands.map(function (c) {
         const a = c.applicant || {};
-        return '<td>' + esc(uiPlural('emp.cmp.yearsUnit', a.years || 0)) + '</td>';
+        return '<td>' + esc(a.years ? uiPlural('emp.cmp.yearsUnit', a.years) : ui('emp.cmp.noYears')) + '</td>';
       }).join('') + '</tr>' +
 
       '<tr><td class="small muted">' + esc(ui('emp.cmp.rowCity')) + '</td>' + cands.map(function (c) {
@@ -2219,7 +2233,19 @@ export async function comparePage(ctx) {
       '<tr><td class="small muted">' + esc(ui('emp.cmp.rowAction')) + '</td>' + cands.map(function (c) {
         return '<td><a class="btn btn-outline btn-sm" data-link href="/employer/applicants/' + esc(c.id) + '">' + esc(ui('emp.cmp.openFile')) + '</a></td>';
       }).join('') + '</tr>' +
-    '</tbody></table></div>';
+    '</tbody></table></div>' +
+    '<p class="small muted mt-2">' + esc(ui('emp.cmp.scaleNote')) + '</p>';
+
+  // شيل متقدم من المقارنة من غير ما ترجع لصفحة المتقدمين وتختار من الأول
+  main().querySelectorAll('[data-drop]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = b.getAttribute('data-drop');
+      const next = ids.filter(function (x) { return x !== id; });
+      const url = '/employer/compare' + (next.length ? '?ids=' + next.join(',') : '');
+      try { history.replaceState({}, '', url); } catch (e) { /* متصفح قديم */ }
+      comparePage();
+    });
+  });
 
   document.getElementById('printCompare').addEventListener('click', function () { window.print(); });
   document.getElementById('copyCompare').addEventListener('click', async function () {
