@@ -515,6 +515,15 @@ export const STRINGS = {
   'emp.team.removeTitle': { ar: 'شيل عضو من الفريق', en: 'Remove team member' },
   'emp.team.removeBody': { ar: '«{name}» هيتفصل عن الشركة ومش هيشوف إعلاناتها ولا المتقدمين. متأكد؟', en: '"{name}" will be detached from the company and lose access to its jobs and applicants. Are you sure?' },
   'emp.team.removedToast': { ar: 'اتشال العضو', en: 'Member removed' },
+  'emp.team.loadErr': { ar: 'مش عارفين نحمّل الفريق', en: 'Could not load the team' },
+  'emp.team.retry': { ar: 'جرّب تاني', en: 'Try again' },
+  'emp.team.hiredCount': { ar: 'اللي اتوظفوا: {n}', en: 'Hires: {n}' },
+  'emp.team.thJob': { ar: 'الوظيفة', en: 'Job' },
+  'emp.team.thDays': { ar: 'أيام لحد التعيين', en: 'Days to hire' },
+  'emp.team.daysApprox': { ar: '{n} يوم (متوسط)', en: '{n} days (average)' },
+  'emp.team.sameDay': { ar: 'نفس اليوم', en: 'Same day' },
+  'emp.team.daysAbout': { ar: 'حوالي {n}', en: 'about {n}' },
+  'emp.team.noStages': { ar: 'مفيش بيانات كفاية لكل مرحلة لسه.', en: 'Not enough data per stage yet.' },
 
   // ---------- المقابلات ----------
   'pub.apply.seekerOnly': { ar: 'التقديم متاح لحسابات الباحثين عن عمل فقط', en: 'Applying is for job-seeker accounts only' },

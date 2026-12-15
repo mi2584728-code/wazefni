@@ -1479,8 +1479,18 @@ export async function companyPage() {
 
 export async function teamPage() {
   if (!guard()) return;
-  const data = await api('/employer/team');
-  const hire = await api('/employer/time-to-hire').catch(function () { return { averageDays: null, byStage: [], rows: [] }; });
+  let data;
+  try {
+    data = await api('/employer/team');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.team.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="tmRetry">' + esc(ui('emp.team.retry')) + '</button></div>';
+    const r = document.getElementById('tmRetry');
+    if (r) r.addEventListener('click', function () { teamPage(); });
+    return;
+  }
+  const hire = await api('/employer/time-to-hire').catch(function () { return { averageDays: null, hiredCount: 0, byStage: [], rows: [] }; });
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.team.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.team.sub')) + '</p></div>' +
@@ -1496,10 +1506,23 @@ export async function teamPage() {
     '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.team.timeToHire')) + '</h3>' +
       (hire.averageDays === null
         ? '<p class="muted small">' + esc(ui('emp.team.noHires')) + '</p>'
-        : '<div class="row-between"><span class="muted small">' + esc(ui('emp.team.avgDays')) + '</span><strong>' + uiPlural('emp.team.days', hire.averageDays) + '</strong></div>' +
-          '<div class="grid grid-3 mt-2" style="gap:10px">' + hire.byStage.filter(function (s) { return s.avgDays !== null; }).map(function (s) {
-            return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' + uiPlural('emp.team.days', s.avgDays) + '</div></div>';
-          }).join('') + '</div>') +
+        : '<div class="row-between"><span class="muted small">' + esc(ui('emp.team.avgDays')) + '</span><strong>' +
+            esc(Number(hire.averageDays) % 1 === 0 ? uiPlural('emp.team.days', hire.averageDays) : ui('emp.team.daysAbout', { n: uiPlural('emp.team.days', Math.round(hire.averageDays)) })) + '</strong></div>' +
+          (hire.hiredCount ? '<div class="small muted mt-1">' + esc(ui('emp.team.hiredCount', { n: hire.hiredCount })) + '</div>' : '') +
+          (hire.byStage.filter(function (s) { return s.avgDays !== null; }).length
+            ? '<div class="grid grid-3 mt-2" style="gap:10px">' + hire.byStage.filter(function (s) { return s.avgDays !== null; }).map(function (s) {
+                // الأرقام كانت بتتقص لجزء صحيح: 3.5 يوم كانت تظهر «3 يوم»
+                return '<div class="stat"><div class="label">' + esc(LABELS.stage[s.stage] || s.stage) + '</div><div class="value" style="font-size:1rem">' +
+                  esc(Number(s.avgDays) === 0 ? ui('emp.team.sameDay') : (Number(s.avgDays) % 1 === 0 ? uiPlural('emp.team.days', s.avgDays) : ui('emp.team.daysAbout', { n: uiPlural('emp.team.days', Math.round(s.avgDays)) }))) + '</div></div>';
+              }).join('') + '</div>'
+            : '<p class="muted small mt-1">' + esc(ui('emp.team.noStages')) + '</p>') +
+          // تفصيل كل تعيين كان جاي من السيرفر ومش بيتعرض
+          ((hire.rows || []).length
+            ? '<div class="table-wrap mt-2"><table class="table"><thead><tr><th>' + esc(ui('emp.team.thJob')) + '</th><th>' + esc(ui('emp.team.thDays')) + '</th></tr></thead><tbody>' +
+              hire.rows.map(function (r) {
+                return '<tr><td class="small">' + esc(r.job) + '</td><td class="small">' + esc(uiPlural('emp.team.days', r.days)) + '</td></tr>';
+              }).join('') + '</tbody></table></div>'
+            : '')) +
     '</div>';
 
   document.getElementById('addMember').addEventListener('click', function () {
@@ -1510,7 +1533,9 @@ export async function teamPage() {
         '<div class="field"><label>' + esc(ui('emp.team.jobTitle')) + '</label><input class="input" id="memberTitle" maxlength="60" /></div>',
       footer: '<button class="btn btn-primary" id="doAdd">' + esc(ui('emp.team.addAction')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
       onMount: function (root, close) {
-        root.querySelector('#doAdd').addEventListener('click', async function () {
+        const addBtn = root.querySelector('#doAdd');
+        addBtn.addEventListener('click', async function () {
+          addBtn.disabled = true;
           try {
             await api('/employer/team', {
               method: 'POST',
@@ -1519,7 +1544,10 @@ export async function teamPage() {
             close();
             toast(ui('emp.team.addedToast'), 'success');
             teamPage();
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) {
+            addBtn.disabled = false;
+            toast(err.message, 'error');
+          }
         });
       }
     });
