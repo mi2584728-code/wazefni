@@ -2025,31 +2025,70 @@ export async function settingsPage() {
 
 export async function activityPage() {
   if (!requireRole()) return;
-  const data = await api('/me/activity');
+  let data;
+  try {
+    data = await api('/me/activity');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ac.errTitle')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="actRetry">' + esc(ui('me.ac.retry')) + '</button></div>';
+    const r = document.getElementById('actRetry');
+    if (r) r.addEventListener('click', function () { activityPage(); });
+    return;
+  }
   const icons = { application: '📄', notification: '🔔', account: '👤' };
+  const list = data.activity || [];
+  const counts = data.counts || {};
+  const total = Number(data.total) || list.length;
+  const shown = list.length;
+  // الفلتر في اللينك عشان يتفضل بعد التحديث ويبقى قابل للمشاركة
+  const params = new URLSearchParams(location.search);
+  const current = params.get('type') || '';
+  const filters = [['', ui('me.ac.fAll')], ['application', ui('me.ac.fApps')], ['notification', ui('me.ac.fNotifs')], ['account', ui('me.ac.fAccount')]];
+  const emptyFor = { application: ui('me.ac.noneApps'), notification: ui('me.ac.noneNotifs'), account: ui('me.ac.noneAccount') };
+
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.ac.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('me.ac.sub')) + '</p></div>' +
       '<a class="btn btn-outline btn-sm" href="/me/applications" data-link>' + esc(ui('me.ap.myApps')) + '</a></div>' +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="actFilters">' +
-      [['', ui('me.ac.fAll')], ['application', ui('me.ac.fApps')], ['notification', ui('me.ac.fNotifs')], ['account', ui('me.ac.fAccount')]].map(function (f, i) {
-        return '<button type="button" class="chip chip-click ' + (i === 0 ? 'chip-brand' : '') + '" data-actfilter="' + f[0] + '">' + f[1] +
-          ' (' + (f[0] ? data.activity.filter(function (a) { return a.type === f[0]; }).length : data.activity.length) + ')</button>';
+      filters.map(function (f) {
+        const n = f[0] ? (counts[f[0]] || 0) : total;
+        return '<button type="button" class="chip chip-click ' + (f[0] === current ? 'chip-brand' : '') + '" data-actfilter="' + f[0] + '">' + f[1] +
+          ' (' + String(n) + ')</button>';
       }).join('') +
     '</div>' +
-    (data.activity.length ? '<div class="card" id="actList"><ul class="timeline">' + data.activity.map(function (a) {
-      return '<li data-acttype="' + esc(a.type) + '"><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
-        '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
-    }).join('') + '</ul></div>' : '<div class="empty">' + esc(ui('me.ac.empty')) + '</div>');
+    (list.length
+      ? '<div class="card" id="actList"><ul class="timeline">' + list.map(function (a) {
+          return '<li data-acttype="' + esc(a.type) + '"' + (current && a.type !== current ? ' class="hidden"' : '') + '><strong>' + (icons[a.type] || '•') + ' ' + esc(a.text) + '</strong>' +
+            '<span class="when">' + fmtDateTime(a.at) + '</span></li>';
+        }).join('') + '</ul></div>' +
+        '<p class="small muted mt-2' + (list.some(function (a) { return a.type === current; }) ? ' hidden' : '') + '" id="actEmptyFilter">' +
+          esc(current ? (emptyFor[current] || ui('me.ac.empty')) : '') + '</p>' +
+        (total > shown ? '<p class="small muted mt-1">' + esc(ui('me.ac.truncated', { shown: String(shown), total: String(total) })) + '</p>' : '')
+      : '<div class="empty">' + esc(ui('me.ac.empty')) + '</div>');
 
-  document.querySelectorAll('[data-actfilter]').forEach(function (b) {
+  main().querySelectorAll('[data-actfilter]').forEach(function (b) {
     b.addEventListener('click', function () {
       const f = b.getAttribute('data-actfilter');
-      document.querySelectorAll('[data-actfilter]').forEach(function (x) { x.classList.remove('chip-brand'); });
+      main().querySelectorAll('[data-actfilter]').forEach(function (x) { x.classList.remove('chip-brand'); });
       b.classList.add('chip-brand');
-      document.querySelectorAll('[data-acttype]').forEach(function (li) {
-        li.classList.toggle('hidden', !!(f && li.getAttribute('data-acttype') !== f));
+      let visible = 0;
+      main().querySelectorAll('[data-acttype]').forEach(function (li) {
+        const hide = !!(f && li.getAttribute('data-acttype') !== f);
+        li.classList.toggle('hidden', hide);
+        if (!hide) visible++;
       });
+      const emptyEl = document.getElementById('actEmptyFilter');
+      if (emptyEl) {
+        emptyEl.textContent = visible ? '' : (f ? (emptyFor[f] || ui('me.ac.empty')) : '');
+        emptyEl.classList.toggle('hidden', visible > 0);
+      }
+      try {
+        const u = new URLSearchParams(location.search);
+        if (f) u.set('type', f); else u.delete('type');
+        const qs = u.toString();
+        history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
+      } catch (e) { /* متصفح قديم */ }
     });
   });
 }
