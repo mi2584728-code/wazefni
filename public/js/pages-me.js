@@ -2335,11 +2335,23 @@ export async function interviewsPage() {
       if (up) up.classList.toggle('hidden', f !== 'upcoming');
       if (pastEl) pastEl.classList.toggle('hidden', f === 'upcoming');
       if (pastEl) {
+        let shown = 0;
         pastEl.querySelectorAll('[data-ivcard]').forEach(function (c) {
           const st = c.getAttribute('data-ivcard');
           const show = f === 'cancelled' ? (st === 'cancelled' || st === 'declined') : (st !== 'cancelled' && st !== 'declined');
           c.classList.toggle('hidden', !show);
+          if (show) shown++;
         });
+        // قسم فاضي من غير أي كلمة كان يبان كأن الصفحة باظت
+        let msg = pastEl.querySelector('.iv-filter-empty');
+        if (!shown) {
+          if (!msg) {
+            msg = document.createElement('div');
+            msg.className = 'empty iv-filter-empty';
+            pastEl.appendChild(msg);
+          }
+          msg.textContent = f === 'cancelled' ? ui('me.iv.noneCancelled') : ui('me.iv.nonePast');
+        } else if (msg) msg.remove();
       }
     });
   });
@@ -2419,7 +2431,9 @@ export async function interviewsPage() {
 }
 
 async function openInterviewDetail(id) {
-  const data = await api('/interviews/' + id);
+  let data;
+  try { data = await api('/interviews/' + id); }
+  catch (err) { toast(err.message, 'error'); return; }
   const iv = data.interview;
   const fb = iv.seekerFeedback;
   openModal({
@@ -2505,7 +2519,9 @@ async function openInterviewDetail(id) {
 }
 
 async function openReschedule(id) {
-  const data = await api('/interviews/' + id);
+  let data;
+  try { data = await api('/interviews/' + id); }
+  catch (err) { toast(err.message, 'error'); return; }
   const iv = data.interview;
   const d = new Date(iv.when);
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -2523,6 +2539,7 @@ async function openReschedule(id) {
       root.querySelector('#doResched').addEventListener('click', async function () {
         const when = root.querySelector('#newWhen').value;
         if (!when) return toast(ui('me.iv.pickTime'), 'error');
+        if (new Date(when).getTime() < Date.now() - 60000) return toast(ui('me.iv.pastTime'), 'error');
         const mode = root.querySelector('#newMode').value;
         const place = root.querySelector('#newPlace').value;
         const body = { when: new Date(when).toISOString(), mode: mode };
