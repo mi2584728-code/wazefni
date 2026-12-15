@@ -648,12 +648,40 @@ export async function reportsPage() {
   bind();
 }
 
+// مكان التمرير قبل إعادة الرسم: كل إجراء كان بيرجّع الصفحة لأولها
+let mpScroll = 0;
+function rerenderManage() { mpScroll = window.scrollY; managePage(); }
+
+// منع الدبل كليك: كل زرار إجراء بيتقفل وقت الإرسال ويرجع شغال لو فشل
+function runOnce(btn, work) {
+  if (!btn || btn.getAttribute('aria-busy') === 'true') return;
+  btn.setAttribute('aria-busy', 'true');
+  btn.disabled = true;
+  Promise.resolve().then(work).catch(function () {
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+  });
+}
+
 export async function managePage() {
   if (!guard()) return;
-  const [companies, moderation, tickets, roles, traffic] = await Promise.all([
-    api('/admin/companies'), api('/admin/moderation'), api('/admin/tickets'),
-    api('/admin/roles'), api('/admin/traffic').catch(function () { return { days: [] }; })
-  ]);
+  let companies, moderation, tickets, roles, traffic;
+  try {
+    const res = await Promise.all([
+      api('/admin/companies'), api('/admin/moderation'), api('/admin/tickets'),
+      api('/admin/roles'), api('/admin/traffic').catch(function () { return { days: [] }; })
+    ]);
+    companies = res[0]; moderation = res[1]; tickets = res[2]; roles = res[3]; traffic = res[4];
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('adm.mpLoadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('adm.mpLoadFailBody')) + '</p>' +
+      '<button class="btn btn-primary" id="mpRetry" data-retry>' + esc(ui('adm.retry')) + '</button></div>';
+    const r = document.getElementById('mpRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; managePage(); });
+    return;
+  }
 
   main().innerHTML =
     '<h1>' + esc(ui('adm.mpTitle')) + '</h1>' +
@@ -669,18 +697,26 @@ export async function managePage() {
       '</div>' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('adm.mpTickets')) + '</h3>' +
         '<div class="small muted mb-1">' + esc(ui('adm.mpTicketsSub', { n: tickets.open, r: tickets.reports.length })) + '</div>' +
-        (tickets.tickets.length ? tickets.tickets.slice(0, 6).map(function (t) {
+        (tickets.tickets.length ? '<div style="max-height:320px;overflow:auto">' + tickets.tickets.map(function (t) {
           return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
             '<strong class="small">' + esc(t.subject) + '</strong>' +
             '<div class="muted small">' + esc(t.userName) + ' · ' + (t.status === 'open' ? ui('adm.stOpen') : t.status === 'pending' ? ui('adm.stPending') : ui('adm.stTicketClosed')) + '</div>' +
             '<button class="btn btn-outline btn-sm mt-1" data-reply="' + esc(t.id) + '">' + esc(ui('adm.mpReply')) + '</button></div>';
-        }).join('') : '<p class="muted small">' + esc(ui('adm.mpNoTickets')) + '</p>') +
+        }).join('') + '</div>' + (tickets.tickets.length > 6 ? '<p class="small muted mb-0 mt-1">' + esc(ui('adm.mpTicketsAll', { n: tickets.tickets.length })) + '</p>' : '')
+          : '<p class="muted small">' + esc(ui('adm.mpNoTickets')) + '</p>') +
       '</div>' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('adm.mpTraffic')) + '</h3>' +
-        (traffic.days.length ? traffic.days.slice(-7).map(function (d) {
-          return '<div class="row-between small" style="padding:4px 0"><span>' + esc(d.date) + '</span>' +
-            '<span>' + esc(ui('adm.mpTrafficRow', { v: d.views, u: d.visitors })) + '</span></div>';
-        }).join('') : '<p class="muted small">' + esc(ui('adm.mpNoTraffic')) + '</p>') +
+        (traffic.days.length ? (function () {
+          const last = traffic.days.slice(-7);
+          const maxV = Math.max.apply(null, last.map(function (d) { return d.views || 0; }).concat([1]));
+          return last.map(function (d) {
+            return '<div style="padding:4px 0"><div class="row-between small"><span>' + esc(d.date) + '</span>' +
+              '<span>' + esc(ui('adm.mpTrafficRow', { v: d.views, u: d.visitors })) + '</span></div>' +
+              '<div style="background:var(--line);height:6px;border-radius:6px;overflow:hidden;margin-top:3px">' +
+                (d.views ? '<div style="width:' + Math.max(4, Math.round(((d.views || 0) / maxV) * 100)) + '%;height:100%;background:var(--brand)"></div>' : '') +
+              '</div></div>';
+          }).join('');
+        })() : '<p class="muted small">' + esc(ui('adm.mpNoTraffic')) + '</p>') +
       '</div>' +
     '</div>' +
     '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('adm.mpCompanies')) + '</h3>' +
@@ -708,11 +744,17 @@ export async function managePage() {
 
   main().querySelectorAll('[data-approve]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      try {
-        await api('/admin/jobs/' + b.getAttribute('data-approve') + '/review', { method: 'POST', body: { approve: true } });
-        toast(ui('adm.mpApproved'), 'success');
-        managePage();
-      } catch (err) { toast(err.message, 'error'); }
+      runOnce(b, async function () {
+        try {
+          await api('/admin/jobs/' + b.getAttribute('data-approve') + '/review', { method: 'POST', body: { approve: true } });
+          toast(ui('adm.mpApproved'), 'success');
+          rerenderManage();
+        } catch (err) {
+          const m = String((err && err.message) || '');
+          toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+          throw err;
+        }
+      });
     });
   });
   // رفض الإعلان: سبب اختياري (افتراضيًا نص السياسة) بدل ملاحظة ثابتة مابتتغيرش
@@ -726,12 +768,19 @@ export async function managePage() {
         onMount: function (root, close) {
           root.querySelector('#doReject').addEventListener('click', async function () {
             const note = (root.querySelector('#rejectNote').value || '').trim() || ui('adm.mpRejectNote');
+            const send = root.querySelector('#doReject');
+            if (send.disabled) return;
+            send.disabled = true;
             try {
               await api('/admin/jobs/' + b.getAttribute('data-reject') + '/review', { method: 'POST', body: { approve: false, note: note } });
               close();
               toast(ui('adm.mpRejected'), 'success');
-              managePage();
-            } catch (err) { toast(err.message, 'error'); }
+              rerenderManage();
+            } catch (err) {
+              const m = String((err && err.message) || '');
+              toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+              send.disabled = false;
+            }
           });
         }
       });
@@ -740,21 +789,38 @@ export async function managePage() {
   main().querySelectorAll('[data-verify]').forEach(function (b) {
     b.addEventListener('click', async function () {
       const turningOn = b.getAttribute('data-on') !== '1';
-      try {
-        await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: turningOn } });
-        toast(turningOn ? ui('adm.mpVerifiedToast') : ui('adm.mpUnverifiedToast'), 'success');
-        managePage();
-      } catch (err) { toast(err.message, 'error'); }
+      runOnce(b, async function () {
+        try {
+          await api('/admin/companies/' + b.getAttribute('data-verify'), { method: 'PATCH', body: { verified: turningOn } });
+          toast(turningOn ? ui('adm.mpVerifiedToast') : ui('adm.mpUnverifiedToast'), 'success');
+          rerenderManage();
+        } catch (err) {
+          const m = String((err && err.message) || '');
+          toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+          throw err;
+        }
+      });
     });
   });
   main().querySelectorAll('[data-premod]').forEach(function (b) {
     b.addEventListener('click', async function () {
       const turningOn = b.getAttribute('data-on') !== '1';
-      try {
-        await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: turningOn } });
-        toast(turningOn ? ui('adm.mpPreModOnToast') : ui('adm.mpPreModOffToast'), 'success');
-        managePage();
-      } catch (err) { toast(err.message, 'error'); }
+      // تعطيل المراجعة المسبقة معناه إعلانات الشركة تتنشر على طول — لازم تأكيد
+      if (!turningOn) {
+        const ok = await confirmDialog(ui('adm.mpPreModOffTitle'), ui('adm.mpPreModOffBody'), ui('adm.mpPreModOff'));
+        if (!ok) return;
+      }
+      runOnce(b, async function () {
+        try {
+          await api('/admin/companies/' + b.getAttribute('data-premod'), { method: 'PATCH', body: { preModeration: turningOn } });
+          toast(turningOn ? ui('adm.mpPreModOnToast') : ui('adm.mpPreModOffToast'), 'success');
+          rerenderManage();
+        } catch (err) {
+          const m = String((err && err.message) || '');
+          toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+          throw err;
+        }
+      });
     });
   });
   main().querySelectorAll('[data-delcompany]').forEach(function (b) {
@@ -766,11 +832,17 @@ export async function managePage() {
       const body = name ? ui('adm.mpDelBodyN', { name: name, n: jobs }) : ui('adm.mpDelBody');
       const ok = await confirmDialog(ui('adm.mpDelTitle'), body, ui('adm.mpDelete'));
       if (!ok) return;
-      try {
-        const res = await api('/admin/companies/' + b.getAttribute('data-delcompany'), { method: 'DELETE' });
-        toast(ui('adm.mpCompanyDeletedN', { n: (res && res.removedJobs) || 0 }), 'success');
-        managePage();
-      } catch (err) { toast(err.message, 'error'); }
+      runOnce(b, async function () {
+        try {
+          const res = await api('/admin/companies/' + b.getAttribute('data-delcompany'), { method: 'DELETE' });
+          toast(ui('adm.mpCompanyDeletedN', { n: (res && res.removedJobs) || 0 }), 'success');
+          rerenderManage();
+        } catch (err) {
+          const m = String((err && err.message) || '');
+          toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+          throw err;
+        }
+      });
     });
   });
   main().querySelectorAll('[data-reply]').forEach(function (b) {
@@ -783,6 +855,9 @@ export async function managePage() {
         footer: '<button class="btn btn-primary" id="sendReply">' + esc(ui('adm.send')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#sendReply').addEventListener('click', async function () {
+            const send = root.querySelector('#sendReply');
+            if (send.disabled) return;
+            send.disabled = true;
             try {
               await api('/admin/tickets/' + b.getAttribute('data-reply') + '/reply', {
                 method: 'POST',
@@ -790,13 +865,19 @@ export async function managePage() {
               });
               close();
               toast(ui('adm.mpReplySent'), 'success');
-              managePage();
-            } catch (err) { toast(err.message, 'error'); }
+              rerenderManage();
+            } catch (err) {
+              const m = String((err && err.message) || '');
+              toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+              send.disabled = false;
+            }
           });
         }
       });
     });
   });
+
+  if (mpScroll) { window.scrollTo(0, mpScroll); mpScroll = 0; }
 
   document.getElementById('addAdmin').addEventListener('click', function () {
     openModal({
@@ -807,6 +888,9 @@ export async function managePage() {
       footer: '<button class="btn btn-primary" id="doAddAdmin">' + esc(ui('adm.mpAssign')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('adm.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#doAddAdmin').addEventListener('click', async function () {
+          const send = root.querySelector('#doAddAdmin');
+          if (send.disabled) return;
+          send.disabled = true;
           try {
             await api('/admin/roles', {
               method: 'POST',
@@ -814,8 +898,12 @@ export async function managePage() {
             });
             close();
             toast(ui('adm.mpAdminAdded'), 'success');
-            managePage();
-          } catch (err) { toast(err.message, 'error'); }
+            rerenderManage();
+          } catch (err) {
+            const m = String((err && err.message) || '');
+            toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.mpActionFail'), 'error');
+            send.disabled = false;
+          }
         });
       }
     });
