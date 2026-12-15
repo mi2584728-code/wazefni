@@ -212,42 +212,92 @@ export async function dashboardPage() {
 
 export async function reportPage() {
   if (!guard()) return;
-  const [stats, insights] = await Promise.all([api('/employer/stats'), api('/employer/insights')]);
+  const [stats0, insights] = await Promise.all([api('/employer/stats'), api('/employer/insights')]);
+  let stats = stats0;
+  // فلتر الفترة: بيأثر على الطلبات بس — المشاهدات عدّاد من أول نشر
+  let days = 0;
+  const PERIODS = [
+    { d: 0, key: 'emp.rep.periodAll' },
+    { d: 365, key: 'emp.rep.periodYear' },
+    { d: 90, key: 'emp.rep.period90' },
+    { d: 30, key: 'emp.rep.period30' },
+    { d: 7, key: 'emp.rep.period7' }
+  ];
   const t = stats.totals;
   main().innerHTML =
     '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.rep.sub')) + '</p></div>' +
-      '<div class="row"><button class="btn btn-outline btn-sm" id="exportReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.export')) + '</button>' +
+      '<div class="row">' +
+      '<select class="select" id="repPeriod" style="max-width:170px">' +
+        PERIODS.map(function (p) { return '<option value="' + p.d + '">' + esc(ui(p.key)) + '</option>'; }).join('') +
+      '</select>' +
+      '<button class="btn btn-outline btn-sm" id="exportReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.export')) + '</button>' +
       '<button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/employer" data-link>' + esc(ui('emp.rep.back')) + '</a></div></div>' +
     '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || ui('emp.rep.companyFallback')) + '</h2>' +
       '<p class="muted small">' + esc(ui('emp.rep.date', { d: fmtDate(new Date().toISOString()) })) + '</p>' +
+      '<p class="small muted mb-0" id="repPeriodNote" hidden></p>' +
       '<div class="grid grid-3 mt-2">' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiPublished')) + '</div><div class="value">' + t.published + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiApplicants')) + '</div><div class="value">' + t.applicants + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiHired')) + '</div><div class="value">' + t.hired + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiApplicants')) + '</div><div class="value" id="kpiApplicants">' + t.applicants + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiHired')) + '</div><div class="value" id="kpiHired">' + t.hired + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiThisMonth')) + '</div><div class="value">' + insights.applicants.thisMonth + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiLastMonth')) + '</div><div class="value">' + insights.applicants.lastMonth + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiAvgResponse')) + '</div><div class="value">' +
           (insights.avgResponseHours === null ? '—' : esc(ui('emp.rep.hours', { n: insights.avgResponseHours }))) + '</div></div>' +
       '</div>' +
-      '<h3 class="mt-3">' + esc(ui('emp.rep.funnelTitle')) + '</h3>' +
+      '<div id="repTables"></div>' +
+    '</div>';
+
+  function tablesHtml(st) {
+    return '<h3 class="mt-3">' + esc(ui('emp.rep.funnelTitle')) + '</h3>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thStage')) + '</th><th>' + esc(ui('emp.rep.thCount')) + '</th></tr></thead><tbody>' +
-        stats.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, funnelBase(stats.funnel)) + '</td></tr>'; }).join('') +
+        st.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, funnelBase(st.funnel)) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
       '<h3 class="mt-3">' + esc(ui('emp.rep.byJobTitle')) + '</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thJob')) + '</th><th>' + esc(ui('emp.rep.thViews')) + '</th><th>' + esc(ui('emp.rep.thApplicants')) + '</th><th>' + esc(ui('emp.rep.thShortlisted')) + '</th><th>' + esc(ui('emp.rep.thHired')) + '</th></tr></thead><tbody>' +
-        stats.byJob.map(function (j) {
-          return '<tr><td>' + esc(j.title) + '</td><td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td></tr>';
-        }).join('') +
-      '</tbody></table></div>' +
-    '</div>';
+      (st.byJob.length
+        ? '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thJob')) + '</th><th>' + esc(ui('emp.rep.thStatus')) + '</th><th>' + esc(ui('emp.rep.thViews')) + '</th><th>' + esc(ui('emp.rep.thApplicants')) + '</th><th>' + esc(ui('emp.rep.thShortlisted')) + '</th><th>' + esc(ui('emp.rep.thHired')) + '</th></tr></thead><tbody>' +
+          st.byJob.map(function (j) {
+            return '<tr><td>' + esc(j.title) + '</td><td>' + statusChip(j.status) + '</td><td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td></tr>';
+          }).join('') +
+        '</tbody></table></div>'
+        : '<div class="empty">' + esc(ui('emp.rep.noJobs')) + ' <a href="/employer/jobs/new" data-link>' + esc(ui('emp.rep.publishOne')) + '</a></div>');
+  }
+  const tablesEl = document.getElementById('repTables');
+  tablesEl.innerHTML = tablesHtml(stats);
+
+  const periodSel = document.getElementById('repPeriod');
+  periodSel.addEventListener('change', async function () {
+    const want = Number(periodSel.value) || 0;
+    periodSel.disabled = true;
+    try {
+      const fresh = await api('/employer/stats' + (want ? '?days=' + want : ''));
+      // حماية من سباق الطلبات: لو المستخدم غيّر الفلتر تاني، تجاهل الرد القديم
+      if (Number(periodSel.value) !== want) return;
+      stats = fresh;
+      days = want;
+      document.getElementById('kpiApplicants').textContent = fresh.totals.applicants;
+      document.getElementById('kpiHired').textContent = fresh.totals.hired;
+      tablesEl.innerHTML = tablesHtml(fresh);
+      const note = document.getElementById('repPeriodNote');
+      note.hidden = !want;
+      note.textContent = want
+        ? ui('emp.rep.periodNote', { span: uiPlural('emp.rep.days', want) })
+        : '';
+    } catch (err) {
+      toast(err.message, 'error');
+      periodSel.value = String(days);
+    } finally {
+      periodSel.disabled = false;
+    }
+  });
+
   document.getElementById('printReport').addEventListener('click', function () { window.print(); });
   document.getElementById('exportReport').addEventListener('click', function () {
     if (!stats.byJob.length) { toast(ui('emp.rep.exportEmpty'), 'error'); return; }
     try {
       const a = document.createElement('a');
-      a.href = '/api/employer/report.csv';
+      a.href = '/api/employer/report.csv' + (days ? '?days=' + days : '');
       a.download = 'employer-report.csv';
       document.body.appendChild(a); a.click(); a.remove();
       toast(ui('emp.rep.exportedToast') + ' — ' + uiPlural('emp.rep.exportedChip', stats.byJob.length), 'success');
