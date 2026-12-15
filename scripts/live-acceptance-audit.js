@@ -7,7 +7,7 @@ const base = process.env.BASE || 'https://wazefni.onrender.com';
 const out = process.env.SHOTS || '/downloads/wz-acceptance';
 const limit = Math.min(45, Math.max(0, Number(process.env.MAX_PER_PAGE || 45) || 0));
 const plan = JSON.parse(fs.readFileSync(process.env.PLAN || path.join(__dirname,'live-acceptance-plan.json'), 'utf8'));
-const accept = route => plan.targets.some(x => (new URL(x.route,base)).pathname === route);
+const accept = route => plan.targets.some(x => (new URL(x.route,base)).pathname === route) || (plan.destinations||[]).includes(route);
 const selector = '#main button, #main a[href], #main [role=button], #main summary, #main input[type=checkbox], #main input[type=radio], #main select';
 const sleep = ms => new Promise(r => setTimeout(r,ms));
 fs.mkdirSync(out,{recursive:true});
@@ -63,7 +63,8 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
         const fixture=spec.fixtures?.find(f=>f.method===method&&f.path===u.pathname);
         if (fixture) { isolated.push([method,u.pathname]); return r.respond({status:fixture.status,contentType:'application/json',body:JSON.stringify(fixture.body)}); }
         if (method==='GET' && !u.pathname.startsWith('/api/')) return r.continue();
-        if (method==='GET' && (plan.safeReads||[]).includes(u.pathname)) return r.continue();
+        const safePrefix=(plan.safeReadPrefixes||[]).some(x=>u.pathname.startsWith(x));
+        if (method==='GET' && ((plan.safeReads||[]).includes(u.pathname) || safePrefix)) return r.continue();
         blocked.push([method,u.pathname]);
         return r.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Unavailable during read-only audit'})});
       });
@@ -107,6 +108,7 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           if(!pre) {row.reason='Control changed since baseline';continue;}
           blocked.length=0; isolated.length=0; errors.length=0;
           const expect=spec.expect?.[item.id];
+          const beforeH1=await p.$eval('#main h1',e=>e.textContent.trim()).catch(()=> '');
           const mark='[data-acceptance-target="1"]';
           if(item.tag==='select'&&!expect?.value) {row.reason='No verified option to select';continue;}
           if(item.tag==='select') await p.select(mark,expect.value);
@@ -128,8 +130,15 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           } else if (item.href && accept(target.pathname) && target.href!==base+spec.route) {
             await p.waitForFunction(({pathname,search})=>location.pathname===pathname&&new URLSearchParams(location.search).toString()===new URLSearchParams(search).toString(),{timeout:2500},{pathname:target.pathname,search:target.search});
             const destination=plan.targets.find(t=>new URL(t.route,base).pathname===target.pathname);
-            await p.waitForSelector(destination.ready,{visible:true,timeout:2500});
-            if(destination.title) await p.waitForFunction(title=>document.querySelector('#main h1')?.textContent.trim()===title,{timeout:2500},destination.title);
+            if (destination) {
+              await p.waitForSelector(destination.ready,{visible:true,timeout:2500});
+              if(destination.title) await p.waitForFunction(title=>document.querySelector('#main h1')?.textContent.trim()===title,{timeout:2500},destination.title);
+            } else {
+              await p.waitForFunction(prev => {
+                const h=document.querySelector('#main h1');
+                return !!(h && h.getClientRects().length && h.textContent.trim() && h.textContent.trim() !== prev);
+              },{timeout:3000},beforeH1);
+            }
             if (target.pathname==='/me/notifications') {
               await p.waitForFunction(query=>{
                 const p=new URLSearchParams(query);
@@ -150,7 +159,8 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           await p.screenshot({path:path.join(dir,row.screenshot)});
           if(proof && !blocked.length && !errors.length) {row.reason=proof;row.status=isolated.length||spec.fixtures?.length?'isolated':'live';}
           else if(blocked.length) row.reason='Audit guard blocked a request';
-          else row.reason='No expected result established from click';
+          else { row.reason='No expected result established from click';
+            if(process.env.DEBUG_ROW) console.error('DBG', JSON.stringify({i,label:item.label.slice(0,20),href:item.href,tag:item.tag,acc:item.href?accept(target.pathname):null,proof})); }
         } catch(e) {
           row.reason=e.message.split('\n')[0].slice(0,170);
           row.blocked=[...blocked];

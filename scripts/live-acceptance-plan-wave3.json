@@ -1,0 +1,87 @@
+{
+  "safeReads": [
+    "/api/auth/me",
+    "/api/health",
+    "/api/jobs/meta",
+    "/api/insights",
+    "/api/companies",
+    "/api/jobs/compare"
+  ],
+  "targets": [
+    {
+      "route": "/companies",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "الشركات",
+      "expect": {
+        "companySort": {
+          "value": "name",
+          "js": "(()=>{const s=document.querySelector('#companySort');if(!s||s.value!=='name')return false;const names=[...document.querySelectorAll('#main a[href^=\"/companies/\"] .h3, #main a[href^=\"/companies/\"] strong')].map(x=>x.textContent.trim()).filter(Boolean);return names.length>1&&names.every((v,i)=>i===0||names[i-1].localeCompare(v,'ar')<=0)})()"
+        }
+      }
+    },
+    {
+      "route": "/companies/com-1",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "مدى تك"
+    },
+    {
+      "route": "/companies/com-2",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "سوق بلس"
+    },
+    {
+      "route": "/companies/com-3",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "بيت التصميم"
+    },
+    {
+      "route": "/companies/com-4",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "النيل للاستشارات"
+    },
+    {
+      "route": "/companies/com-5",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "سماء للبيانات"
+    },
+    {
+      "route": "/companies/com-6",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "رواق التعليم"
+    },
+    {
+      "route": "/companies/com-7",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "أفق للخدمات اللوجستية"
+    },
+    {
+      "route": "/companies/com-8",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "نبض الصحة"
+    }
+  ],
+  "safeReadPrefixes": [
+    "/api/companies/",
+    "/api/p/",
+    "/api/public/jobs/"
+  ],
+  "destinations": [
+    "/companies/com-1",
+    "/companies/com-2",
+    "/companies/com-3",
+    "/companies/com-4",
+    "/companies/com-5",
+    "/companies/com-6",
+    "/companies/com-7",
+    "/companies/com-8"
+  ]
+}
