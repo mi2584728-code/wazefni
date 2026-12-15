@@ -5,7 +5,8 @@ const path = require('node:path');
 const puppeteer = require('puppeteer');
 const base = process.env.BASE || 'https://wazefni.onrender.com';
 const out = process.env.SHOTS || '/downloads/wz-acceptance';
-const limit = Math.min(45, Math.max(0, Number(process.env.MAX_PER_PAGE || 45) || 0));
+const limit = Math.max(0, Number(process.env.MAX_PER_PAGE || 45) || 0);
+const startAt = Math.max(0, Number(process.env.START_AT || 0) || 0);
 const plan = JSON.parse(fs.readFileSync(process.env.PLAN || path.join(__dirname,'live-acceptance-plan.json'), 'utf8'));
 const accept = route => plan.targets.some(x => (new URL(x.route,base)).pathname === route) || (plan.destinations||[]).includes(route);
 const selector = '#main button, #main a[href], #main [role=button], #main summary, #main input[type=checkbox], #main input[type=radio], #main select';
@@ -116,7 +117,8 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
       for (let i=0;i<items.length;i++) {
         const item=items[i];
         const row={i,...item,status:'unverified',reason:'Not covered'}; rows.push(row);
-        if(i>=limit || item.disabled) {row.reason=i>=limit?'45-item cap':'Disabled at baseline';continue;}
+        if(i<startAt) {row.reason='Outside this slice';continue;}
+        if(i>=startAt+limit || item.disabled) {row.reason=i>=startAt+limit?'Outside this slice':'Disabled at baseline';continue;}
         const target=new URL(item.href || spec.route,base);
         if(item.href && (target.origin!==base || target.protocol!=='https:' && target.protocol!=='http:')) {row.reason='External destination not opened';continue;}
         try {
