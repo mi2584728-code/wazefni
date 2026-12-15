@@ -219,7 +219,7 @@ export const STRINGS = {
   'emp.app.selHiddenOne': { ar: '— منهم واحد مش ظاهر في الفلتر الحالي', en: '— one of them is hidden by the current filter' },
   'emp.app.selHidden': { ar: '— منهم {n} مش ظاهرين في الفلتر الحالي', en: '— {n} of them are hidden by the current filter' },
   'emp.app.bulkTitle': { ar: 'نقل المتقدمين', en: 'Move applicants' },
-  'emp.app.bulkBody': { ar: 'هننقل {n} متقدم لمرحلة «{to}». تحب تكمل؟', en: 'Move {n} applicants to "{to}". Continue?' },
+  'emp.app.bulkBody': { ar: 'هننقل الطلبات المحددة ({n}) لمرحلة «{to}». تحب تكمل؟', en: 'Move the selected applications ({n}) to "{to}". Continue?' },
   'emp.app.bulkOk': { ar: 'انقل', en: 'Move' },
   'emp.app.pickFirst': { ar: 'اختار متقدمين الأول', en: 'Select applicants first' },
   'emp.app.bulkFailed': { ar: 'مش عارف ينقل المتقدمين — محدش اتغيّر', en: 'Could not move the applicants — nothing changed' },
