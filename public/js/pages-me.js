@@ -2084,7 +2084,20 @@ export async function messagesPage(ctx) {
 
 export async function settingsPage() {
   if (!requireRole()) return;
-  const [prefs, blocks] = await Promise.all([api('/me/notification-settings'), api('/me/blocks')]);
+  let prefs, blocks;
+  try {
+    const res = await Promise.all([api('/me/notification-settings'), api('/me/blocks')]);
+    prefs = res[0]; blocks = res[1];
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.st.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('me.st.loadFailBody')) + '</p>' +
+      '<button class="btn btn-primary" id="stRetry" data-retry>' + esc(ui('me.st.retry')) + '</button></div>';
+    const r = document.getElementById('stRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; settingsPage(); });
+    return;
+  }
   const labels = {
     application: ui('me.st.prefApplication'), message: ui('me.st.prefMessage'), job: ui('me.st.prefJob'),
     interview: ui('me.st.prefInterview'), system: ui('me.st.prefSystem')
@@ -2189,7 +2202,8 @@ export async function settingsPage() {
       toast(ui('me.st.prefsToast'), 'success');
     } catch (err) {
       if (stateEl) stateEl.textContent = '';
-      toast(err.message, 'error');
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.prefsFail'), 'error');
       // الزراير ترجع للحالة المخزنة فعلًا بدل ما تفضل مقلوبة
       try { paintPrefs((await api('/me/notification-settings')).settings); } catch (e2) {}
     } finally {
@@ -2209,13 +2223,21 @@ export async function settingsPage() {
           '<div class="field"><label>' + esc(ui('me.st.disableHint')) + '</label>' +
             '<input class="input" id="twoFaDisableCode" maxlength="8" placeholder="123456" /></div>' +
           '<button class="btn btn-outline btn-sm" id="twoFaDisable">' + esc(ui('me.st.disable2fa')) + '</button>';
-        document.getElementById('twoFaDisable').addEventListener('click', async function () {
-          const code = document.getElementById('twoFaDisableCode').value;
+        document.getElementById('twoFaDisable').addEventListener('click', async function (e) {
+          const btn = e.currentTarget;
+          const code = document.getElementById('twoFaDisableCode').value.trim();
+          if (!code) { toast(ui('me.st.needCode'), 'error'); document.getElementById('twoFaDisableCode').focus(); return; }
+          if (btn.disabled) return;
+          btn.disabled = true;
           try {
             await api('/me/2fa/disable', { method: 'POST', body: { code: code } });
             toast(ui('me.st.twoFaDisabledToast'), 'success');
             renderTwoFa();
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) {
+            const m = String((err && err.message) || '');
+            toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.twoFaFail'), 'error');
+            btn.disabled = false;
+          }
         });
       } else {
         twoFaBox.innerHTML = '<button class="btn btn-primary btn-sm" id="twoFaStart">' + esc(ui('me.st.enable2fa')) + '</button>';
@@ -2230,20 +2252,53 @@ export async function settingsPage() {
               '<div class="field"><label>' + esc(ui('me.st.twoFaStep2')) + '</label>' +
                 '<input class="input" id="twoFaEnableCode" maxlength="8" inputmode="numeric" placeholder="123456" /></div>' +
               '<button class="btn btn-primary btn-sm" id="twoFaConfirm">' + esc(ui('me.st.confirm2fa')) + '</button>';
-            document.getElementById('twoFaConfirm').addEventListener('click', async function () {
-              const code = document.getElementById('twoFaEnableCode').value;
+            document.getElementById('twoFaConfirm').addEventListener('click', async function (e) {
+              const btn = e.currentTarget;
+              const code = document.getElementById('twoFaEnableCode').value.trim();
+              if (!code) { toast(ui('me.st.needCode'), 'error'); document.getElementById('twoFaEnableCode').focus(); return; }
+              if (btn.disabled) return;
+              btn.disabled = true;
               try {
                 const done = await api('/me/2fa/enable', { method: 'POST', body: { code: code } });
+                const codes = (done.recoveryCodes || []).join(' · ');
                 twoFaBox.innerHTML = '<p class="small"><span class="badge badge-green">' + esc(ui('me.st.enabled')) + '</span></p>' +
+                  '<p class="small" style="color:var(--danger)"><strong>' + esc(ui('me.st.recoveryWarn')) + '</strong></p>' +
                   '<p class="small">' + esc(ui('me.st.recoveryNote')) + '</p>' +
-                  '<p class="small"><code style="user-select:all">' + done.recoveryCodes.join(' · ') + '</code></p>';
-              } catch (err) { toast(err.message, 'error'); }
+                  '<p class="small"><code id="recoveryCodes" style="user-select:all">' + esc(codes) + '</code></p>' +
+                  '<button class="btn btn-outline btn-sm" id="copyRecovery">' + esc(ui('me.st.copyRecovery')) + '</button>';
+                const copyBtn = document.getElementById('copyRecovery');
+                if (copyBtn) copyBtn.addEventListener('click', async function () {
+                  try {
+                    await navigator.clipboard.writeText(codes);
+                    toast(ui('me.st.recoveryCopied'), 'success');
+                  } catch (e2) {
+                    openModal({
+                      title: ui('me.st.recoveryTitle'),
+                      body: '<p class="small muted">' + esc(ui('me.st.copyBody')) + '</p>' +
+                        '<input class="input" id="recBox" readonly value="' + esc(codes) + '" dir="ltr" />',
+                      footer: '<button class="btn btn-primary btn-sm" data-close>' + esc(ui('common.close')) + '</button>',
+                      onMount: function (root) {
+                        const box = root.querySelector('#recBox');
+                        if (box) { box.focus(); box.select(); }
+                      }
+                    });
+                  }
+                });
+              } catch (err) {
+                const m = String((err && err.message) || '');
+                toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.twoFaFail'), 'error');
+                btn.disabled = false;
+              }
             });
           } catch (err) { toast(err.message, 'error'); }
         });
       }
     } catch (err) {
-      twoFaBox.innerHTML = '<p class="small error-text">' + esc(err.message) + '</p>';
+      const m = String((err && err.message) || '');
+      twoFaBox.innerHTML = '<p class="small error-text">' + esc(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.twoFaLoadFail')) + '</p>' +
+        '<button class="btn btn-outline btn-sm" id="twoFaRetry">' + esc(ui('me.st.retry')) + '</button>';
+      const r = document.getElementById('twoFaRetry');
+      if (r) r.addEventListener('click', function () { r.disabled = true; renderTwoFa(); });
     }
   }
   renderTwoFa();
@@ -2285,7 +2340,8 @@ export async function settingsPage() {
   const installBtn = document.getElementById('installApp');
   if (installBtn) installBtn.addEventListener('click', function () {
     if (!window.__wz || !window.__wz.install || !window.__wz.install()) {
-      toast(ui('me.st.installHint'), 'success');
+      // ده تلميح مش نجاح — كان بيطلع بتوست أخضر كأن حاجة اتعملت
+      toast(ui('me.st.installHint'));
     }
   });
 
@@ -2318,7 +2374,8 @@ export async function settingsPage() {
       state.user = res.user;
       toast(ui('me.st.hideToast'), 'success');
     } catch (err) {
-      toast(err.message, 'error');
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.hideFail'), 'error');
       // رجّع التشيك بوكسات للحالة المخزنة على السيرفر
       const saved = (state.user && state.user.hiddenSections) || [];
       document.querySelectorAll('[data-hide]').forEach(function (c) {
@@ -2331,11 +2388,17 @@ export async function settingsPage() {
 
   document.querySelectorAll('[data-unblock]').forEach(function (b) {
     b.addEventListener('click', async function () {
+      if (b.disabled) return;
+      b.disabled = true;
       try {
         await api('/me/blocks/' + b.getAttribute('data-unblock'), { method: 'DELETE' });
         toast(ui('me.st.unblockToast'), 'success');
         settingsPage();
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) {
+        const m = String((err && err.message) || '');
+        toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.unblockFail'), 'error');
+        b.disabled = false;
+      }
     });
   });
 }
