@@ -1846,15 +1846,32 @@ export async function embedPage(ctx) {
 
   document.getElementById('embedForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    const body = formData(e.target);
+    const form = e.target;
+    const btn = form.querySelector('button[type=submit]');
+    // الزرار بيتقفل وقت الإرسال عشان الضغط مرتين ما يبعتش طلبين
+    if (btn.disabled) return;
+    const body = formData(form);
     body.jobId = j.id;
+    const email = String(body.email || '').trim();
+    btn.disabled = true;
+    const original = btn.textContent;
+    btn.textContent = t('pub.emb.sending');
+    document.getElementById('embedMsg').innerHTML = '';
     try {
       const res = await api('/public/apply', { method: 'POST', body: body });
       document.getElementById('embedMsg').innerHTML =
         '<div class="card mb-2" style="background:var(--brand-100)"><strong>' + esc(t('pub.emb.sent')) + '</strong>' +
-        '<div class="small">' + esc(t('pub.emb.sentBody')) + ' ' + (res.created ? esc(t('pub.emb.sentCreated')) : '') + '</div></div>';
-      e.target.querySelector('button[type=submit]').disabled = true;
+        '<div class="small">' + esc(t('pub.emb.sentBody', { email: email })) + '</div></div>';
+      btn.textContent = t('pub.emb.sentBtn');
+      Array.prototype.forEach.call(form.querySelectorAll('input, textarea'), function (f) { f.readOnly = true; });
+      // لينك المتابعة للسجل: الحساب اللي بيتعمل من النموذج ملوش كلمة سر معروفة للمتقدم
+      const box = document.getElementById('embedMsg');
+      if (res && res.created) {
+        box.insertAdjacentHTML('beforeend', '<p class="small muted">' + esc(t('pub.emb.sentCreated')) + '</p>');
+      }
     } catch (err) {
+      btn.disabled = false;
+      btn.textContent = original;
       document.getElementById('embedMsg').innerHTML = '<div class="error-text mb-1">' + esc(err.message) + '</div>';
     }
   });

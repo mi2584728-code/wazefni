@@ -536,6 +536,8 @@ export function resolveRoute() {
     if (ok) { match = { handler: r.handler, params: params, pattern: r.pattern }; break; }
   }
   const main = document.getElementById('main');
+  // embed-mode بيتشال مع كل تنقّل — قبل كده كان بيفضل على body فالتطبيق كله يبقى من غير هيدر/فوتر
+  document.body.classList.remove('embed-mode');
   if (!match) {
     main.innerHTML = '<div class="empty"><div class="icon">🔍</div><h2>' + esc(_t('err.notFoundTitle')) + '</h2>' +
       '<p>' + esc(_t('err.notFoundBody')) + '</p><a class="btn btn-primary" href="/" data-link>' + esc(_t('chrome.home')) + '</a></div>';
