@@ -1,0 +1,40 @@
+{
+  "safeReads": [
+    "/api/auth/me",
+    "/api/health",
+    "/api/jobs",
+    "/api/jobs/compare"
+  ],
+  "safeReadPrefixes": [
+    "/api/p/",
+    "/api/public/jobs/",
+    "/api/jobs/",
+    "/api/companies/"
+  ],
+  "destinations": [
+    "/p/usr-seeker-1",
+    "/jobs",
+    "/compare",
+    "/embed/job-128",
+    "/register",
+    "/login",
+    "/companies/com-1"
+  ],
+  "targets": [
+    {
+      "route": "/p/usr-seeker-1",
+      "role": "visitor",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/compare?ids=job-128,job-100",
+      "role": "visitor",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/embed/job-128",
+      "role": "visitor",
+      "ready": "#main"
+    }
+  ]
+}
