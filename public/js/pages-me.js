@@ -1555,11 +1555,32 @@ export async function messagesPage(ctx) {
       '<label class="btn btn-ghost btn-sm" style="cursor:pointer" title="' + esc(ui('me.msg.attach')) + '">' + icon('upload', 16) +
         '<input type="file" id="msgFiles" multiple style="display:none" /></label>' +
       '<button class="btn btn-primary" type="submit">' + esc(ui('me.msg.send')) + '</button>' +
-    '</form>';
+    '</form>' +
+    '<div class="row small muted" id="attachBar" style="padding:0 16px 10px;gap:8px;display:none">' +
+      '<span id="attachNames"></span>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="clearAttach">' + esc(ui('me.msg.clearAttach')) + '</button></div>';
 
   const box = document.getElementById('chatMessages');
   box.scrollTop = box.scrollHeight;
   const input = document.querySelector('#msgForm [name=body]');
+
+  // شريط المرفقات: يعرض أسماء الملفات المختارة ويسمح بشيلها قبل الإرسال
+  const attachBar = document.getElementById('attachBar');
+  const attachNames = document.getElementById('attachNames');
+  function paintAttach() {
+    const fi = document.getElementById('msgFiles');
+    const files = fi && fi.files ? Array.from(fi.files) : [];
+    if (!files.length) { attachBar.style.display = 'none'; attachNames.textContent = ''; return; }
+    attachBar.style.display = 'flex';
+    attachNames.textContent = ui('me.msg.attachChosen', { n: files.length, list: files.map(function (f) { return f.name; }).join('، ') });
+  }
+  document.getElementById('msgFiles').addEventListener('change', paintAttach);
+  document.getElementById('clearAttach').addEventListener('click', function () {
+    const fi = document.getElementById('msgFiles');
+    if (fi) fi.value = '';
+    paintAttach();
+  });
+  paintAttach();
 
   // قوالب الرسائل
   const tpls = await api('/me/message-templates').catch(function () { return { templates: [], defaults: [] }; });
@@ -1728,6 +1749,9 @@ export async function messagesPage(ctx) {
         res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
       }
       input.value = '';
+      const fi2 = document.getElementById('msgFiles');
+      if (fi2) fi2.value = '';
+      paintAttach();
       if (res && res.skipped && res.skipped.length) toast(ui('me.msg.skipped', { list: res.skipped.join('، ') }), 'error');
       box.insertAdjacentHTML('beforeend', msgBubbleHtml({ id: res.message.id, body: res.message.body, mine: true, createdAt: res.message.createdAt, attachments: res.message.attachments }));
       bindBubbles(box.lastElementChild);

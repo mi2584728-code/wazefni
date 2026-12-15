@@ -1988,6 +1988,8 @@ export const STRINGS = {
   'me.msg.tplPick': { ar: 'قالب رسالة…', en: 'Message template…' },
   'me.msg.tplReady': { ar: '{t} (جاهز)', en: '{t} (ready)' },
   'me.msg.writeMsg': { ar: 'اكتب رسالة...', en: 'Write a message...' },
+  'me.msg.attachChosen': { ar: 'هيتبعت مع الرسالة: {list}', en: 'Will be sent with the message: {list}' },
+  'me.msg.clearAttach': { ar: 'شيل المرفقات', en: 'Remove attachments' },
   'me.msg.attach': { ar: 'إرفاق ملف', en: 'Attach a file' },
   'me.msg.send': { ar: 'إرسال', en: 'Send' },
   'me.msg.infoTitle': { ar: 'معلومات المحادثة', en: 'Conversation info' },
