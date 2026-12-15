@@ -1801,20 +1801,37 @@ export async function interviewsPage() {
 // ============================================================
 // عروض العمل: اللي بعتّه للمتقدمين وحالته
 // ============================================================
+// الفلاتر بتفضل زي ما هي بعد أي إجراء (تمديد/إلغاء)
+let ofState = { filter: 'all', q: '', sort: 'new' };
+
 export async function offersPage() {
   if (!guard()) return;
-  const data = await api('/offers');
+  let data;
+  try {
+    data = await api('/offers');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.of.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="ofRetry">' + esc(ui('emp.of.retry')) + '</button></div>';
+    const r = document.getElementById('ofRetry');
+    if (r) r.addEventListener('click', function () { offersPage(); });
+    return;
+  }
   const list = data.offers || [];
-  const chips = { sent: 'chip-info', pending: 'chip-info', accepted: 'chip-brand', declined: 'chip-danger', cancelled: 'chip-danger', expired: 'chip' };
+  const chips = { sent: 'chip-info', pending: 'chip-info', accepted: 'chip-brand', declined: 'chip-danger', cancelled: 'chip-danger', expired: 'chip-danger' };
   const labels = {
     sent: ui('emp.of.stSent'), pending: ui('emp.of.stSent'), accepted: ui('emp.of.stAccepted'),
     declined: ui('emp.of.stDeclined'), cancelled: ui('emp.of.stCancelled'), expired: ui('emp.of.stExpired')
   };
-  let filter = 'all';
-  let q = '';
-  let sort = 'new';
+  let filter = ofState.filter || 'all';
+  let q = ofState.q || '';
+  let sort = ofState.sort || 'new';
 
-  const pendingCount = list.filter(function (o) { return o.status === 'sent' || o.status === 'pending'; }).length;
+  // العرض اللي فات ميعاده مكانش بيتحسب في «منتهية» ولا كان ليه فلتر،
+  // والشيب كان بيقول «اتبعت» والخانة اللي جنبه «انتهى» في نفس السطر
+  const isOpenStatus = function (o) { return o.status === 'sent' || o.status === 'pending'; };
+  const expiredCount = list.filter(function (o) { return isOpenStatus(o) && o.expired; }).length;
+  const pendingCount = list.filter(function (o) { return isOpenStatus(o) && !o.expired; }).length;
   const acceptedCount = list.filter(function (o) { return o.status === 'accepted'; }).length;
   const declinedCount = list.filter(function (o) { return o.status === 'declined'; }).length;
   const cancelledCount = list.filter(function (o) { return o.status === 'cancelled'; }).length;
@@ -1834,6 +1851,7 @@ export async function offersPage() {
       '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiAccepted')) + '</div><div class="value">' + acceptedCount + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiDeclined')) + '</div><div class="value">' + declinedCount + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiCancelled')) + '</div><div class="value">' + cancelledCount + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.of.kpiExpired')) + '</div><div class="value">' + expiredCount + '</div></div>' +
     '</div>' +
     '<div class="card mb-2"><div class="row">' +
       '<select class="select" id="offerFilter" style="max-width:190px">' +
@@ -1842,6 +1860,7 @@ export async function offersPage() {
         '<option value="accepted">' + esc(ui('emp.of.stAccepted')) + '</option>' +
         '<option value="declined">' + esc(ui('emp.of.stDeclined')) + '</option>' +
         '<option value="cancelled">' + esc(ui('emp.of.stCancelled')) + '</option>' +
+        '<option value="expired">' + esc(ui('emp.of.stExpired')) + '</option>' +
       '</select>' +
       '<input class="input" id="offerSearch" placeholder="' + esc(ui('emp.of.searchPlaceholder')) + '" style="max-width:230px" />' +
       '<select class="select" id="offerSort" style="max-width:190px">' +
@@ -1857,7 +1876,9 @@ export async function offersPage() {
   function render() {
     let rows = list.slice();
     if (filter !== 'all') rows = rows.filter(function (o) {
-      return filter === 'sent' ? (o.status === 'sent' || o.status === 'pending') : o.status === filter;
+      if (filter === 'sent') return isOpenStatus(o) && !o.expired;
+      if (filter === 'expired') return isOpenStatus(o) && !!o.expired;
+      return o.status === filter;
     });
     if (q) {
       const term = q.toLowerCase();
@@ -1878,14 +1899,15 @@ export async function offersPage() {
     }
     body.innerHTML = rows.map(function (o) {
       const left = daysLeft(o.expiresAt);
-      const isOpen = o.status === 'sent' || o.status === 'pending';
+      const isOpen = isOpenStatus(o);
+      const shownStatus = isOpen && o.expired ? 'expired' : o.status;
       const expiry = isOpen && left !== null
         ? (left === 0 ? '<span class="chip chip-danger">' + esc(ui('emp.of.expired')) + '</span>' : '<span class="small muted">' + esc(ui('emp.of.daysLeft', { n: uiPlural('emp.of.days', left) })) + '</span>')
         : (o.respondedAt ? '<span class="small muted">' + esc(fmtRelative(o.respondedAt)) + '</span>' : '<span class="small muted">—</span>');
       return '<tr><td data-label="' + esc(ui('emp.of.thApplicant')) + '"><strong>' + esc(o.seekerName || ui('emp.of.unknownApplicant')) + '</strong></td>' +
         '<td class="small" data-label="' + esc(ui('emp.of.thJob')) + '">' + esc((o.job && o.job.title) || '') + '</td>' +
         '<td class="small" data-label="' + esc(ui('emp.of.thSalary')) + '">' + (o.salary ? esc(fmtSalary(o.salary)) : '—') + '</td>' +
-        '<td data-label="' + esc(ui('emp.of.thStatus')) + '"><span class="chip ' + (chips[o.status] || 'chip') + '">' + (labels[o.status] || o.status) + '</span></td>' +
+        '<td data-label="' + esc(ui('emp.of.thStatus')) + '"><span class="chip ' + (chips[shownStatus] || 'chip') + '">' + (labels[shownStatus] || shownStatus) + '</span></td>' +
         '<td class="small muted" data-label="' + esc(ui('emp.of.thCreated')) + '">' + esc(fmtDate(o.createdAt)) + '</td>' +
         '<td data-label="' + esc(ui('emp.of.thReply')) + '">' + expiry + '</td>' +
         '<td class="nowrap actions" data-label=""><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">' + esc(ui('emp.of.details')) + '</button>' +
@@ -1956,18 +1978,19 @@ export async function offersPage() {
         if (!ok) return;
         try {
           await api('/offers/' + b.getAttribute('data-cancel-offer') + '/cancel', { method: 'POST', body: {} });
-          toast(ui('emp.of.cancelledToast'));
+          toast(ui('emp.of.cancelledToast'), 'success');
           offersPage();
-        } catch (err) { toast(err.message || ui('emp.of.cancelFailedToast')); }
+        } catch (err) { toast(err.message || ui('emp.of.cancelFailedToast'), 'error'); }
       });
     });
   }
 
-  document.getElementById('offerFilter').addEventListener('change', function (e) { filter = e.target.value; render(); });
-  document.getElementById('offerSort').addEventListener('change', function (e) { sort = e.target.value; render(); });
-  document.getElementById('offerSearch').addEventListener('input', function (e) { q = e.target.value.trim(); render(); });
+  document.getElementById('offerFilter').addEventListener('change', function (e) { filter = e.target.value; ofState.filter = filter; render(); });
+  document.getElementById('offerSort').addEventListener('change', function (e) { sort = e.target.value; ofState.sort = sort; render(); });
+  document.getElementById('offerSearch').addEventListener('input', function (e) { q = e.target.value.trim(); ofState.q = q; render(); });
   document.getElementById('offerReset').addEventListener('click', function () {
     filter = 'all'; q = ''; sort = 'new';
+    ofState = { filter: 'all', q: '', sort: 'new' };
     document.getElementById('offerFilter').value = 'all';
     document.getElementById('offerSort').value = 'new';
     document.getElementById('offerSearch').value = '';
@@ -1975,6 +1998,10 @@ export async function offersPage() {
     toast(ui('emp.of.filtersCleared'));
   });
 
+  // القيم المحفوظة تتحط في الفلاتر قبل أول رسم
+  document.getElementById('offerFilter').value = filter;
+  document.getElementById('offerSort').value = sort;
+  document.getElementById('offerSearch').value = q;
   render();
 }
 
