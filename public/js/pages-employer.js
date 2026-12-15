@@ -1627,7 +1627,8 @@ export async function offersPage() {
         '<td class="small muted" data-label="' + esc(ui('emp.of.thCreated')) + '">' + esc(fmtDate(o.createdAt)) + '</td>' +
         '<td data-label="' + esc(ui('emp.of.thReply')) + '">' + expiry + '</td>' +
         '<td class="nowrap actions" data-label=""><button class="btn btn-outline btn-sm" data-offer="' + esc(o.id) + '">' + esc(ui('emp.of.details')) + '</button>' +
-          (isOpen ? ' <button class="btn btn-ghost btn-sm" data-cancel-offer="' + esc(o.id) + '" style="color:var(--danger)">' + esc(ui('emp.of.cancel')) + '</button>' : '') +
+          (isOpen ? ' <button class="btn btn-ghost btn-sm" data-extend-offer="' + esc(o.id) + '">' + esc(ui('emp.of.extend')) + '</button>' +
+            ' <button class="btn btn-ghost btn-sm" data-cancel-offer="' + esc(o.id) + '" style="color:var(--danger)">' + esc(ui('emp.of.cancel')) + '</button>' : '') +
         '</td></tr>';
     }).join('');
     bind();
@@ -1653,6 +1654,38 @@ export async function offersPage() {
         } catch (err) { toast(err.message, 'error'); }
       });
     });
+    // تمديد العرض: مدة من 1 لـ30 يوم، والسيرفر بيحسب الميعاد من الأبعد (دلوقتي أو الميعاد الحالي)
+    main().querySelectorAll('[data-extend-offer]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const id = b.getAttribute('data-extend-offer');
+        openModal({
+          title: ui('emp.of.extendTitle'),
+          body: '<p class="small muted">' + esc(ui('emp.of.extendBody')) + '</p>' +
+            '<div class="field"><label>' + esc(ui('emp.of.extendDays')) + '</label>' +
+            '<select class="select" id="extDays">' +
+              '<option value="7">7</option><option value="14">14</option><option value="30">30</option>' +
+            '</select></div>',
+          footer: '<button class="btn btn-primary" id="doExtend">' + esc(ui('emp.of.extend')) + '</button>' +
+                  '<button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
+          onMount: function (root, close) {
+            const btn = root.querySelector('#doExtend');
+            btn.addEventListener('click', async function () {
+              btn.disabled = true;
+              try {
+                const res = await api('/offers/' + id + '/extend', { method: 'POST', body: { days: Number(root.querySelector('#extDays').value) } });
+                close();
+                toast(ui('emp.of.extendedToast', { date: fmtDate(res.offer.expiresAt) }), 'success');
+                offersPage();
+              } catch (err) {
+                toast(err.message, 'error');
+                btn.disabled = false;
+              }
+            });
+          }
+        });
+      });
+    });
+
     main().querySelectorAll('[data-cancel-offer]').forEach(function (b) {
       b.addEventListener('click', async function () {
         const ok = await confirmDialog(ui('emp.of.cancelTitle'), ui('emp.of.cancelBody'), ui('emp.of.cancelOk'));
