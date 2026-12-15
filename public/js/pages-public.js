@@ -1501,8 +1501,24 @@ export async function registerPage() {
 // ---------- الملف العام للباحث ----------
 
 export async function publicProfilePage(ctx) {
-  const data = await api('/p/' + ctx.params.id);
-  const p = data.profile;
+  const id = ctx && ctx.params ? ctx.params.id : '';
+  let data;
+  try {
+    data = await api('/p/' + id);
+  } catch (err) {
+    // اللينك العام بيتشارك بره التطبيق — أي لينك غلط لازم يقول «الملف غير موجود» مش شاشة بيضاء
+    const missing = /مش موجود|غير موجود|404/.test(String(err.message || ''));
+    main().innerHTML = '<div class="empty"><h2>' + esc(t(missing ? 'pub.pf.notFound' : 'pub.pf.loadErr')) + '</h2>' +
+      // «الملف غير موجود» جاية في العنوان، فمش محتاجة تتكرر في سطر تحته
+      (missing ? '' : '<p>' + esc(err.message || '') + '</p>') + '<div class="row" style="justify-content:center">' +
+      (missing ? '' : '<button class="btn btn-primary" id="pfRetry">' + esc(t('pub.pf.retry')) + '</button>') +
+      '<a class="btn btn-outline" href="/jobs" data-link>' + esc(t('pub.pf.seeJobs')) + '</a></div></div>';
+    const r = document.getElementById('pfRetry');
+    if (r) r.addEventListener('click', function () { publicProfilePage(ctx); });
+    return;
+  }
+  const p = data.profile || {};
+  const subtitle = [p.title, p.city].filter(Boolean).join(' · ');
   main().innerHTML =
     '<div class="card">' +
       '<div class="row">' +
@@ -1511,10 +1527,10 @@ export async function publicProfilePage(ctx) {
           : avatar({ name: p.name, avatarColor: '#0e7c66' }, 'lg')) +
         '<div style="flex:1">' +
           '<h1 class="mb-0">' + esc(p.name) + '</h1>' +
-          '<div class="muted">' + esc(p.title || '') + ' · ' + esc(p.city || '') + '</div>' +
+          (subtitle ? '<div class="muted">' + esc(subtitle) + '</div>' : '') +
           '<div class="row mt-1">' +
             (p.openToWork ? '<span class="chip chip-brand">' + esc(t('pub.pf.openToWork')) + '</span>' : '<span class="chip">' + esc(t('pub.pf.notAvailable')) + '</span>') +
-            '<span class="chip">' + esc(arPhrase(p.years, t('pub.pf.yearOne'), t('pub.pf.yearTwo'), t('pub.pf.yearMany'))) + '</span>' +
+            '<span class="chip">' + esc(p.years ? arPhrase(p.years, t('pub.pf.yearOne'), t('pub.pf.yearTwo'), t('pub.pf.yearMany')) : t('pub.pf.noYears')) + '</span>' +
             '<span class="chip">' + esc(t('pub.pf.completeness', { n: LRI + p.completeness + '%' + PDI })) + '</span>' +
           '</div>' +
         '</div>' +
@@ -1525,6 +1541,10 @@ export async function publicProfilePage(ctx) {
           (p.contact.phone ? '<span class="chip" dir="ltr">' + esc(p.contact.phone) + '</span>' : '') + '</div>'
         : (p.contactHidden ? '<p class="small muted mt-2">' + esc(t('pub.pf.contactHidden')) + '</p>' : '')) +
       (p.videoUrl ? '<div class="mt-2"><a class="btn btn-outline btn-sm" href="' + esc(p.videoUrl) + '" target="_blank" rel="noopener">' + esc(t('pub.pf.video')) + '</a></div>' : '') +
+      // صاحب عمل مقيّد بيشوف ملف ناقص — لازم يعرف السبب بدل ما يفتكر إن المتقدم فاضي
+      (p.restricted ? '<p class="small mt-2" style="color:var(--danger)">' + esc(t('pub.pf.restricted')) + '</p>' : '') +
+      // صاحب الملف نفسه بيشوف إيه اللي مخفي عن أصحاب العمل
+      ((p.hiddenSections || []).length ? '<p class="small muted mt-2">' + esc(t('pub.pf.hiddenNote', { list: p.hiddenSections.map(function (k) { return t('pub.pf.sec_' + k); }).join('، ') })) + '</p>' : '') +
     '</div>' +
     (p.bio ? '<div class="card mt-2"><h2>' + esc(t('pub.pf.bio')) + '</h2><p>' + esc(p.bio) + '</p></div>' : '') +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
@@ -1536,9 +1556,17 @@ export async function publicProfilePage(ctx) {
         }).join('') + '</ul>' : '<p class="muted small">' + esc(t('pub.pf.noExp')) + '</p>') +
       '</div>' +
       '<div class="stack">' +
-        '<div class="card"><h3>' + esc(t('pub.pf.skills')) + '</h3><div class="job-tags">' +
-          (p.skills || []).map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') +
-        '</div></div>' +
+        '<div class="card"><h3>' + esc(t('pub.pf.skills')) + '</h3>' +
+          ((p.skills || []).length
+            ? '<div class="job-tags">' + p.skills.map(function (s) { return '<span class="chip chip-brand">' + esc(skillLabel(s)) + '</span>'; }).join('') + '</div>'
+            : '<p class="muted small">' + esc(t('pub.pf.noSkills')) + '</p>') +
+        '</div>' +
+        ((p.links || []).length ? '<div class="card"><h3>' + esc(t('pub.pf.links')) + '</h3><ul class="small">' +
+          p.links.map(function (l) {
+            const url = String(l.url || '');
+            const safe = /^https?:\/\//i.test(url) ? url : '';
+            return '<li>' + (safe ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener">' + esc(l.label || safe) + '</a>' : esc((l.label || '') + ' ' + url)) + '</li>';
+          }).join('') + '</ul></div>' : '') +
         '<div class="card"><h3>' + esc(t('pub.pf.education')) + '</h3>' +
           ((p.education || []).length ? '<ul class="small">' + p.education.map(function (e) {
             return '<li><strong>' + esc(e.degree) + '</strong> — ' + esc(e.school) + ' (' + esc(e.from || '') + ' - ' + esc(e.to || '') + ')</li>';
