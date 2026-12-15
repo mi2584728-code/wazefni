@@ -2389,10 +2389,12 @@ export async function applicantPage(ctx) {
   } catch (err) {
     // قبل كده: فشل تحميل الطلب كان بيسيب الصفحة فاضية من غير أي رسالة
     const msg = String((err && err.message) || '');
-    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.apd.loadFail')) + '</h2>' +
-      '<p class="small muted">' + esc(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.apd.loadFailBody')) + '</p>' +
+    // 404 مش عطل مؤقت: زرار «جرّب تاني» هنا بيكدب على المستخدم — الطلب مش هيرجع بالتكرار
+    const gone = !!(err && err.status === 404);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui(gone ? 'emp.apd.notFound' : 'emp.apd.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(gone ? ui('emp.apd.notFoundBody') : (/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.apd.loadFailBody'))) + '</p>' +
       '<div class="row" style="justify-content:center">' +
-        '<button class="btn btn-primary btn-sm" id="apdRetry">' + esc(ui('emp.apd.retry')) + '</button>' +
+        (gone ? '' : '<button class="btn btn-primary btn-sm" id="apdRetry">' + esc(ui('emp.apd.retry')) + '</button>') +
         '<a class="btn btn-ghost btn-sm" href="/employer/applicants" data-link>' + esc(ui('emp.apd.backAll')) + '</a></div></div>';
     const r = document.getElementById('apdRetry');
     if (r) r.addEventListener('click', function () { r.disabled = true; applicantPage(ctx); });

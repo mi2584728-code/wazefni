@@ -1218,12 +1218,14 @@ export async function companyPage(ctx) {
   } catch (err) {
     const msg = String((err && err.message) || '');
     const arabic = /[\u0600-\u06FF]/.test(msg);
+    // 404 يعني الشركة مش موجودة خلاص — «جرّب تاني» هنا بيكدب على المستخدم
+    const gone = !!(err && err.status === 404);
     main().innerHTML = '<div class="empty" style="max-width:520px;margin:40px auto">' +
       '<div class="icon">' + icon('building', 26) + '</div>' +
-      '<h2>' + esc(t('pub.co.loadFail')) + '</h2>' +
-      '<p class="small muted">' + esc(arabic ? msg : t('pub.co.loadFailBody')) + '</p>' +
+      '<h2>' + esc(t(gone ? 'pub.co.notFound' : 'pub.co.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(gone ? t('pub.co.notFoundBody') : (arabic ? msg : t('pub.co.loadFailBody'))) + '</p>' +
       '<div class="row" style="justify-content:center">' +
-        '<button class="btn btn-primary btn-sm" id="coRetry" data-retry>' + esc(t('pub.co.retry')) + '</button>' +
+        (gone ? '' : '<button class="btn btn-primary btn-sm" id="coRetry" data-retry>' + esc(t('pub.co.retry')) + '</button>') +
         '<a class="btn btn-ghost btn-sm" href="/companies" data-link>' + esc(t('pub.co.all')) + '</a></div></div>';
     const r = document.getElementById('coRetry');
     if (r) r.addEventListener('click', function () { r.disabled = true; companyPage(ctx); });

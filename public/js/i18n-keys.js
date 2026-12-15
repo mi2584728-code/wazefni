@@ -638,6 +638,8 @@ export const STRINGS = {
 
   'pub.co.loadFail': { ar: 'مش قادر أجيب بيانات الشركة', en: 'Could not load the company' },
   'pub.co.loadFailBody': { ar: 'في مشكلة في الاتصال بالسيرفر. جرّب تاني.', en: 'There is a problem reaching the server. Try again.' },
+  'pub.co.notFound': { ar: 'الشركة مش موجودة', en: 'This company does not exist' },
+  'pub.co.notFoundBody': { ar: 'يمكن اللينك قديم أو الشركة اتشالت. مش محتاج تجرّب تاني — شوف كل الشركات.', en: 'The link may be old or the company was removed. No need to retry, see all companies.' },
   'pub.co.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'pub.co.reviewsFail': { ar: 'مش قادر أجيب التقييمات دلوقتي — ده مش معناه إن مفيش تقييمات.', en: 'Could not load the reviews right now, which does not mean there are none.' },
   'pub.co.followFail': { ar: 'المتابعة متمّتش — جرّب تاني', en: 'Following did not go through, try again' },
@@ -1328,6 +1330,8 @@ export const STRINGS = {
   'emp.apd.backAll': { ar: 'كل المتقدمين', en: 'All applicants' },
   'emp.apd.loadFail': { ar: 'مش قادرين نحمّل الطلب دلوقتي', en: 'Could not load this application right now' },
   'emp.apd.loadFailBody': { ar: 'جرّب تاني، أو ارجع لقائمة المتقدمين.', en: 'Try again, or go back to the applicants list.' },
+  'emp.apd.notFound': { ar: 'الطلب مش موجود', en: 'This application does not exist' },
+  'emp.apd.notFoundBody': { ar: 'يمكن اللينك قديم أو الطلب اتشال. مش محتاج تجرّب تاني — ارجع لقائمة المتقدمين.', en: 'The link may be old or the application was removed. No need to retry, go back to the applicants list.' },
   'emp.apd.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'emp.apd.appliedTo': { ar: 'تقدم على', en: 'applied to' },
   'emp.apd.print': { ar: 'تقرير للطباعة', en: 'Printable report' },
