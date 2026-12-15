@@ -128,6 +128,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await shot('5-interviews-reminders');
   results.push({ flow: 'interview-reminders-run', ok: reminderStatus === 200 && /created/.test(reminderBody), detail: `${reminderStatus} ${reminderBody} toast=${remToast}` });
 
+  // ٦) كل مفاتيح الإشعارات: نقلب، نحفظ، نعيد التحميل، نتأكد، ونرجّع الحالة
+  await go('/me/settings');
+  const prefKeys = await p.$$eval('[data-pref]', els => els.map(el => el.getAttribute('data-pref')));
+  let prefOk = 0;
+  const prefDetail = [];
+  for (const k of prefKeys) {
+    await go('/me/settings');
+    const before = await p.$eval(`[data-pref="${k}"]`, el => el.checked);
+    await p.click(`[data-pref="${k}"]`);
+    await p.click('#savePrefs');
+    await sleep(700);
+    await go('/me/settings');
+    const after = await p.$eval(`[data-pref="${k}"]`, el => el.checked);
+    if (after === !before) prefOk++;
+    prefDetail.push(`${k}:${before}->${after}`);
+    await p.click(`[data-pref="${k}"]`);
+    await p.click('#savePrefs');
+    await sleep(500);
+  }
+  await shot('6-settings-toggles');
+  results.push({ flow: 'settings-toggles-persist', ok: prefOk === prefKeys.length && prefKeys.length > 0, detail: `${prefOk}/${prefKeys.length} ${prefDetail.join(' ')}` });
+
   results.push({ flow: 'no-page-errors', ok: errors.length === 0, detail: errors.slice(0, 3).join(' | ') });
   fs.writeFileSync(path.join(shots, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 1));
