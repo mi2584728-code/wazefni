@@ -289,7 +289,21 @@ export async function jobsPage() {
     const params = new URLSearchParams();
     Object.keys(filters).forEach(function (k) { if (filters[k]) params.set(k, filters[k]); });
     params.set('limit', '8');
-    const data = await api('/jobs?' + params.toString());
+    let data;
+    try {
+      data = await api('/jobs?' + params.toString());
+    } catch (err) {
+      // قبل كده: فشل الطلب = القائمة تفضل «بيحمّل…» للأبد من غير أي رسالة
+      document.getElementById('resultCount').textContent = err.message;
+      document.getElementById('jobList').innerHTML =
+        '<div class="empty"><div class="icon">⚠️</div><h3>' + esc(t('pub.jobs.loadFailTitle')) + '</h3>' +
+        '<p>' + esc(t('pub.jobs.loadFailBody')) + '</p>' +
+        '<button class="btn btn-outline btn-sm" id="retryJobs">' + esc(t('pub.jobs.retry')) + '</button></div>';
+      const rb = document.getElementById('retryJobs');
+      if (rb) rb.addEventListener('click', function () { document.getElementById('resultCount').textContent = t('pub.jobs.loading'); load(); });
+      document.getElementById('pagination').innerHTML = '';
+      return;
+    }
     document.getElementById('resultCount').textContent = tPlural('pub.jobs.resultCount', data.total);
     const list = document.getElementById('jobList');
     list.innerHTML = data.jobs.length
@@ -317,6 +331,8 @@ export async function jobsPage() {
     } else pg.innerHTML = '';
 
     document.querySelectorAll('[data-compare]').forEach(function (chip) {
+      // التحديد محفوظ في compareIds — لازم يبان على الكارت بعد أي إعادة رسم
+      if (compareIds.indexOf(chip.getAttribute('data-compare')) !== -1) chip.classList.add('chip-brand');
       chip.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -331,16 +347,25 @@ export async function jobsPage() {
     // شرائح الفلاتر النشطة
     const chips = document.getElementById('activeChips');
     const active = Object.keys(filters).filter(function (k) {
-      return filters[k] && ['sort', 'page'].indexOf(k) === -1;
+      return filters[k] && ['sort', 'page', 'lat', 'lng'].indexOf(k) === -1;
     });
     chips.innerHTML = active.map(function (k) {
-      const label = k === 'q' ? t('pub.jobs.chipSearch', { v: filters[k] }) : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
+      const label = k === 'q' ? t('pub.jobs.chipSearch', { v: filters[k] })
+        : k === 'maxKm' ? t('pub.jobs.chipDistance', { n: filters[k] })
+        : k === 'postedDays' ? t('pub.jobs.chipPosted', { n: tPlural('pub.jobs.dayUnit', Number(filters[k])) })
+        : k === 'minSalary' ? t('pub.jobs.chipSalary', { n: Number(filters[k]).toLocaleString('en-US') })
+        : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
       return '<span class="chip chip-brand">' + esc(label) + '<span class="x" data-clear="' + k + '">×</span></span>';
     }).join('');
     chips.querySelectorAll('[data-clear]').forEach(function (x) {
       x.addEventListener('click', function () {
-        filters[x.getAttribute('data-clear')] = '';
+        const key = x.getAttribute('data-clear');
+        filters[key] = '';
+        // المسافة والموقع مرتبطين: شيل المسافة مع الموقع
+        if (key === 'maxKm') { filters.lat = ''; filters.lng = ''; }
         filters.page = '1';
+        // لازم نكتب الفلاتر في الـURL قبل إعادة الرسم، وإلا الصفحة تقرا القديم وترجّع نفس الفلتر
+        writeFilters(filters);
         jobsPage();
       });
     });
@@ -393,7 +418,13 @@ export async function jobsPage() {
   });
   document.getElementById('maxKm').addEventListener('change', function (e) {
     filters.maxKm = e.target.value;
-    if (filters.lat) load();
+    // المسافة محتاجة موقع الأول — قبل كده كان بيكتب رقم ومفيش أي حاجة بتحصل
+    if (!filters.lat) {
+      if (filters.maxKm) toast(t('pub.jobs.needGeoFirst'), 'error');
+      return;
+    }
+    filters.page = '1';
+    load();
   });
 
   let compareIds = [];
