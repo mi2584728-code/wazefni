@@ -347,6 +347,9 @@ export const STRINGS = {
   // ---------- محرر الإعلان ----------
   'emp.ed.newJob': { ar: 'وظيفة جديدة', en: 'New job' },
   'emp.ed.editJob': { ar: 'تعديل الإعلان', en: 'Edit job' },
+  'emp.ed.loadFail': { ar: 'مش قادرين نحمّل الإعلان دلوقتي', en: 'Could not load this job right now' },
+  'emp.ed.loadFailBody': { ar: 'جرّب تحديث الصفحة أو ارجع لقائمة إعلاناتك.', en: 'Try again, or go back to your jobs list.' },
+  'emp.ed.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'emp.ed.newHint': { ar: 'املأ البيانات وانشر — تقدر تحفظها مسودة الأول.', en: 'Fill in the details and publish, or save it as a draft first.' },
   'emp.ed.editHint': { ar: 'أي تعديل بيظهر فوراً على الصفحة.', en: 'Any change shows on the page immediately.' },
   'emp.ed.import': { ar: 'استيراد من نص', en: 'Import from text' },
@@ -1948,6 +1951,7 @@ export const STRINGS = {
   'adm.chipAdmin': { ar: 'إدارة {n}', en: 'Admins {n}' },
   'adm.chipBlocked': { ar: 'موقوف {n}', en: 'Suspended {n}' },
   'adm.userBlocked': { ar: 'اتوقف المستخدم', en: 'User suspended' },
+  'adm.userStatusFail': { ar: 'الحالة مش اتغيّرت — جرّب تاني', en: 'The status did not change, try again' },
   'adm.userActivated': { ar: 'اتفعّل المستخدم', en: 'User activated' },
   'adm.undo': { ar: 'تراجع', en: 'Undo' },
   'adm.backToPrev': { ar: 'رجع لحالته', en: 'Restored' },

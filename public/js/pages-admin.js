@@ -251,11 +251,27 @@ export async function usersPage() {
         const id = b.getAttribute('data-block');
         const prev = b.getAttribute('data-status') === 'blocked' ? 'blocked' : 'active';
         const next = prev === 'blocked' ? 'active' : 'blocked';
-        await api('/admin/users/' + id, { method: 'PATCH', body: { status: next } });
+        if (b.disabled) return; // دبل كليك كان بيبعت الإيقاف مرتين
+        b.disabled = true;
+        try {
+          await api('/admin/users/' + id, { method: 'PATCH', body: { status: next } });
+        } catch (err) {
+          // قبل كده: فشل الإيقاف كان بيعدّي من غير أي رسالة والزرار يفضل شكله عادي
+          const m = String((err && err.message) || '');
+          toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.userStatusFail'), 'error');
+          b.disabled = false;
+          return;
+        }
         toast(next === 'blocked' ? ui('adm.userBlocked') : ui('adm.userActivated'), 'success', {
           action: ui('adm.undo'),
           onAction: async function () {
-            await api('/admin/users/' + id, { method: 'PATCH', body: { status: prev } });
+            try {
+              await api('/admin/users/' + id, { method: 'PATCH', body: { status: prev } });
+            } catch (err) {
+              const m = String((err && err.message) || '');
+              toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.userStatusFail'), 'error');
+              return;
+            }
             toast(ui('adm.backToPrev'), 'success');
             reload();
           }

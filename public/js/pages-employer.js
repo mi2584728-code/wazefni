@@ -508,7 +508,21 @@ export async function jobEditorPage(ctx) {
   const id = ctx && ctx.params ? ctx.params.id : null;
   let job = null;
   if (id) {
-    const res = await api('/jobs/' + id);
+    let res;
+    try {
+      res = await api('/jobs/' + id);
+    } catch (err) {
+      // قبل كده: فشل تحميل الإعلان كان بيرمي والصفحة تفضل فاضية من غير أي رسالة
+      const m = String((err && err.message) || '');
+      main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.ed.loadFail')) + '</h2>' +
+        '<p class="small muted">' + esc(/[\u0600-\u06FF]/.test(m) ? m : ui('emp.ed.loadFailBody')) + '</p>' +
+        '<div class="row" style="justify-content:center">' +
+          '<button class="btn btn-primary btn-sm" id="edRetry">' + esc(ui('emp.ed.retry')) + '</button>' +
+          '<a class="btn btn-ghost btn-sm" href="/employer/jobs" data-link>' + esc(ui('emp.ed.back')) + '</a></div></div>';
+      const r = document.getElementById('edRetry');
+      if (r) r.addEventListener('click', function () { r.disabled = true; jobEditorPage(ctx); });
+      return;
+    }
     job = res.job;
     if (job.employerId !== state.user.id) {
       main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.ed.notYours')) + '</h2></div>';
