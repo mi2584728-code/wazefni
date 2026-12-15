@@ -38,7 +38,16 @@ function adminNav(active) {
 
 export async function adminPage() {
   if (!guard()) return;
-  const s = await api('/admin/stats');
+  let s;
+  try {
+    s = await api('/admin/stats');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('adm.statsErr')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="statsRetry">' + esc(ui('adm.retry')) + '</button></div>';
+    const r = document.getElementById('statsRetry');
+    if (r) r.addEventListener('click', function () { adminPage(); });
+    return;
+  }
   const cityRows = Object.keys(s.byCity).map(function (k) { return { k: k, v: s.byCity[k] }; })
     .sort(function (a, b) { return b.v - a.v; });
   const maxCity = Math.max.apply(null, cityRows.map(function (r) { return r.v; }).concat([1]));
@@ -47,7 +56,7 @@ export async function adminPage() {
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('adm.panel')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('adm.seededAt', { t: fmtDateTime(s.seededAt) })) + '</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="broadcastBtn">' + esc(ui('adm.broadcast')) + '</button>' +
-      '<a class="btn btn-outline btn-sm" href="/api/admin/export/users">' + esc(ui('adm.exportUsers')) + '</a>' +
+      '<button class="btn btn-outline btn-sm" id="exportUsersBtn">' + esc(ui('adm.exportUsers')) + '</button>' +
       '<button class="btn btn-outline btn-sm" id="reseedBtn">' + esc(ui('adm.reseedBtn')) + '</button></div></div>' +
     adminNav('/admin') +
     '<div class="kpis">' +
@@ -61,19 +70,20 @@ export async function adminPage() {
       '<div class="stat"><div class="label">' + esc(ui('adm.kBlocked')) + '</div><div class="value">' + s.blocked + '</div></div>' +
     '</div>' +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
-      '<div class="card"><h3>' + esc(ui('adm.byCity')) + '</h3><div class="funnel">' +
-        cityRows.map(function (r) {
+      '<div class="card"><h3>' + esc(ui('adm.byCity')) + '</h3>' +
+        (cityRows.length ? '<div class="funnel">' + cityRows.map(function (r) {
           return '<div class="funnel-row"><span>' + esc(r.k) + '</span>' +
             '<div class="funnel-bar" style="width:' + Math.round((r.v / maxCity) * 100) + '%"></div>' +
             '<strong>' + r.v + '</strong></div>';
-        }).join('') + '</div></div>' +
-      '<div class="card"><h3>' + esc(ui('adm.byType')) + '</h3><div class="funnel">' +
-        Object.keys(s.byType).map(function (k) {
+        }).join('') + '</div>' : '<p class="small muted">' + esc(ui('adm.noPublishedJobs')) + '</p>') + '</div>' +
+      '<div class="card"><h3>' + esc(ui('adm.byType')) + '</h3>' +
+        (Object.keys(s.byType).length ? '<div class="funnel">' + Object.keys(s.byType).map(function (k) {
           const max = Math.max.apply(null, Object.values(s.byType).concat([1]));
-          return '<div class="funnel-row"><span>' + esc(LABELS.type[k] || k) + '</span>' +
+          // نوع غير معروف مايتسرّبش ككود إنجليزي على الشاشة
+          return '<div class="funnel-row"><span>' + esc(LABELS.type[k] || ui('adm.otherType')) + '</span>' +
             '<div class="funnel-bar" style="width:' + Math.round((s.byType[k] / max) * 100) + '%"></div>' +
             '<strong>' + s.byType[k] + '</strong></div>';
-        }).join('') + '</div></div>' +
+        }).join('') + '</div>' : '<p class="small muted">' + esc(ui('adm.noPublishedJobs')) + '</p>') + '</div>' +
     '</div>' +
     '<div class="card mt-2"><h3>' + esc(ui('adm.health')) + '</h3>' +
       '<div class="row-between small"><span class="muted">' + esc(ui('adm.messages')) + '</span><strong>' + s.messages + '</strong></div>' +
@@ -108,11 +118,43 @@ export async function adminPage() {
   });
 
   document.getElementById('reseedBtn').addEventListener('click', async function () {
+    const btn = document.getElementById('reseedBtn');
     if (!(await confirmDialog(ui('adm.reseedTitle'), ui('adm.reseedBody'), ui('adm.reseedTitle')))) return;
-    await api('/admin/reseed', { method: 'POST' });
-    toast(ui('adm.reseedDone'), 'success');
-    window.__wz.refreshHeader();
-    adminPage();
+    // إعادة الزرع بتمسح كل حاجة — لو فشلت لازم تقول، والزرار مايفضلش يتداس عليه تاني في سكوت
+    btn.disabled = true;
+    try {
+      await api('/admin/reseed', { method: 'POST' });
+      toast(ui('adm.reseedDone'), 'success');
+      try { window.__wz.refreshHeader(); } catch (e) { /* الهيدر هيتحدّث مع الرسم */ }
+      adminPage();
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message || ui('adm.reseedFailed'), 'error');
+    }
+  });
+
+  // تصدير المستخدمين: قبل كده كان لينك عادي، ولو الطلب فشل الصفحة كلها تتستبدل بـJSON خام
+  document.getElementById('exportUsersBtn').addEventListener('click', async function () {
+    const btn = document.getElementById('exportUsersBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/admin/export/users', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(ui('adm.exportFailed'));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'users.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast(ui('adm.exportDone'), 'success');
+    } catch (err) {
+      toast(err.message || ui('adm.exportFailed'), 'error');
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
