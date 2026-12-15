@@ -1774,6 +1774,12 @@ export async function sharedSearchPage(ctx) {
   let data = null;
   try {
     data = await api('/shared-searches/' + token);
+    // المشاهدة بتتسجل بطلب صريح، والقراءة نفسها مش بتكتب حاجة
+    try {
+      let sid = sessionStorage.getItem('wz_view_sid');
+      if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('wz_view_sid', sid); }
+      api('/shared-searches/' + token + '/view', { method: 'POST', body: { sid: sid } }).catch(function () {});
+    } catch (e) { /* التخزين مقفول */ }
   } catch (err) {
     main().innerHTML = '<div class="empty"><h2>' + esc(t('pub.sh.notFound')) + '</h2><p>' + esc(err.message) + '</p>' +
       '<a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.sh.seeAll')) + '</a></div>';
