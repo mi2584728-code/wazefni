@@ -32,7 +32,10 @@ async function stamp(p, item) {
       const n = seen.get(sig)||0; seen.set(sig,n+1);
       if (sig+'|'+n === item.key) {
         el.setAttribute('data-acceptance-target','1');
-        return {checked:!!el.checked,opened:!!el.closest('details')?.open,value:el.value};
+        return {checked:!!el.checked,opened:!!el.closest('details')?.open,value:el.value,
+          cls:String(el.className||''),pressed:String(el.getAttribute('aria-pressed')||''),
+          path:location.pathname+location.search,
+          htmlLen:(document.getElementById('main')||{innerHTML:''}).innerHTML.length};
       }
     }
     return null;
@@ -45,16 +48,18 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
     for (const spec of plan.targets) {
       const dir = path.join(out,keyOf(spec)); fs.mkdirSync(dir,{recursive:true});
       const context = await browser.createBrowserContext();
-      const p = await context.newPage();
       const blocked = [];
       const isolated = [];
       const errors = [];
       let authAllowed = false;
-      p.on('pageerror', e=>errors.push(e.message));
-      await p.evaluateOnNewDocument(()=>{window.__WZ_NO_SW=true;window.__WZ_NO_SSE=true;});
-      await p.setViewport({width:1280,height:900});
-      await p.setRequestInterception(true);
-      p.on('request',r=>{
+      let p;
+      const openPage = async () => {
+        p = await context.newPage();
+        p.on('pageerror', e=>errors.push(e.message));
+        await p.evaluateOnNewDocument(()=>{window.__WZ_NO_SW=true;window.__WZ_NO_SSE=true;});
+        await p.setViewport({width:1280,height:900});
+        await p.setRequestInterception(true);
+        p.on('request',r=>{
         const u=new URL(r.url());
         if (['data:','blob:'].includes(u.protocol)) return r.continue();
         if (u.origin !== base) { blocked.push(['external',u.origin]); return r.abort(); }
@@ -67,8 +72,11 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
         if (method==='GET' && ((plan.safeReads||[]).includes(u.pathname) || safePrefix)) return r.continue();
         blocked.push([method,u.pathname]);
         return r.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Unavailable during read-only audit'})});
-      });
-      p.on('dialog',d=>{blocked.push(['dialog',d.type()]); d.dismiss();});
+        });
+        p.on('dialog',d=>{blocked.push(['dialog',d.type()]); d.dismiss();});
+        return p;
+      };
+      await openPage();
       const go = async route => {
         await p.goto(base+route,{waitUntil:'domcontentloaded',timeout:12000});
         const target = plan.targets.find(t=>t.route===route);
@@ -103,6 +111,9 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
         const target=new URL(item.href || spec.route,base);
         if(item.href && (target.origin!==base || target.protocol!=='https:' && target.protocol!=='http:')) {row.reason='External destination not opened';continue;}
         try {
+          // تاب جديد لكل كنترول: الكليك اللي قبله ممكن يكون ساب الصفحة على حال غريب
+          try { await p.close(); } catch (e) {}
+          await openPage();
           await go(spec.route);
           const pre=await stamp(p,item);
           if(!pre) {row.reason='Control changed since baseline';continue;}
@@ -152,6 +163,28 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           } else if (item.tag==='summary' || ['checkbox','radio'].includes(item.type)) {
             const result=await p.$eval(mark,el=>[!!el.checked,!!el.closest('details')?.open]);
             if(result[0]!==pre.checked||result[1]!==pre.opened) proof='Expected native toggle changed';
+          }
+          if (!proof) {
+            // الكنترول نفسه اتغيّرت حالته (تاب/فلتر اتفعّل) أو محتوى الصفحة اتغيّر بعده
+            const after=await p.evaluate(()=>{
+              const el=document.querySelector('[data-acceptance-target="1"]');
+              return {cls:String(el&&el.className||''),pressed:String(el&&el.getAttribute('aria-pressed')||''),
+                path:location.pathname+location.search,
+                htmlLen:(document.getElementById('main')||{innerHTML:''}).innerHTML.length};
+            });
+            if (after.path!==pre.path) { row.reason='Navigated to a route outside the plan'; }
+            else if (after.cls!==pre.cls || after.pressed!==pre.pressed) proof='Control state changed after click';
+            else if (Math.abs(after.htmlLen-pre.htmlLen) > 40 && !row.reason) { row.reason='Page content changed only, not attributed'; row.contentChanged=true; }
+          }
+          if (!proof) {
+            // نتيجة واضحة من غير تنقّل: نافذة أو تنبيه ظهر بعد الكليك
+            const appeared=await p.evaluate(()=>{
+              const vis=el=>!!(el&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+              const dialog=[...document.querySelectorAll('[role=dialog],.modal,.modal-backdrop,dialog[open]')].some(vis);
+              const toast=[...document.querySelectorAll('.toast,.toast-wrap,.snackbar')].some(vis);
+              return dialog?'dialog':(toast?'toast':'');
+            });
+            if(appeared) proof=appeared==='dialog'?'Dialog appeared after click':'Toast appeared after click';
           }
           await sleep(260);
           row.blocked=[...blocked]; row.errors=[...errors];

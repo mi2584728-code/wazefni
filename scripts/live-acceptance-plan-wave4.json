@@ -9,6 +9,7 @@
     "/api/me/applications",
     "/api/me/applications/compare",
     "/api/me/blocks",
+    "/api/me/cover-letter",
     "/api/me/cv",
     "/api/me/message-templates",
     "/api/me/notification-settings",
@@ -17,6 +18,7 @@
     "/api/me/referrals",
     "/api/me/reminders",
     "/api/me/saved-jobs",
+    "/api/messages/search",
     "/api/offers",
     "/api/saved-searches",
     "/api/skills",
@@ -27,18 +29,66 @@
     "/api/skills/"
   ],
   "destinations": [
-    "/me/profile",
-    "/me/cv",
-    "/me/applications",
-    "/me/saved",
+    "/jobs",
     "/me/activity",
-    "/messages",
-    "/me/settings",
+    "/me/applications",
+    "/me/cv",
     "/me/interviews",
     "/me/offers",
-    "/me/referrals"
+    "/me/profile",
+    "/me/referrals",
+    "/me/saved",
+    "/me/settings",
+    "/messages"
   ],
   "targets": [
+    {
+      "route": "/me/cv",
+      "role": "seeker",
+      "ready": "#main h1",
+      "title": "سيرتي الذاتية"
+    },
+    {
+      "route": "/me/applications",
+      "role": "seeker",
+      "ready": "#main h1",
+      "title": "طلباتي"
+    },
+    {
+      "route": "/me/saved",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/activity",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/messages",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/settings",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/interviews",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/offers",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
+    {
+      "route": "/me/referrals",
+      "role": "seeker",
+      "ready": "#main h1"
+    },
     {
       "route": "/me/profile",
       "role": "seeker",
