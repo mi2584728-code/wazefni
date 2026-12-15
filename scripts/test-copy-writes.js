@@ -188,6 +188,71 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   results.push({ flow: 'admin-user-suspend-and-activate', ok: adminOk, detail: adminDetail });
 
+  // ٨) إعلانات صاحب العمل: قفل/نشر + نسخ + حذف، والتحقق بقراءة القائمة من الـAPI
+  await go('/employer/jobs');
+  const jobsBefore = await p.evaluate(async () => {
+    const j = await fetch('/api/employer/jobs').then(r => r.json());
+    return { total: j.jobs.length, statuses: j.jobs.map(x => x.status), ids: j.jobs.map(x => x.id) };
+  });
+  const firstStatus = await p.evaluate(() => {
+    const b = document.querySelector('[data-status]');
+    return b ? { id: b.getAttribute('data-status'), to: b.getAttribute('data-to') } : null;
+  });
+  let statusOk = false, statusDetail = 'no status button';
+  if (firstStatus) {
+    await p.click(`[data-status="${firstStatus.id}"]`);
+    await sleep(600);
+    const yes = await p.$('[data-yes]');
+    if (yes) { await yes.click(); await sleep(900); }
+    await go('/employer/jobs');
+    const after = await p.evaluate(async id => {
+      const j = await fetch('/api/employer/jobs').then(r => r.json());
+      const job = j.jobs.find(x => x.id === id);
+      return job ? job.status : null;
+    }, firstStatus.id);
+    statusOk = after === firstStatus.to;
+    statusDetail = `${firstStatus.id}: -> ${firstStatus.to} (${after})`;
+    await shot('8-employer-job-status');
+  }
+  results.push({ flow: 'employer-job-close-or-publish', ok: statusOk, detail: statusDetail });
+
+  const dupTarget = await p.evaluate(() => {
+    const b = document.querySelector('[data-dup]');
+    return b ? b.getAttribute('data-dup') : null;
+  });
+  let dupOk = false, dupDetail = 'no duplicate button';
+  if (dupTarget) {
+    await p.click(`[data-dup="${dupTarget}"]`);
+    await sleep(1200);
+    const after = await p.evaluate(async () => {
+      const j = await fetch('/api/employer/jobs').then(r => r.json());
+      return j.jobs.length;
+    });
+    dupOk = after === jobsBefore.total + 1;
+    dupDetail = `${jobsBefore.total} -> ${after} jobs`;
+    await shot('9-employer-job-duplicate');
+  }
+  results.push({ flow: 'employer-job-duplicate', ok: dupOk, detail: dupDetail });
+
+  let delOk = false, delDetail = 'no delete button';
+  const delTarget = await p.evaluate(() => {
+    const b = document.querySelector('[data-del]');
+    return b ? b.getAttribute('data-del') : null;
+  });
+  if (delTarget) {
+    const beforeCount = await p.evaluate(async () => (await fetch('/api/employer/jobs').then(r => r.json())).jobs.length);
+    await p.click(`[data-del="${delTarget}"]`);
+    await sleep(600);
+    const yes = await p.$('[data-yes]');
+    if (yes) { await yes.click(); await sleep(1200); }
+    await go('/employer/jobs');
+    const afterCount = await p.evaluate(async () => (await fetch('/api/employer/jobs').then(r => r.json())).jobs.length);
+    delOk = afterCount === beforeCount - 1;
+    delDetail = `${beforeCount} -> ${afterCount} jobs`;
+    await shot('10-employer-job-delete');
+  }
+  results.push({ flow: 'employer-job-delete', ok: delOk, detail: delDetail });
+
   results.push({ flow: 'no-page-errors', ok: errors.length === 0, detail: errors.slice(0, 3).join(' | ') });
   fs.writeFileSync(path.join(shots, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 1));
