@@ -313,22 +313,41 @@ function statusChip(status) {
   if (status === 'published') return '<span class="chip chip-brand">' + esc(ui('emp.status.published')) + '</span>';
   if (status === 'draft') return '<span class="chip">' + esc(ui('emp.status.draft')) + '</span>';
   if (status === 'pending_review') return '<span class="chip chip-accent">' + esc(ui('emp.status.review')) + '</span>';
+  // الإعلان المجدول كان بيتعرض «مقفولة» بالأحمر
+  if (status === 'scheduled') return '<span class="chip chip-info">' + esc(ui('emp.status.scheduled')) + '</span>';
   return '<span class="chip chip-danger">' + esc(ui('emp.status.closed')) + '</span>';
 }
 
-export async function jobsPage() {
+export async function jobsPage(keepFilter) {
   if (!guard()) return;
-  const data = await api('/employer/jobs');
-  let filter = 'all';
+  let data;
+  try {
+    data = await api('/employer/jobs');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.jobs.loadErr')) + '</h2>' +
+      '<p class="small muted">' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="jobsRetry">' + esc(ui('emp.jobs.retry')) + '</button></div>';
+    const r = document.getElementById('jobsRetry');
+    if (r) r.addEventListener('click', function () { jobsPage(); });
+    return;
+  }
+  // الراوتر بينده الصفحة بالـctx، فبناخد الفلتر بس لو كان نص فعلاً
+  let filter = typeof keepFilter === 'string' ? keepFilter : 'all';
+  const pendingCount = data.jobs.filter(function (j) { return j.status === 'pending_review'; }).length;
+  const scheduledCount = data.jobs.filter(function (j) { return j.status === 'scheduled'; }).length;
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.jobs.title')) + '</h1>' +
-      '<p class="muted mb-0">' + esc(ui('emp.jobs.counts', { published: data.counts.published, draft: data.counts.draft, closed: data.counts.closed })) + '</p></div>' +
+      '<p class="muted mb-0">' + esc(ui('emp.jobs.counts', { published: data.counts.published, draft: data.counts.draft, closed: data.counts.closed })) +
+        (pendingCount ? esc(ui('emp.jobs.countsExtra', { n: pendingCount })) : '') + '</p></div>' +
       '<a class="btn btn-primary" href="/employer/jobs/new" data-link>' + icon('plus', 16) + ' ' + esc(ui('emp.newJob')) + '</a></div>' +
     '<div class="pill-tabs mb-2" id="jobTabs">' +
-      '<button data-f="all" class="active">' + esc(ui('emp.jobs.tabAll')) + '</button>' +
+      '<button data-f="all">' + esc(ui('emp.jobs.tabAll')) + '</button>' +
       '<button data-f="published">' + esc(ui('emp.jobs.tabPublished')) + '</button>' +
       '<button data-f="draft">' + esc(ui('emp.jobs.tabDraft')) + '</button>' +
+      // الإعلانات اللي بانتظار المراجعة أو المجدولة مكانها كان في «الكل» بس
+      (pendingCount ? '<button data-f="pending_review">' + esc(ui('emp.jobs.tabReview')) + ' (' + pendingCount + ')</button>' : '') +
+      (scheduledCount ? '<button data-f="scheduled">' + esc(ui('emp.jobs.tabScheduled')) + ' (' + scheduledCount + ')</button>' : '') +
       '<button data-f="closed">' + esc(ui('emp.jobs.tabClosed')) + '</button>' +
     '</div>' +
     '<div id="jobsTable"></div>';
@@ -337,7 +356,10 @@ export async function jobsPage() {
     const list = filter === 'all' ? data.jobs : data.jobs.filter(function (j) { return j.status === filter; });
     const box = document.getElementById('jobsTable');
     if (!list.length) {
-      box.innerHTML = '<div class="empty"><h3>' + esc(ui('emp.jobs.emptyTitle')) + '</h3><a class="btn btn-primary" href="/employer/jobs/new" data-link>' + esc(ui('emp.jobs.emptyAction')) + '</a></div>';
+      // «انشر أول وظيفة» مش صح لو عنده إعلانات بس مفيش في الحالة دي
+      box.innerHTML = filter === 'all'
+        ? '<div class="empty"><h3>' + esc(ui('emp.jobs.emptyTitle')) + '</h3><a class="btn btn-primary" href="/employer/jobs/new" data-link>' + esc(ui('emp.jobs.emptyAction')) + '</a></div>'
+        : '<div class="empty"><h3>' + esc(ui('emp.jobs.emptyFiltered')) + '</h3><a class="btn btn-outline" href="/employer/jobs/new" data-link>' + esc(ui('emp.jobs.emptyAction')) + '</a></div>';
       return;
     }
     box.innerHTML = '<div class="stack">' + list.map(function (j) {
@@ -348,8 +370,9 @@ export async function jobsPage() {
         '</div>' +
         '<div class="row">' +
           statusChip(j.status) +
-          '<span class="chip">' + uiPlural('emp.jobs.applicantChip', j.applicants) + '</span>' +
-          '<span class="chip">' + esc(ui('emp.jobs.viewsChip', { n: j.views })) + '</span>' +
+          // «0 متقدم» و«0 مشاهدة» مش جمل — لكل واحدة صيغتها
+          '<span class="chip">' + (j.applicants ? esc(uiPlural('emp.jobs.applicantChip', j.applicants)) : esc(ui('emp.jobs.noApplicants'))) + '</span>' +
+          '<span class="chip">' + (j.views ? esc(ui('emp.jobs.viewsChip', { n: j.views })) : esc(ui('emp.jobs.noViews'))) + '</span>' +
         '</div></div>' +
         // سبب الرفض من الإدارة كان بيوصل كإشعار بس، والإعلان كان يرجع «مسودة» من غير تفسير
         (j.reviewNote && j.status === 'draft' ? '<div class="small" style="color:var(--danger);margin-top:6px">' + esc(ui('emp.jobs.rejectedNote', { note: j.reviewNote })) + '</div>' : '') +
@@ -364,35 +387,62 @@ export async function jobsPage() {
         '</div></div>';
     }).join('') + '</div>';
 
+    // كل إجراء هنا كان من غير try/catch: أي رفض من السيرفر = الزرار «مش شغال» من غير أي كلمة
+    function actionFailed(err) {
+      const msg = String(err && err.message || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.jobs.actionFailed'), 'error');
+    }
     box.querySelectorAll('[data-status]').forEach(function (b) {
       b.addEventListener('click', async function () {
         const to = b.getAttribute('data-to');
         if (to === 'closed' && !(await confirmDialog(ui('emp.jobs.confirmCloseTitle'), ui('emp.jobs.confirmCloseBody'), ui('emp.jobs.confirmCloseOk')))) return;
-        await api('/jobs/' + b.getAttribute('data-status') + '/status', {
-          method: 'POST', body: { status: to }
-        });
-        toast(to === 'closed' ? ui('emp.jobs.closedToast') : ui('emp.jobs.publishedToast'), 'success');
-        jobsPage();
+        b.disabled = true;
+        try {
+          const res = await api('/jobs/' + b.getAttribute('data-status') + '/status', {
+            method: 'POST', body: { status: to }
+          });
+          // السيرفر بيرجّع عدد الطلبات اللي اتسحبت مع القفل — كان بيتبعت ومحدش بيشوفه
+          toast(to === 'closed'
+            ? (res && res.withdrawn ? ui('emp.jobs.closedWithdrawn', { n: res.withdrawn }) : ui('emp.jobs.closedToast'))
+            : ui('emp.jobs.publishedToast'), 'success');
+          jobsPage(filter);
+        } catch (err) {
+          b.disabled = false;
+          actionFailed(err);
+        }
       });
     });
     box.querySelectorAll('[data-dup]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        await api('/jobs/' + b.getAttribute('data-dup') + '/duplicate', { method: 'POST' });
-        toast(ui('emp.jobs.dupToast'), 'success');
-        jobsPage();
+        b.disabled = true;
+        try {
+          await api('/jobs/' + b.getAttribute('data-dup') + '/duplicate', { method: 'POST' });
+          toast(ui('emp.jobs.dupToast'), 'success');
+          jobsPage(filter);
+        } catch (err) {
+          b.disabled = false;
+          actionFailed(err);
+        }
       });
     });
     box.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', async function () {
         if (!(await confirmDialog(ui('emp.jobs.confirmDeleteTitle'), ui('emp.jobs.confirmDeleteBody'), ui('emp.jobs.confirmDeleteOk')))) return;
-        const res = await api('/jobs/' + b.getAttribute('data-del'), { method: 'DELETE' });
-        toast(res.message || ui('emp.jobs.deletedToast'), 'success');
-        jobsPage();
+        b.disabled = true;
+        try {
+          const res = await api('/jobs/' + b.getAttribute('data-del'), { method: 'DELETE' });
+          toast(res.message || ui('emp.jobs.deletedToast'), 'success');
+          jobsPage(filter);
+        } catch (err) {
+          b.disabled = false;
+          actionFailed(err);
+        }
       });
     });
   }
 
   document.querySelectorAll('#jobTabs button').forEach(function (b) {
+    if (b.getAttribute('data-f') === filter) b.classList.add('active');
     b.addEventListener('click', function () {
       document.querySelectorAll('#jobTabs button').forEach(function (x) { x.classList.remove('active'); });
       b.classList.add('active');
