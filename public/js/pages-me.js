@@ -1627,19 +1627,24 @@ function msgBubbleHtml(m) {
 
 export async function messagesPage(ctx) {
   if (!requireRole()) return;
+  const routeUrl = location.pathname + location.search;
+  function onRoute() { return routeUrl === location.pathname + location.search; }
+  const listUrl = '/messages' + (new URLSearchParams(location.search).get('archived') === '1' ? '?archived=1' : '');
   const activeId = ctx && ctx.params ? ctx.params.id : null;
   const archived = new URLSearchParams(location.search).get('archived') === '1';
   let data;
   try {
     data = await api('/threads' + (archived ? '?archived=1' : ''));
   } catch (err) {
+    if (!onRoute()) return;
     main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.msg.loadErr')) + '</h2>' +
       '<p class="small muted">' + esc(err.message || '') + '</p>' +
       '<button class="btn btn-primary" id="msgRetry">' + esc(ui('me.msg.retry')) + '</button></div>';
     const retryBtn = document.getElementById('msgRetry');
-    if (retryBtn) retryBtn.addEventListener('click', function () { messagesPage(ctx); });
+    if (retryBtn) retryBtn.addEventListener('click', function () { retryBtn.disabled = true; messagesPage(ctx); });
     return;
   }
+  if (!onRoute()) return;
   const isEmployer = state.user.role === 'employer';
 
   function threadItem(t) {
@@ -1648,7 +1653,7 @@ export async function messagesPage(ctx) {
       ' data-hasunread="' + (t.unread ? '1' : '0') + '" data-hasstar="' + (t.starred ? '1' : '0') + '">' +
       '<div class="row-between"><strong class="small">' + esc(other ? other.name : '') + '</strong>' +
       '<span class="row" style="gap:6px">' +
-        (t.unread ? '<span class="chip chip-brand">' + t.unread + '</span>' : '') +
+        (t.unread ? '<span class="chip chip-brand" data-unread-chip>' + t.unread + '</span>' : '') +
         '<button type="button" class="icon-btn star-btn" data-star="' + t.id + '" data-on="' + (t.starred ? '1' : '0') + '"' +
           ' title="' + (t.starred ? ui('me.msg.unstar') : ui('me.msg.star')) + '" style="font-size:1rem">' + (t.starred ? '★' : '☆') + '</button>' +
       '</span></div>' +
@@ -1659,7 +1664,7 @@ export async function messagesPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('me.msg.title')) + '' +
-      ((data.unreadAll || 0) ? '<span class="chip chip-brand">' + arPhrase(data.unreadAll, ui('me.msg.unread1'), ui('me.msg.unread2'), ui('me.msg.unreadMany')) + '</span>' : '') + '</h1>' +
+      ((data.unreadAll || 0) ? '<span class="chip chip-brand" id="msgUnreadTotal">' + arPhrase(data.unreadAll, ui('me.msg.unread1'), ui('me.msg.unread2'), ui('me.msg.unreadMany')) + '</span>' : '') + '</h1>' +
       '<p class="muted mb-0">' + (data.threads.length ? esc(arPhrase(data.threads.length, ui('me.msg.thread1'), ui('me.msg.thread2'), ui('me.msg.threadMany'))) : esc(ui('me.msg.noThreads'))) + (archived ? esc(ui('me.msg.archivedSuffix')) : '') + esc(ui('me.msg.subTail')) + '</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="archToggle">' + (archived ? esc(ui('me.msg.activeThreads')) : esc(ui('me.msg.archived'))) + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/me/settings" data-link>' + esc(ui('me.msg.notifSettings')) + '</a></div></div>' +
@@ -1668,7 +1673,7 @@ export async function messagesPage(ctx) {
       '<button type="button" class="chip chip-click chip-brand" data-mfilter="all">' + esc(ui('me.msg.filterAll')) + ' (' + data.threads.length + ')</button>' +
       '<button type="button" class="chip chip-click" data-mfilter="unread">' + esc(ui('me.msg.filterUnread')) + ' (' + data.threads.filter(function (t) { return t.unread; }).length + ')</button>' +
       '<button type="button" class="chip chip-click" data-mfilter="star">' + esc(ui('me.msg.filterStar')) + ' (' + (data.starredCount || 0) + ')</button>' +
-      '<button type="button" class="btn btn-outline btn-sm" id="readAll">' + esc(ui('me.msg.readAll')) + '</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="readAllMessages">' + esc(ui('me.msg.readAll')) + '</button>' +
     '</div>' +
     '<div id="searchResults" class="stack mb-2"></div>' +
     '<div class="chat-layout mt-2">' +
@@ -1683,7 +1688,7 @@ export async function messagesPage(ctx) {
   function bindThreadItems(scope) {
     scope.querySelectorAll('[data-thread]').forEach(function (item) {
       item.addEventListener('click', function () {
-        navigate('/messages/' + item.getAttribute('data-thread'));
+        navigate('/messages/' + encodeURIComponent(item.getAttribute('data-thread')) + (archived ? '?archived=1' : ''));
       });
     });
   }
@@ -1700,7 +1705,7 @@ export async function messagesPage(ctx) {
     });
     const list = document.getElementById('threadList');
     const shown = list ? list.querySelectorAll('[data-thread]:not(.hidden)').length : 0;
-    if (list && !shown) {
+    if (list && !shown && mfilter !== 'all') {
       let empty = document.getElementById('filterEmpty');
       if (!empty) {
         empty = document.createElement('div');
@@ -1758,15 +1763,28 @@ export async function messagesPage(ctx) {
   });
 
   // تعليم الكل كمقروء
-  const readAllBtn = document.getElementById('readAll');
+  const readAllBtn = document.getElementById('readAllMessages');
   if (readAllBtn) readAllBtn.addEventListener('click', async function () {
+    if (readAllBtn.disabled) return;
+    readAllBtn.disabled = true;
     try {
       const res = await api('/threads/read-all', { method: 'POST' });
+      if (!readAllBtn.isConnected) return;
+      main().querySelectorAll('#threadList [data-hasunread="1"]').forEach(function (item) {
+        item.setAttribute('data-hasunread', '0');
+        const chip = item.querySelector('[data-unread-chip]');
+        if (chip) chip.remove();
+      });
+      const total = document.getElementById('msgUnreadTotal');
+      if (total) total.remove();
+      refreshFilterCounts();
+      applyFilter();
       // «اتعلّم 0 رسالة إنها مقروءة» مش جملة — ليها رسالة لوحدها
       toast(res.marked
         ? ui('me.msg.readAllToast', { n: arPhrase(res.marked, ui('me.msg.msgWord1'), ui('me.msg.msgWord2'), ui('me.msg.msgWordMany')) })
         : ui('me.msg.readAllNone'), res.marked ? 'success' : '');
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) { if (readAllBtn.isConnected) toast(err.message, 'error'); }
+    finally { readAllBtn.disabled = false; }
   });
 
   document.getElementById('archToggle').addEventListener('click', function () {
@@ -1776,14 +1794,18 @@ export async function messagesPage(ctx) {
   // بحث في كل الرسائل
   const searchInput = document.getElementById('msgSearch');
   let searchTimer = null;
+  let searchVersion = 0;
   searchInput.addEventListener('input', function () {
     clearTimeout(searchTimer);
+    const version = ++searchVersion;
     const q = searchInput.value.trim();
     const box = document.getElementById('searchResults');
-    if (q.length < 2) { box.innerHTML = ''; return; }
+    box.replaceChildren();
+    if (q.length < 2) return;
     searchTimer = setTimeout(async function () {
       try {
         const res = await api('/messages/search?q=' + encodeURIComponent(q));
+        if (!box.isConnected || version !== searchVersion) return;
         box.innerHTML = res.results.length
           ? '<div class="card"><div class="row-between mb-1"><strong>' + esc(ui('me.msg.searchTitle', { n: res.results.length })) + '</strong>' +
               '<button class="btn btn-ghost btn-sm" id="clearSearch">' + esc(ui('me.msg.cancel')) + '</button></div>' +
@@ -1797,9 +1819,11 @@ export async function messagesPage(ctx) {
         const clear = document.getElementById('clearSearch');
         if (clear) clear.addEventListener('click', function () {
           searchInput.value = '';
-          box.innerHTML = '';
+          searchInput.dispatchEvent(new Event('input'));
         });
-      } catch (err) { box.innerHTML = '<div class="error-text">' + esc(err.message) + '</div>'; }
+      } catch (err) {
+        if (box.isConnected && version === searchVersion) box.innerHTML = '<div class="error-text">' + esc(err.message) + '</div>';
+      }
     }, 300);
   });
 
@@ -1813,9 +1837,10 @@ export async function messagesPage(ctx) {
     panel.innerHTML = '<div class="empty" style="margin:auto;border:0">' +
       '<p>' + esc(ui('me.msg.threadErr')) + '</p>' +
       '<p class="small muted">' + esc(err.message || '') + '</p>' +
-      '<a class="btn btn-outline btn-sm" href="/messages" data-link>' + esc(ui('me.msg.backList')) + '</a></div>';
+      '<a class="btn btn-outline btn-sm" href="' + listUrl + '" data-link>' + esc(ui('me.msg.backList')) + '</a></div>';
     return;
   }
+  if (!panel.isConnected || !onRoute()) return;
   const other = isEmployer ? chat.thread.seeker : chat.thread.employer;
   panel.innerHTML =
     '<div class="row-between" style="padding:12px 16px;border-bottom:1px solid var(--line)">' +
@@ -1843,6 +1868,7 @@ export async function messagesPage(ctx) {
         '<input type="file" id="msgFiles" multiple style="display:none" /></label>' +
       '<button class="btn btn-primary" type="submit">' + esc(ui('me.msg.send')) + '</button>' +
     '</form>' +
+    '<div class="error-text small hidden" id="msgSendError" role="alert" style="padding:0 16px 8px"></div>' +
     '<div class="row small muted" id="attachBar" style="padding:0 16px 10px;gap:8px;display:none">' +
       '<span id="attachNames"></span>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="clearAttach">' + esc(ui('me.msg.clearAttach')) + '</button></div>';
@@ -1886,6 +1912,7 @@ export async function messagesPage(ctx) {
   // قوالب الرسائل
   const tpls = await api('/me/message-templates').catch(function () { return { templates: [], defaults: [] }; });
   const pick = document.getElementById('tplPick');
+  if (!panel.isConnected || !onRoute() || !pick) return;
   tpls.templates.forEach(function (t) {
     pick.insertAdjacentHTML('beforeend', '<option value="' + esc(t.body) + '">' + esc(t.title) + '</option>');
   });
@@ -2034,8 +2061,15 @@ export async function messagesPage(ctx) {
     } catch (e) { clearInterval(typingTimer); }
   }, 4000);
 
-  document.getElementById('msgForm').addEventListener('submit', async function (e) {
+  const form = document.getElementById('msgForm');
+  const sendBtn = form.querySelector('button[type=submit]');
+  const sendError = document.getElementById('msgSendError');
+  let sending = false;
+  form.addEventListener('submit', async function (e) {
     e.preventDefault();
+    if (sending || chat.thread.blocked) return;
+    sendError.textContent = '';
+    sendError.classList.add('hidden');
     const filesInput = document.getElementById('msgFiles');
     const picked = filesInput && filesInput.files ? Array.from(filesInput.files) : [];
     // كان بيقصّ على 3 ملفات بالسكوت — الملفات الزيادة كانت تختفي من غير ما حد يعرف
@@ -2051,32 +2085,49 @@ export async function messagesPage(ctx) {
     if (tooBig) { toast(ui('me.msg.fileTooBig', { name: tooBig.name, n: 2 }), 'error'); return; }
     const total = files.reduce(function (n, f) { return n + f.size; }, 0);
     if (total > LIMIT) { toast(ui('me.msg.filesTotal', { n: 2 }), 'error'); return; }
+    const text = input.value;
+    const controls = Array.from(form.querySelectorAll('input, button, select')).concat(document.getElementById('clearAttach')).filter(function (el) { return !el.disabled; });
+    sending = true;
+    sendBtn.setAttribute('aria-busy', 'true');
+    controls.forEach(function (el) { el.disabled = true; });
     try {
       let res;
       if (files.length) {
         const payload = [];
         for (const f of files) {
-          const dataUrl = await new Promise(function (resolve) {
+          const dataUrl = await new Promise(function (resolve, reject) {
             const fr = new FileReader();
             fr.onload = function () { resolve(fr.result); };
+            fr.onerror = fr.onabort = function () { reject(new Error(ui('me.msg.fileReadFail'))); };
             fr.readAsDataURL(f);
           });
           payload.push({ name: f.name, type: f.type, data: dataUrl });
         }
-        res = await api('/threads/' + activeId + '/attachments', { method: 'POST', body: { body: input.value, files: payload } });
+        res = await api('/threads/' + activeId + '/attachments', { method: 'POST', body: { body: text, files: payload } });
         filesInput.value = '';
       } else {
-        res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: input.value } });
+        res = await api('/threads/' + activeId + '/messages', { method: 'POST', body: { body: text } });
       }
+      if (!form.isConnected) return;
       input.value = '';
-      const fi2 = document.getElementById('msgFiles');
+      const fi2 = filesInput;
       if (fi2) fi2.value = '';
       paintAttach();
       if (res && res.skipped && res.skipped.length) toast(ui('me.msg.skipped', { list: res.skipped.join('، ') }), 'error');
       box.insertAdjacentHTML('beforeend', msgBubbleHtml({ id: res.message.id, body: res.message.body, mine: true, createdAt: res.message.createdAt, attachments: res.message.attachments }));
       bindBubbles(box.lastElementChild);
       box.scrollTop = box.scrollHeight;
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      if (form.isConnected) {
+        sendError.textContent = err.message;
+        sendError.classList.remove('hidden');
+      }
+    }
+    finally {
+      sending = false;
+      sendBtn.removeAttribute('aria-busy');
+      controls.forEach(function (el) { el.disabled = false; });
+    }
   });
 }
 

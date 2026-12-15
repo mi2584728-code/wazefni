@@ -157,7 +157,7 @@ for (let i = 1; i <= 4; i++) fs.writeFileSync('/tmp/msg-f' + i + '.txt', 'file '
   // 9) تعليم الكل كمقروء → العدّاد
   await p.goto(BASE + '/messages', { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(700);
-  await p.evaluate(function () { document.getElementById('readAll').click(); });
+  await p.evaluate(function () { document.getElementById('readAllMessages').click(); });
   await sleep(1400);
   out.readAll = await p.evaluate(function () {
     return {

@@ -18,6 +18,7 @@ fs.mkdirSync(shots, { recursive: true });
     const json = (r, status, data) => r.respond({status, contentType: 'application/json', body: JSON.stringify(data)});
     p.on('request', r => {
       const url = new URL(r.url());
+      if (url.origin === base && url.pathname === '/api/me/run-alerts') return json(r, 200, {created: 0, skipped: true});
       if (url.origin === base && url.pathname === '/api/me/notification-settings') {
         if (r.method() === 'PATCH') {
           const updates = JSON.parse(r.postData());

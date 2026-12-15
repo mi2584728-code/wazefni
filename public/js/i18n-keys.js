@@ -2278,6 +2278,7 @@ export const STRINGS = {
   'me.msg.thread1': { ar: 'محادثة', en: 'conversation' },
   'me.msg.thread2': { ar: 'محادثتين', en: 'two conversations' },
   'me.msg.threadMany': { ar: 'محادثات', en: 'conversations' },
+  'me.msg.fileReadFail': { ar: 'مقدرناش نقرا الملف. اختاره تاني وجرب.', en: 'Could not read the file. Select it again and retry.' },
   'me.msg.loadErr': { ar: 'مش عارفين نحمّل الرسائل', en: 'Could not load your messages' },
   'me.msg.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'me.msg.threadErr': { ar: 'مش عارفين نفتح المحادثة دي — يمكن اتحذفت أو مبقاش عندك وصول ليها.', en: 'Could not open this conversation — it may have been deleted or you no longer have access.' },
