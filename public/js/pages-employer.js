@@ -2123,27 +2123,71 @@ export async function settingsPage() {
 // ============================================================
 export async function analyticsPage() {
   if (!guard()) return;
-  const stats = await api('/employer/stats');
+  // فلتر الفترة جاي من الرابط (?days=7|30|90 أو من غير فلتر = كل الفترة)،
+  // عشان لو المستخدم عمل refresh يفضل على نفس الفترة اللي اختارها.
+  const q = new URLSearchParams(location.search);
+  const days = Math.max(0, Math.min(3650, Number(q.get('days')) || 0));
+  let stats = null;
+  try {
+    stats = await api('/employer/stats' + (days ? '?days=' + days : ''));
+  } catch (e) {
+    // فشل التحميل: كارت عربي فيه زرار «جرّب تاني» بدل شاشة الخطأ العامة اللي من غير زرار
+    main().innerHTML =
+      '<div class="row-between mb-2"><h1 class="mb-0">' + esc(ui('emp.an.title')) + '</h1></div>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('emp.an.loadFail')) + '</h3>' +
+        '<p class="muted small">' + esc(ui('emp.an.loadFailBody')) + '</p>' +
+        '<button class="btn btn-sm" id="anRetry" data-retry>' + esc(ui('emp.an.retry')) + '</button></div>';
+    const rb = document.getElementById('anRetry');
+    if (rb) rb.addEventListener('click', function () { rb.disabled = true; analyticsPage(); });
+    return;
+  }
   const totals = stats.totals || {};
   const funnel = stats.funnel || [];
   const maxFunnel = Math.max.apply(null, funnel.map(function (f) { return f.count; }).concat([1]));
   const weeks = stats.weeks || [];
   const maxWeek = Math.max.apply(null, weeks.map(function (w) { return w.count; }).concat([1]));
   const jobs = stats.byJob || [];
+  const periodChips = [['7', 'emp.an.p7'], ['30', 'emp.an.p30'], ['90', 'emp.an.p90'], ['0', 'emp.an.pAll']].map(function (pr) {
+    const on = String(days) === pr[0];
+    return '<button class="btn btn-sm' + (on ? '' : ' btn-outline') + '" data-days="' + pr[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(ui(pr[1])) + '</button>';
+  }).join('');
+  const periodKey = { 7: 'emp.an.p7', 30: 'emp.an.p30', 90: 'emp.an.p90' }[days] || 'emp.an.pAll';
+  const sub = days ? ui('emp.an.subPeriod', { p: ui(periodKey) }) : ui('emp.an.sub');
+  const head =
+    '<div class="row-between mb-2" style="gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h1 class="mb-0">' + esc(ui('emp.an.title')) + '</h1>' +
+      '<p class="muted mb-0">' + esc(sub) + '</p></div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap">' + periodChips +
+        '<a class="btn btn-outline btn-sm" href="/employer/report' + (days ? '?days=' + days : '') + '" data-link>' + esc(ui('emp.an.print')) + '</a></div></div>';
+  const bindPeriods = function () {
+    main().querySelectorAll('[data-days]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const d = Number(b.getAttribute('data-days')) || 0;
+        history.replaceState({}, '', '/employer/analytics' + (d ? '?days=' + d : ''));
+        analyticsPage();
+      });
+    });
+  };
+  // صاحب عمل لسه منشرش حاجة: مفيش قمع ولا جدول يتقروا — نعرض خطوة واحدة بدل أرقام كلها صفر
+  if (!(totals.jobs || 0)) {
+    main().innerHTML = head +
+      '<div class="card mt-2" style="text-align:center"><h3 class="mb-1">' + esc(ui('emp.an.emptyTitle')) + '</h3>' +
+      '<p class="muted small">' + esc(ui('emp.an.emptyBody')) + '</p>' +
+      '<a class="btn btn-primary btn-sm" href="/employer/jobs/new" data-link>' + esc(ui('emp.newJob')) + '</a></div>';
+    bindPeriods();
+    return;
+  }
 
-  main().innerHTML =
-    '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.an.title')) + '</h1>' +
-      '<p class="muted mb-0">' + esc(ui('emp.an.sub')) + '</p></div>' +
-      '<a class="btn btn-outline btn-sm" href="/employer/report" data-link>' + esc(ui('emp.an.print')) + '</a></div>' +
+  main().innerHTML = head +
     '<div class="grid grid-3" style="gap:10px">' +
       '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiPublished')) + '</div><div class="value">' + (totals.published || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiApplicants')) + '</div><div class="value">' + (totals.applicants || 0) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(days ? ui('emp.an.kpiApplicantsPeriod') : ui('emp.an.kpiApplicants')) + '</div><div class="value">' + (totals.applicants || 0) + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiHired')) + '</div><div class="value">' + (totals.hired || 0) + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiInterviews')) + '</div><div class="value">' + (totals.interviews || 0) + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiViews')) + '</div><div class="value">' + (totals.views || 0) + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiAvgScore')) + '</div><div class="value">' + (totals.avgScore || 0) + '%</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.an.kpiAvgScore')) + '</div><div class="value">' + (totals.applicants ? (totals.avgScore || 0) + '%' : '—') + '</div></div>' +
     '</div>' +
     '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.funnel')) + '</h3>' +
+      '<p class="muted small" style="margin:0 0 8px">' + esc(ui('emp.an.funnelNote')) + '</p>' +
       funnel.map(function (f) {
         const w = Math.round((f.count / maxFunnel) * 100);
         return '<div class="row-between small" style="margin:6px 0"><span style="min-width:110px">' + esc(funnelPhrase(f)) + '</span>' +
@@ -2155,23 +2199,39 @@ export async function analyticsPage() {
     '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.weeks')) + '</h3>' +
       (weeks.length ? '<div class="row" style="align-items:flex-end;gap:8px;height:150px">' +
         weeks.map(function (w) {
-          const h = Math.max(6, Math.round((w.count / maxWeek) * 110));
-          return '<div style="flex:1;text-align:center">' +
-            '<div style="height:' + h + 'px;background:var(--brand);border-radius:6px 6px 0 0"></div>' +
-            '<div class="small muted" style="margin-top:4px">' + w.count + '</div>' +
+          // الأسبوع اللي فيه صفر مش بيترسم له عمود: عمود 6px كان بيبان كأن فيه بيانات
+          const bar = w.count
+            ? '<div style="height:' + Math.max(6, Math.round((w.count / maxWeek) * 110)) + 'px;background:var(--brand);border-radius:6px 6px 0 0"></div>'
+            : '<div style="height:2px;background:var(--line);border-radius:2px" aria-hidden="true"></div>';
+          return '<div style="flex:1;text-align:center" title="' + esc((w.from && w.to ? fmtDate(w.from) + ' — ' + fmtDate(w.to) + ' · ' : '') + ui('emp.an.weekCount', { n: w.count })) + '">' +
+            bar +
+            '<div class="small ' + (w.count ? '' : 'muted') + '" style="margin-top:4px">' + w.count + '</div>' +
             '<div class="small ' + (w.current ? '' : 'muted') + '" style="font-size:11px;white-space:nowrap;font-weight:' + (w.current ? '700' : '400') + '" title="' + esc((w.current ? ui('emp.an.thisWeek') + ': ' : '') + (w.from && w.to ? fmtDate(w.from) + ' — ' + fmtDate(w.to) : '')) + '">' + esc(w.label || '') + '</div></div>';
         }).join('') + '</div>' : '<p class="muted small mb-0">' + esc(ui('emp.an.noData')) + '</p>') +
     '</div>' +
     '<div class="card mt-2"><h3 class="mb-1">' + esc(ui('emp.an.perJob')) + '</h3><div class="table-wrap"><table class="table"><thead><tr>' +
-      '<th>' + esc(ui('emp.an.thJob')) + '</th><th>' + esc(ui('emp.an.thViews')) + '</th><th>' + esc(ui('emp.an.thApplicants')) + '</th><th>' + esc(ui('emp.an.thShortlisted')) + '</th><th>' + esc(ui('emp.an.thHired')) + '</th><th>' + esc(ui('emp.an.thConversion')) + '</th></tr></thead><tbody>' +
+      '<th>' + esc(ui('emp.an.thJob')) + '</th><th>' + esc(ui('emp.an.thStatus')) + '</th><th>' + esc(ui('emp.an.thViews')) + '</th><th>' + esc(ui('emp.an.thApplicants')) + '</th><th>' + esc(ui('emp.an.thShortlisted')) + '</th><th>' + esc(ui('emp.an.thHired')) + '</th><th>' + esc(ui('emp.an.thConversion')) + '</th></tr></thead><tbody>' +
       (jobs.length ? jobs.map(function (j) {
-        const conv = j.views ? Math.round((j.applicants / j.views) * 100) : 0;
+        // إعلان لسه مفيش له مشاهدات: «0%» تحويل كلام غلط — بنكتب «—»
+        const conv = j.views ? Math.round((j.applicants / j.views) * 100) + '%' : '—';
+        const st = JOB_STATUS_CHIP[j.status] || ['emp.status.draft', 'badge-applied'];
         return '<tr><td><a href="/employer/jobs/' + esc(j.id) + '/applicants" data-link>' + esc(j.title) + '</a></td>' +
+          '<td><span class="badge ' + st[1] + '">' + esc(ui(st[0])) + '</span></td>' +
           '<td>' + j.views + '</td><td>' + j.applicants + '</td><td>' + j.shortlisted + '</td><td>' + j.hired + '</td>' +
-          '<td>' + conv + '%</td></tr>';
-      }).join('') : '<tr><td colspan="6" class="muted">' + esc(ui('emp.an.noJobs')) + '</td></tr>') +
+          '<td' + (j.views ? '' : ' class="muted" title="' + esc(ui('emp.an.noViews')) + '"') + '>' + conv + '</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="muted">' + esc(ui('emp.an.noJobs')) + '</td></tr>') +
     '</tbody></table></div></div>';
+  bindPeriods();
 }
+
+// حالة الإعلان جوه جدول التحليلات — نفس ألوان الحالات المستخدمة في باقي الصفحات
+const JOB_STATUS_CHIP = {
+  published: ['emp.status.published', 'badge-offer'],
+  draft: ['emp.status.draft', 'badge-applied'],
+  pending_review: ['emp.status.review', 'badge-shortlisted'],
+  closed: ['emp.status.closed', 'badge-withdrawn'],
+  scheduled: ['emp.status.scheduled', 'badge-screening']
+};
 
 // ============================================================
 // صفحة المتقدم — لينك دائم لكل متقدم فيه كل حاجة عن الطلب:
