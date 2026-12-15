@@ -26,7 +26,7 @@ const SEL = '#main input, #main textarea, #main select';
     const p = await ctx.newPage();
     await p.setViewport({ width: 1280, height: 900 });
     await p.goto(base + '/login', { waitUntil: 'networkidle2' });
-    await p.evaluate(async r => {
+    if (role !== 'none') await p.evaluate(async r => {
       const m = document.cookie.match(/wz_csrf=([a-f0-9]{32})/);
       await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' }, body: JSON.stringify({ role: r }) });
     }, role);
