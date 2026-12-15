@@ -43,7 +43,7 @@ const SEL = '#main input, #main textarea, #main select';
         return {
           i,
           tag: el.localName,
-          type: el.type || '',
+          type: el.type || '', inputmode: el.getAttribute('inputmode') || '',
           id: el.id || '',
           name: el.getAttribute('name') || '',
           label: ((labelEl && labelEl.innerText) || el.getAttribute('aria-label') || el.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 50),
@@ -59,7 +59,7 @@ const SEL = '#main input, #main textarea, #main select';
       return nodes.map((el, i) => {
         el.setAttribute('data-fh', String(i));
         const labelEl = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
-        return { i, tag: el.localName, type: el.type || '', label: ((labelEl && labelEl.innerText) || el.getAttribute('aria-label') || el.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 50) };
+        return { i, tag: el.localName, type: el.type || '', inputmode: el.getAttribute('inputmode') || '', label: ((labelEl && labelEl.innerText) || el.getAttribute('aria-label') || el.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 50) };
       });
     }, SEL);
 
@@ -107,7 +107,8 @@ const SEL = '#main input, #main textarea, #main select';
           await sleep(200);
           if (now !== before) { status = 'field'; note = 'اتغيّرت الحالة من ' + before + ' لـ' + now; } else { status = 'unverified'; note = 'الحالة مااتغيرتش بالنقر'; }
         } else {
-          const probe = f.type === 'number' ? '7' : f.type === 'email' ? 'probe@example.com' : f.type === 'date' ? '2026-12-20' : f.type === 'tel' ? '01000000000' : f.type === 'url' ? 'https://example.com' : 'اختبار الحقل 123';
+          const numeric = f.type === 'number' || f.inputmode === 'numeric';
+          const probe = numeric ? '15000' : f.type === 'email' ? 'probe@example.com' : f.type === 'date' ? '2026-12-20' : f.type === 'tel' ? '01000000000' : f.type === 'url' ? 'https://example.com' : 'اختبار الحقل 123';
           await p.$eval(sel, (el, probe) => {
             el.value = probe;
             el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -115,7 +116,13 @@ const SEL = '#main input, #main textarea, #main select';
           }, probe);
           await sleep(200);
           const now = await p.$eval(sel, el => el.value);
-          if (now === probe) { status = 'field'; note = 'اتكتب وثبت'; }
+          // الحقل الرقمي بيرجّع الرقم منسّق (١٥٬٠٠٠) — بنقارن القيمة نفسها مش شكلها
+          const digits = function (x) {
+            return String(x).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+              .replace(/[\u066c\u066b,\s]/g, function (d) { return d === '\u066b' ? '.' : ''; });
+          };
+          const ok = numeric ? Number(digits(now)) === Number(probe) : now === probe;
+          if (ok) { status = 'field'; note = numeric ? ('اتكتب ' + probe + ' ورجع ' + now) : 'اتكتب وثبت'; }
           else { status = 'unverified'; note = 'القيمة اللي في الحقل: ' + JSON.stringify(now); }
         }
       } catch (e) {
