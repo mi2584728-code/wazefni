@@ -1,11 +1,12 @@
 {
   "safeReads": [
     "/api/auth/me",
-    "/api/health",
-    "/api/jobs/meta",
-    "/api/insights",
     "/api/companies",
-    "/api/jobs/compare"
+    "/api/health",
+    "/api/insights",
+    "/api/jobs",
+    "/api/jobs/compare",
+    "/api/jobs/meta"
   ],
   "targets": [
     {
@@ -71,6 +72,7 @@
   ],
   "safeReadPrefixes": [
     "/api/companies/",
+    "/api/jobs/",
     "/api/p/",
     "/api/public/jobs/"
   ],

@@ -674,7 +674,15 @@ export async function jobPage(ctx) {
       : '<div class="empty">' + esc(t('pub.job.noSimilar')) + ' <a data-link href="/jobs">' + esc(t('pub.job.seeAllJobs')) + '</a></div>') +
     '</section>';
 
-  if (state.user) api('/jobs/' + job.id + '/view', { method: 'POST' }).catch(function () {});
+  // المشاهدة بتتسجل بطلب صريح، وللزائر كمان؛ ومعرّف الجلسة بيمنع العد المكرر
+  try {
+    let sid = sessionStorage.getItem('wz_view_sid');
+    if (!sid) {
+      sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      sessionStorage.setItem('wz_view_sid', sid);
+    }
+    api('/jobs/' + job.id + '/view', { method: 'POST', body: { sid: sid } }).catch(function () {});
+  } catch (e) { /* التخزين مقفول: منعدّها من غير معرّف جلسة */ }
 
   const netEl = document.getElementById('netSalary');
   if (netEl) {

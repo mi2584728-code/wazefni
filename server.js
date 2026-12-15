@@ -214,6 +214,8 @@ server.listen(PORT, function () {
   } catch (e) { /* تجاهل */ }
   const reminders = api.runBootJobs();
   if (reminders) console.log('تذكيرات مقابلات: ' + reminders);
+  // من هنا ورايح: النشر المجدول والتذكيرات على مؤقت، مش على أول قراءة للوظائف
+  api.startBackgroundJobs(60000);
   const db = store.get();
   console.log('وظفني شغال على المنفذ ' + PORT);
   console.log('مستخدمين: ' + db.users.length + ' | وظائف: ' + db.jobs.length + ' | طلبات: ' + db.applications.length);
