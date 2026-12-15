@@ -626,13 +626,21 @@ export async function cvPage() {
     renderOrder();
     user.cvSections = order.slice();
     document.querySelector('.cv-paper').outerHTML = cvHtml();
-    try { await api('/me/profile', { method: 'PATCH', body: { cvSections: order } }); } catch (e) {}
-    toast(ui('me.cv.orderSaved'), 'success');
+    // قبل كده: الخطأ كان بيتاكل والتوست يقول «اتحفظ» — المستخدم يفتح السيرة بعدين يلاقي الترتيب القديم
+    try {
+      await api('/me/profile', { method: 'PATCH', body: { cvSections: order } });
+      toast(ui('me.cv.orderSaved'), 'success');
+    } catch (err) {
+      toast(ui('me.cv.orderFail', { m: err.message }), 'error');
+    }
   }
   renderOrder();
 
   document.getElementById('coverBtn').addEventListener('click', async function () {
-    const jobs = await api('/jobs?limit=30');
+    let jobs;
+    try { jobs = await api('/jobs?limit=30'); }
+    catch (err) { toast(err.message, 'error'); return; }
+    if (!jobs.jobs || !jobs.jobs.length) { toast(ui('me.cv.noJobsYet'), 'error'); return; }
     openModal({
       title: ui('me.cv.coverTitle'),
       wide: true,
@@ -643,19 +651,31 @@ export async function cvPage() {
         '<button class="btn btn-outline btn-sm mt-1" id="copyCl">' + esc(ui('me.cv.copy')) + '</button>',
       onMount: function (root) {
         root.querySelector('#genCl').addEventListener('click', async function () {
-          const res = await api('/me/cover-letter', { method: 'POST', body: { jobId: root.querySelector('#clJob').value } });
-          root.querySelector('#clText').value = res.text;
+          const btn = root.querySelector('#genCl');
+          btn.disabled = true;
+          try {
+            const res = await api('/me/cover-letter', { method: 'POST', body: { jobId: root.querySelector('#clJob').value } });
+            root.querySelector('#clText').value = res.text;
+          } catch (err) { toast(err.message, 'error'); }
+          finally { btn.disabled = false; }
         });
         root.querySelector('#copyCl').addEventListener('click', async function () {
-          await navigator.clipboard.writeText(root.querySelector('#clText').value);
-          toast(ui('me.cv.copied'), 'success');
+          const val = root.querySelector('#clText').value;
+          if (!val) { toast(ui('me.cv.genFirst'), 'error'); return; }
+          try {
+            await navigator.clipboard.writeText(val);
+            toast(ui('me.cv.copied'), 'success');
+          } catch (e) { toast(ui('me.cv.copyBlocked'), 'error'); }
         });
       }
     });
   });
 
   document.getElementById('matchBtn').addEventListener('click', async function () {
-    const jobs = await api('/jobs?limit=30');
+    let jobs;
+    try { jobs = await api('/jobs?limit=30'); }
+    catch (err) { toast(err.message, 'error'); return; }
+    if (!jobs.jobs || !jobs.jobs.length) { toast(ui('me.cv.noJobsYet'), 'error'); return; }
     openModal({
       title: ui('me.cv.matchTitle'),
       body: '<div class="field"><label>' + esc(ui('me.cv.pickJob')) + '</label><select class="select" id="mJob">' +
@@ -663,7 +683,13 @@ export async function cvPage() {
         '</select></div><button class="btn btn-primary btn-sm" id="runMatch">' + esc(ui('me.cv.runMatch')) + '</button><div id="matchOut" class="mt-2"></div>',
       onMount: function (root) {
         root.querySelector('#runMatch').addEventListener('click', async function () {
-          const res = await api('/me/cv/match', { method: 'POST', body: { jobId: root.querySelector('#mJob').value } });
+          const btn = root.querySelector('#runMatch');
+          btn.disabled = true;
+          let res;
+          try {
+            res = await api('/me/cv/match', { method: 'POST', body: { jobId: root.querySelector('#mJob').value } });
+          } catch (err) { toast(err.message, 'error'); btn.disabled = false; return; }
+          btn.disabled = false;
           root.querySelector('#matchOut').innerHTML =
             '<div class="card"><div class="row-between"><strong>' + esc(ui('me.cv.overall')) + '</strong><strong>' + LRI + res.overall + '%' + PDI + '</strong></div>' +
             '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + res.overall + '%"></i></div>' +
