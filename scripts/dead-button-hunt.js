@@ -8,6 +8,7 @@ const shots = process.env.SHOTS || '/downloads/wz-dead-buttons';
 const routes = (process.env.ROUTES || '/employer/jobs').split(',').map(s => s.trim());
 const role = process.env.ROLE || 'employer';
 const max = Number(process.env.MAX || 40);
+const start = Number(process.env.START || 0);
 fs.mkdirSync(shots, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sel = '#main button, #main a[href], #main [role=button], #main summary, #main select';
@@ -50,7 +51,8 @@ const sel = '#main button, #main a[href], #main [role=button], #main summary, #m
         return { key: sig + '|' + n, label, tag: el.localName, href: el.getAttribute('href') };
       });
     }, sel);
-    for (let i = 0; i < Math.min(items.length, max); i++) {
+    // START: نقدر نقسّم صفحة كبيرة على أكتر من تشغيل من غير ما نعيد اللي خلص
+    for (let i = start; i < Math.min(items.length, start + max); i++) {
       const item = items[i];
       // سياق جديد لكل كنترول: أي ضغطة بتفتح تاب أو بتعمل تنقّل مش هتأثر على اللي بعده
       try { await ctx.close(); } catch (e) {}
