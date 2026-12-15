@@ -1265,7 +1265,7 @@ export const STRINGS = {
   'emp.an.noJobs': { ar: 'مفيش إعلانات لسه', en: 'No jobs yet' },
   'emp.an.p7': { ar: 'آخر أسبوع', en: 'Last week' },
   'emp.an.p30': { ar: 'آخر شهر', en: 'Last month' },
-  'emp.an.p90': { ar: 'آخر ٣ شهور', en: 'Last 3 months' },
+  'emp.an.p90': { ar: 'آخر 3 شهور', en: 'Last 3 months' },
   'emp.an.pAll': { ar: 'كل الفترة', en: 'All time' },
   'emp.an.subPeriod': { ar: 'أرقام {p} من بياناتك الحقيقية. المشاهدات عدّاد من أول نشر، مش مربوطة بالفترة.', en: 'Numbers for {p} from your real data. Views are a running counter since publishing, not tied to the period.' },
   'emp.an.weekCount': { ar: 'الطلبات في الأسبوع: {n}', en: 'Applications this week: {n}' },
