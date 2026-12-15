@@ -7,7 +7,7 @@ import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, arPhrase, arNoun,
-  dtFields, dtFieldsValue, parseNum,
+  dtFields, dtFieldsValue, parseNum, fmtNum,
 } from './core.js';
 // ui/uiPlural: نفس أسماء i18n لكن مسمّاة كده عشان dashboardPage فيها const t = stats.totals
 import { t as ui, tPlural as uiPlural, noun as uiNoun } from './i18n-keys.js';
@@ -98,14 +98,14 @@ export async function dashboardPage() {
       '<a class="btn btn-primary btn-sm" href="/employer/jobs/new" data-link>' + icon('plus', 15) + ' ' + esc(ui('emp.newJob')) + '</a></div></div>' +
 
     '<div class="kpis">' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.published')) + '</div><div class="value">' + t.published + '</div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.published')) + '</div><div class="value">' + fmtNum(t.published) + '</div>' +
         '<div class="delta">' + uiPlural('emp.kpi.jobsTotal', t.jobs) + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.applicants')) + '</div><div class="value">' + t.applicants + '</div>' +
-        '<div class="delta">' + esc(ui('emp.kpi.thisWeek', { n: '\u2066+' + t.newThisWeek + '\u2069' })) + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.interviews')) + '</div><div class="value">' + t.interviews + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.hired')) + '</div><div class="value">' + t.hired + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.views')) + '</div><div class="value">' + t.views + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.avgScore')) + '</div><div class="value">' + t.avgScore + '%</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.applicants')) + '</div><div class="value">' + fmtNum(t.applicants) + '</div>' +
+        '<div class="delta">' + esc(ui('emp.kpi.thisWeek', { n: '\u2066+' + fmtNum(t.newThisWeek) + '\u2069' })) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.interviews')) + '</div><div class="value">' + fmtNum(t.interviews) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.hired')) + '</div><div class="value">' + fmtNum(t.hired) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.views')) + '</div><div class="value">' + fmtNum(t.views) + '</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('emp.kpi.avgScore')) + '</div><div class="value">' + fmtNum(t.avgScore) + '%</div></div>' +
     '</div>' +
 
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
@@ -147,7 +147,7 @@ export async function dashboardPage() {
         return '<div class="row-between card" style="padding:12px">' +
           '<div class="row">' + avatar(a.applicant) + '<div><strong>' + esc(a.applicant.name) + '</strong>' +
           '<div class="muted small">' + esc(a.job ? a.job.title : '') + ' · ' + fmtRelative(a.createdAt) + '</div></div></div>' +
-          '<div class="row"><span class="score"><span class="score-num">' + (a.match ? a.match.total : 0) + '%</span>' +
+          '<div class="row"><span class="score"><span class="score-num">' + fmtNum(a.match ? a.match.total : 0) + '٪</span>' +
           '<span class="score-bar"><i style="width:' + (a.match ? a.match.total : 0) + '%"></i></span></span>' +
           badge(a.status) + '</div></div>';
       }).join('') || '<div class="empty">' + esc(ui('emp.top.empty')) + '</div>') + '</div></div>';
@@ -169,7 +169,7 @@ export async function dashboardPage() {
   main().insertAdjacentHTML('beforeend',
     '<div class="grid grid-3 mt-2" style="align-items:start">' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('emp.ins.monthApplicants')) + '</h3>' +
-        '<div class="value" style="font-size:1.6rem">' + insights.applicants.thisMonth + '</div>' +
+        '<div class="value" style="font-size:1.6rem">' + fmtNum(insights.applicants.thisMonth) + '</div>' +
         '<div class="small ' + (insights.applicants.delta >= 0 ? 'ok' : 'muted') + '">' + esc(deltaText) + '</div>' + goalHtml + '</div>' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('emp.ins.avgResponse')) + '</h3>' +
         '<div class="value" style="font-size:1.6rem">' +
@@ -265,11 +265,11 @@ export async function reportPage() {
       '<p class="muted small">' + esc(ui('emp.rep.date', { d: fmtDate(new Date().toISOString()) })) + '</p>' +
       '<p class="small muted mb-0" id="repPeriodNote"' + (days ? '' : ' hidden') + '>' + esc(noteText) + '</p>' +
       '<div class="grid grid-3 mt-2">' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiPublished')) + '</div><div class="value">' + t.published + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiApplicants')) + '</div><div class="value" id="kpiApplicants">' + t.applicants + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiHired')) + '</div><div class="value" id="kpiHired">' + t.hired + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiThisMonth')) + '</div><div class="value">' + insights.applicants.thisMonth + '</div></div>' +
-        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiLastMonth')) + '</div><div class="value">' + insights.applicants.lastMonth + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiPublished')) + '</div><div class="value">' + fmtNum(t.published) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiApplicants')) + '</div><div class="value" id="kpiApplicants">' + fmtNum(t.applicants) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiHired')) + '</div><div class="value" id="kpiHired">' + fmtNum(t.hired) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiThisMonth')) + '</div><div class="value">' + fmtNum(insights.applicants.thisMonth) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiLastMonth')) + '</div><div class="value">' + fmtNum(insights.applicants.lastMonth) + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiAvgResponse')) + '</div><div class="value">' +
           (insights.avgResponseHours === null ? '—' : esc(ui('emp.rep.hours', { n: insights.avgResponseHours }))) + '</div></div>' +
       '</div>' +
@@ -937,7 +937,7 @@ export async function applicantsPage(ctx) {
             '<div class="muted small">' + esc(a.applicant.title || '') + ' · ' + esc(a.applicant.city || '') + '</div></div></div></td>' +
           '<td class="small">' + esc(a.job ? a.job.title : '') + '</td>' +
           '<td class="small muted" data-source="' + esc(a.source || '') + '">' + esc(sourceLabel(a.source)) + '</td>' +
-          '<td><span class="score"><span class="score-num">' + score + '%</span>' +
+          '<td><span class="score"><span class="score-num">' + fmtNum(score) + '٪</span>' +
             '<span class="score-bar"><i style="width:' + score + '%"></i></span></span></td>' +
           '<td>' + badge(a.status) + '</td>' +
           '<td class="nowrap">' + (a.rating ? '★'.repeat(a.rating) : '<span class="muted small">—</span>') + '</td>' +
@@ -1210,7 +1210,7 @@ function openApplicant(app, onChanged) {
       // مؤهل غير معروف كان بيسيب شيب فاضي على الشاشة
       (LABELS.education[a.educationLevel] ? '<span class="chip">' + esc(LABELS.education[a.educationLevel]) + '</span>' : '') +
       '</div></div></div>' +
-      '<div class="text-center"><div class="score-num" style="font-size:1.8rem">' + m.total + '%</div>' +
+      '<div class="text-center"><div class="score-num" style="font-size:1.8rem">' + fmtNum(m.total) + '٪</div>' +
       '<div class="muted small">' + esc(ui('emp.m.match')) + '</div></div>' +
     '</div>' +
     '<div class="card mb-2" style="background:var(--surface-2)"><h4>' + esc(ui('emp.m.breakdown')) + '</h4>' +

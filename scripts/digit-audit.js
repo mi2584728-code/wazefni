@@ -19,6 +19,17 @@ function verdict(line) {
   const b = await puppeteer.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const p = await b.newPage();
   await p.setViewport({ width: 1280, height: 1000 });
+  if (process.env.DEMO_ROLE) {
+    await p.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
+    await sleep(900);
+    await p.evaluate((role) => fetch('/api/auth/demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (document.cookie.match(/wz_csrf=([a-f0-9]{32})/) || [])[1] || '' },
+      body: JSON.stringify({ role: role }),
+      credentials: 'same-origin'
+    }), process.env.DEMO_ROLE);
+    await sleep(1200);
+  }
   if (process.env.LOGIN) {
     const [em, pw] = process.env.LOGIN.split(':');
     await p.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
