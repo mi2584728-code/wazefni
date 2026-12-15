@@ -36,7 +36,7 @@ const sel = '#main button, #main a[href], #main [role=button], #main summary, #m
       await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' }, body: JSON.stringify({ role }) });
     }, role);
     const go = async () => {
-      await p.goto(base + route, { waitUntil: 'networkidle2', timeout: 15000 });
+      await p.goto(base + route, { waitUntil: process.env.WAIT_UNTIL || 'networkidle2', timeout: 15000 });
       await p.waitForSelector('#main h1', { visible: true, timeout: 8000 });
       await sleep(400);
     };
