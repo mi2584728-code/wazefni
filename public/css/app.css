@@ -601,7 +601,10 @@ body[data-motion="reduced"] *::after {
   #main .chips,
   #main .row { flex-wrap: wrap; }
   #main .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  #main .tabs, #main .pill-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  /* تابات المنيو كانت بتتمرر أفقي والتاب الأخير يطلع بره الشاشة (390px) —
+     بقت تلف على سطرين بدل ما تختفي */
+  #main .tabs { overflow-x: auto; flex-wrap: nowrap; }
+  #main .pill-tabs { overflow-x: visible; flex-wrap: wrap; }
   #main .modal, #main .sheet { max-width: 100%; }
 }
 
@@ -689,19 +692,17 @@ body[data-motion="reduced"] *::after {
   .pill-tabs button { flex: 1 1 auto; }
 }
 
-/* تابات الإدارة على الموبايل: سطر واحد يتمرر أفقيًا بدل ما يلف ويقسّم التاب النشط لوحده */
+/* تابات الإدارة على الموبايل: بقت تلف على أكتر من سطر.
+   التمرير الأفقي كان بيخبي تاب ورا الشاشة (مع 6 تابات تاب «السجل» كان بره الشاشة تمامًا)،
+   والمستخدم مش هيعرف إن فيه تابات تانية أصلًا. */
 @media (max-width: 720px) {
   #main .pill-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
+    flex-wrap: wrap;
+    overflow-x: visible;
     max-width: 100%;
     box-sizing: border-box;
     border-radius: 14px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
   }
-  #main .pill-tabs::-webkit-scrollbar { display: none; }
   #main .pill-tabs a, #main .pill-tabs button { flex: 0 0 auto; white-space: nowrap; }
   #main .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   #main .tabs::-webkit-scrollbar { display: none; }
