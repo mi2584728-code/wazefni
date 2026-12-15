@@ -169,6 +169,10 @@ case "$PART" in
     if ! NT=$( cd "$ROOT" && node scripts/num-test.js 2>&1 ); then
       RBAD=$((RBAD+1)); RDETAIL="$RDETAIL [num] $(echo "$NT" | head -2 | tr '\n' ' ')"
     fi
+    # مفيش Number() خام على جسم طلب في أي مسار كتابة
+    if ! NA=$( cd "$ROOT" && node scripts/num-audit.js 2>&1 ); then
+      RBAD=$((RBAD+1)); RDETAIL="$RDETAIL [num-audit] $(echo "$NA" | tail -1)"
+    fi
     for RR in seeker employer admin; do
       case "$RR" in
         seeker) RROUTES='/me/applications,/me/cv,/me/settings' ;;
