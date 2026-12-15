@@ -16,11 +16,16 @@ const sel = '#main button, #main a[href], #main [role=button], #main summary, #m
   const browser = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
   const out = [];
   for (const route of routes) {
-    const ctx = await browser.createBrowserContext();
+    let ctx = await browser.createBrowserContext();
     let p = await ctx.newPage();
+    const dlDir = fs.mkdtempSync('/tmp/wz-dl-');
     const hook = async () => {
       await p.evaluateOnNewDocument(() => { window.__WZ_NO_SW = true; window.__WZ_NO_SSE = true; });
       await p.setViewport({ width: 1280, height: 900 });
+      try {
+        const cdp = await p.createCDPSession();
+        await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir });
+      } catch (e) {}
     };
     await hook();
     await p.goto(base + '/login', { waitUntil: 'networkidle2' });
@@ -46,9 +51,16 @@ const sel = '#main button, #main a[href], #main [role=button], #main summary, #m
     }, sel);
     for (let i = 0; i < Math.min(items.length, max); i++) {
       const item = items[i];
-      try { await p.close(); } catch (e) {}
+      // سياق جديد لكل كنترول: أي ضغطة بتفتح تاب أو بتعمل تنقّل مش هتأثر على اللي بعده
+      try { await ctx.close(); } catch (e) {}
+      ctx = await browser.createBrowserContext();
       p = await ctx.newPage();
       await hook();
+      await p.goto(base + '/login', { waitUntil: 'networkidle2' });
+      await p.evaluate(async role => {
+        const m = document.cookie.match(/wz_csrf=([a-f0-9]{32})/);
+        await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' }, body: JSON.stringify({ role }) });
+      }, role);
       await go();
       const before = await p.evaluate(sel => ({
         url: location.pathname + location.search,
@@ -100,6 +112,8 @@ const sel = '#main button, #main a[href], #main [role=button], #main summary, #m
         continue;
       }
       let result = 'nothing';
+      const downloaded = fs.readdirSync(dlDir).filter(f => !f.endsWith('.crdownload'));
+      if (downloaded.length) { result = 'download'; fs.rmSync(dlDir, { recursive: true, force: true }); fs.mkdirSync(dlDir, { recursive: true }); }
       if (after.url !== before.url) result = 'navigated';
       else if (after.dialog) result = 'dialog';
       else if (after.toast) result = 'toast';
