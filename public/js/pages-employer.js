@@ -1697,12 +1697,16 @@ export async function settingsPage() {
     '<div class="grid grid-2 mt-2">' +
       '<div class="card"><h2 class="mb-1">' + esc(ui('emp.set.notifications')) + '</h2>' +
         '<p class="muted small">' + esc(ui('emp.set.notificationsSub')) + '</p>' +
+        '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
+          '<span><strong>' + esc(ui('emp.set.allPrefs')) + '</strong><div class="small muted">' + esc(ui('emp.set.allPrefsHint')) + '</div></span>' +
+          '<input type="checkbox" id="allPrefs" ' + (Object.keys(labels).every(function (k) { return prefs.settings[k] !== false; }) ? 'checked' : '') + ' /></label>' +
         Object.keys(labels).map(function (k) {
           return '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
             '<span>' + labels[k] + '</span>' +
             '<input type="checkbox" data-pref="' + k + '" ' + (prefs.settings[k] !== false ? 'checked' : '') + ' /></label>';
         }).join('') +
-        '<button class="btn btn-primary btn-sm mt-2" id="saveEmpPrefs">' + esc(ui('emp.set.save')) + '</button>' +
+        '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="saveEmpPrefs">' + esc(ui('emp.set.save')) + '</button>' +
+        '<span class="small muted" id="prefsState"></span></div>' +
       '</div>' +
       '<div class="card"><h2 class="mb-1">' + esc(ui('emp.set.account')) + '</h2>' +
         '<p class="small mb-1"><strong>' + esc(me.name || '') + '</strong></p>' +
@@ -1715,13 +1719,47 @@ export async function settingsPage() {
       '</div>' +
     '</div>';
 
+  // مفتاح واحد لكل التنبيهات
+  const allBox = document.getElementById('allPrefs');
+  function syncAll() {
+    const boxes = Array.prototype.slice.call(document.querySelectorAll('[data-pref]'));
+    allBox.checked = boxes.every(function (c) { return c.checked; });
+  }
+  allBox.addEventListener('change', function () {
+    document.querySelectorAll('[data-pref]').forEach(function (c) { c.checked = allBox.checked; });
+  });
+  document.querySelectorAll('[data-pref]').forEach(function (c) { c.addEventListener('change', syncAll); });
+
   document.getElementById('saveEmpPrefs').addEventListener('click', async function () {
+    const btn = document.getElementById('saveEmpPrefs');
+    const stateEl = document.getElementById('prefsState');
     const body = {};
     document.querySelectorAll('[data-pref]').forEach(function (c) { body[c.getAttribute('data-pref')] = c.checked; });
+    btn.disabled = true;
+    if (stateEl) stateEl.textContent = ui('emp.set.saving');
     try {
-      await api('/me/notification-settings', { method: 'PATCH', body: body });
+      const res = await api('/me/notification-settings', { method: 'PATCH', body: body });
+      // نعرض اللي اتخزن فعلًا من السيرفر، مش اللي إحنا فاكرينه
+      document.querySelectorAll('[data-pref]').forEach(function (c) {
+        c.checked = res.settings[c.getAttribute('data-pref')] !== false;
+      });
+      syncAll();
+      if (stateEl) stateEl.textContent = ui('emp.set.savedAt', { t: fmtDateTime(new Date().toISOString()) });
       toast(ui('emp.set.savedToast'), 'success');
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      // لو الحفظ فشل، الزراير بترجع للحالة الحقيقية بدل ما تفضل مقلوبة
+      if (stateEl) stateEl.textContent = '';
+      toast(err.message, 'error');
+      try {
+        const fresh = await api('/me/notification-settings');
+        document.querySelectorAll('[data-pref]').forEach(function (c) {
+          c.checked = fresh.settings[c.getAttribute('data-pref')] !== false;
+        });
+        syncAll();
+      } catch (e2) { /* الشبكة واقعة أصلًا — الرسالة فوق كفاية */ }
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
