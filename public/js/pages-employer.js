@@ -667,10 +667,21 @@ export async function applicantsPage(ctx) {
   if (!guard()) return;
   const params = new URLSearchParams(location.search);
   const jobId = params.get('jobId') || '';
-  const [jobsData, appsData] = await Promise.all([
-    api('/employer/jobs'),
-    api('/employer/applicants?sort=score' + (jobId ? '&jobId=' + encodeURIComponent(jobId) : ''))
-  ]);
+  let jobsData, appsData;
+  try {
+    const both = await Promise.all([
+      api('/employer/jobs'),
+      api('/employer/applicants?sort=score' + (jobId ? '&jobId=' + encodeURIComponent(jobId) : ''))
+    ]);
+    jobsData = both[0];
+    appsData = both[1];
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.app.loadErr')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="appRetry">' + esc(ui('emp.app.retry')) + '</button></div>';
+    const r = document.getElementById('appRetry');
+    if (r) r.addEventListener('click', function () { applicantsPage(ctx); });
+    return;
+  }
   let filters = { status: '', starred: false, minScore: 0, sort: 'score', q: '' };
 
   main().innerHTML =
@@ -696,6 +707,7 @@ export async function applicantsPage(ctx) {
     '</div></div>' +
     '<div id="bulkBar" class="card mb-2 hidden" style="background:var(--brand-100)">' +
       '<div class="row"><strong id="selCount">0</strong><span>' + esc(ui('emp.app.selected')) + '</span>' +
+        '<span class="small hidden" id="selHidden" style="color:var(--danger)"></span>' +
         '<select class="select" id="bulkStage" style="max-width:200px"><option value="">' + esc(ui('emp.app.moveStage')) + '</option>' +
           Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
         '</select>' +
@@ -752,7 +764,18 @@ export async function applicantsPage(ctx) {
     });
     const box = document.getElementById('appTable');
     if (!list.length) {
-      box.innerHTML = '<div class="empty"><h3>' + esc(ui('emp.app.empty')) + '</h3></div>';
+      const filtered = !!(filters.status || filters.starred || filters.minScore || filters.q);
+      box.innerHTML = '<div class="empty"><h3>' + esc(ui(filtered ? 'emp.app.emptyFiltered' : 'emp.app.empty')) + '</h3>' +
+        (filtered ? '<button class="btn btn-ghost btn-sm" id="appClearFilters">' + esc(ui('emp.app.clearFilters')) + '</button>' : '') + '</div>';
+      const clear = document.getElementById('appClearFilters');
+      if (clear) clear.addEventListener('click', function () {
+        filters = { status: '', starred: false, minScore: 0, sort: filters.sort, q: '' };
+        const s1 = document.getElementById('statusFilter'); if (s1) s1.value = '';
+        const q1 = document.getElementById('applicantSearch'); if (q1) q1.value = '';
+        const m1 = document.getElementById('minScore'); if (m1) m1.value = '';
+        const st = document.getElementById('starredOnly'); if (st) st.checked = false;
+        render();
+      });
       return;
     }
     box.innerHTML = '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
@@ -811,6 +834,7 @@ export async function applicantsPage(ctx) {
         updateBulk();
       });
     });
+    updateBulk();
     box.querySelectorAll('[data-open]').forEach(function (b) {
       b.addEventListener('click', function () {
         const app = appsData.applicants.filter(function (x) { return x.id === b.getAttribute('data-open'); })[0];
@@ -822,6 +846,16 @@ export async function applicantsPage(ctx) {
   function updateBulk() {
     document.getElementById('bulkBar').classList.toggle('hidden', selected.size === 0);
     document.getElementById('selCount').textContent = selected.size;
+    // ممكن تكون محدّد ناس مش ظاهرين في الفلتر الحالي — لازم تقول عشان ما تنقلش حد مش شايفه
+    const visibleIds = {};
+    applyFilters().forEach(function (a) { visibleIds[a.id] = 1; });
+    let hiddenSel = 0;
+    selected.forEach(function (id) { if (!visibleIds[id]) hiddenSel++; });
+    const note = document.getElementById('selHidden');
+    if (note) {
+      note.textContent = !hiddenSel ? '' : (hiddenSel === 1 ? ui('emp.app.selHiddenOne') : ui('emp.app.selHidden', { n: hiddenSel }));
+      note.classList.toggle('hidden', !hiddenSel);
+    }
     const cmp = document.getElementById('bulkCompare');
     if (cmp) {
       const ok = selected.size >= 2;
@@ -865,11 +899,26 @@ export async function applicantsPage(ctx) {
   document.getElementById('bulkApply').addEventListener('click', async function () {
     const status = document.getElementById('bulkStage').value;
     if (!status) return toast(ui('emp.app.pickStage'), 'error');
+    if (!selected.size) return toast(ui('emp.app.pickFirst'), 'error');
+    // نقل مجموعة طلبات لمرحلة تانية تغيير على أكتر من كائن — يتأكد الأول
+    const ok = await confirmDialog(
+      ui('emp.app.bulkTitle'),
+      ui('emp.app.bulkBody', { n: selected.size, to: stageLabel(status) }),
+      ui('emp.app.bulkOk')
+    );
+    if (!ok) return;
     const reasonEl = document.getElementById('bulkReason');
-    const res = await api('/applications/bulk', {
-      method: 'POST',
-      body: { ids: Array.from(selected), status: status, reason: reasonEl ? reasonEl.value : '' }
-    });
+    let res;
+    try {
+      res = await api('/applications/bulk', {
+        method: 'POST',
+        body: { ids: Array.from(selected), status: status, reason: reasonEl ? reasonEl.value : '' }
+      });
+    } catch (err) {
+      // قبل كده الفشل كان بيسيب الزرار شكله شغال من غير أي رسالة
+      toast(err.message || ui('emp.app.bulkFailed'), 'error');
+      return;
+    }
     if (!res.updated && res.skipped) {
       // مفيش طلب اتنقل: السبب أهم من العدّاد
       toast(res.reason || ui('emp.app.skippedToast', { n: res.skipped }), 'error');
