@@ -890,10 +890,10 @@ export async function applicantsPage(ctx) {
     syncUrl();
     // العدّاد + تلميح الترتيب الحالي (ديناميكي عشان ما يكذبش لو المستخدم غيّر الترتيب)
     const hintKey = filters.sort === 'new' ? 'emp.app.hintNew' : filters.sort === 'rating' ? 'emp.app.hintRating' : 'emp.app.hintScore';
-    document.getElementById('appCount').textContent = ui('emp.app.countLine', {
-      n: uiPlural('emp.app.applicantChip', list.length),
-      hint: ui(hintKey)
-    });
+    // صفر متقدمين: «0 متقدم واحد» شكلها غلط، فبنقولها بالكلام
+    document.getElementById('appCount').textContent = list.length
+      ? ui('emp.app.countLine', { n: uiPlural('emp.app.applicantChip', list.length), hint: ui(hintKey) })
+      : ui('emp.app.countZero', { hint: ui(hintKey) });
     const box = document.getElementById('appTable');
     if (!list.length) {
       const filtered = !!(filters.status || filters.starred || filters.minScore || filters.q);

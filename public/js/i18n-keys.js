@@ -196,7 +196,8 @@ export const STRINGS = {
   // ---------- المتقدمون ----------
   'emp.app.title': { ar: 'المتقدمون', en: 'Applicants' },
   'emp.app.countLine': { ar: '{n} — {hint}', en: '{n} — {hint}' },
-  'emp.app.hintScore': { ar: 'مرتبين بدرجة التوافق', en: 'sorted by match score' },
+
+  'emp.app.countZero': { ar: 'مفيش متقدمين في القايمة دي — {hint}', en: 'No applicants in this list — {hint}' },  'emp.app.hintScore': { ar: 'مرتبين بدرجة التوافق', en: 'sorted by match score' },
   'emp.app.hintRating': { ar: 'مرتبين بالتقييم', en: 'sorted by rating' },
   'emp.app.hintNew': { ar: 'مرتبين بالأحدث', en: 'sorted by newest' },
   'emp.app.applicantChip': { ar: ['متقدم واحد', 'متقدمان', 'متقدمين'], en: ['1 applicant', 'applicants'] },
