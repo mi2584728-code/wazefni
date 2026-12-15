@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
-  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel, fmtNum
+  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel, fmtNum, dlFileName
 } from './core.js';
 import { t, tPlural, noun, getLang } from './i18n-keys.js';
 
@@ -1310,7 +1310,7 @@ export async function companyPage(ctx) {
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = t('pub.co.csvFile') + '-' + String(c.name || t('pub.co.company')).replace(/\s+/g, '-') + '.csv';
+    a.download = dlFileName(t('pub.co.csvFile') + '-' + String(c.name || ''), 'wazefni-companies') + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     toast(t('pub.co.exported', { list: arPhrase(data.jobs.length, t('pub.co.jobOne'), t('pub.co.jobTwo'), t('pub.co.jobMany')) }), 'success');

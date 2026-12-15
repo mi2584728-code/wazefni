@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, badge, fmtDate, fmtDateTime, fmtRelative, fmtDayShort,
-  LABELS, toast, openModal, confirmDialog, navigate, formData, arPhrase
+  LABELS, toast, openModal, confirmDialog, navigate, formData, arPhrase, dlFileName
 } from './core.js';
 import { t as ui, tPlural } from './i18n-keys.js';
 
@@ -282,7 +282,7 @@ export async function usersPage() {
     const body = rowsCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = ui('adm.csvName');
+    a.href = URL.createObjectURL(blob); a.download = dlFileName(ui('adm.csvName'), 'wazefni-users.csv');
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     toast(ui('adm.csvExported', { n: arPhrase(list.length, ui('adm.wordUser1'), ui('adm.wordUser2'), ui('adm.wordUserMany')) }), 'success');
@@ -529,7 +529,7 @@ export async function auditPage() {
     const body = rowsCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = ui('adm.auditCsvName');
+    a.href = URL.createObjectURL(blob); a.download = dlFileName(ui('adm.auditCsvName'), 'wazefni-audit.csv');
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     toast(ui('adm.auditExported', { n: arPhrase(list.length, ui('adm.wordLine1'), ui('adm.wordLine2'), ui('adm.wordLineMany')) }), 'success');

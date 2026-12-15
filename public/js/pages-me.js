@@ -6,7 +6,7 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, fmtMoney, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
-  loading, formData, askPushPermission, arPhrase, arNoun, notifHref
+  loading, formData, askPushPermission, arPhrase, arNoun, notifHref, dlFileName
 } from './core.js';
 // ui/uiPlural/uiNoun: نفس أسماء i18n لكن مسمّاة كده عشان الصفحات فيها متغيّرات اسمها t
 import { t as ui, tPlural as uiPlural } from './i18n-keys.js';
@@ -629,7 +629,7 @@ export async function cvPage() {
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'cv-' + user.name.replace(/\s+/g, '-') + '.html';
+    a.download = dlFileName('cv-' + String(user.name || ''), 'wazefni-cv') + '.html';
     a.click();
     toast(ui('me.cv.dlDone'), 'success');
   });
@@ -644,7 +644,7 @@ export async function cvPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'cv-' + String(user.name || 'wazefni').replace(/\s+/g, '-') + '.docx';
+      a.download = dlFileName('cv-' + String(user.name || ''), 'wazefni-cv') + '.docx';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1328,7 +1328,7 @@ export async function savedPage() {
       const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'وظائف-محفوظة.csv';
+      a.download = 'wazefni-saved-jobs.csv';
       document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
       toast(ui('me.sv.exportToast', { n: uiPlural('me.sv.savedCount', shown.length) }), 'success');
@@ -2593,7 +2593,7 @@ export async function notificationsPage() {
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'اشعارات-وظفني.csv';
+      a.download = 'wazefni-notifications.csv';
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -2647,7 +2647,20 @@ export async function notificationsPage() {
 
 export async function interviewsPage() {
   if (!requireRole()) return;
-  const data = await api('/interviews');
+  // تحميل الصفحة كان من غير حماية: أي فشل في الطلب بيرمي على شاشة الخطأ العامة
+  // من غير سبب ولا زرار — بقى كارت عربي و«جرّب تاني»
+  let data;
+  try { data = await api('/interviews'); }
+  catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.iv.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('me.iv.loadFailBody')) + '</p>' +
+      '<button class="btn btn-primary" id="ivRetry">' + esc(ui('me.iv.retry')) + '</button></div>';
+    const r = document.getElementById('ivRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; interviewsPage(); });
+    return;
+  }
   const now = Date.now();
   const LRI_ = '\u2066';
   const PDI_ = '\u2069';
@@ -2659,12 +2672,15 @@ export async function interviewsPage() {
   function countdown(iso) {
     const diff = new Date(iso).getTime() - Date.now();
     if (diff <= 0) return '';
-    const mins = Math.round(diff / 60000);
+    // أقل من دقيقة كان بيطلع «بعد 0 دقيقة»، والتقريب لفوق كان بيحوّل ٢٣ ساعة
+    // لـ«بكرة» — بنستخدم الطرح (floor) وحد أدنى واضح
+    if (diff < 60000) return ui('me.iv.moments');
+    const mins = Math.floor(diff / 60000);
     if (mins < 60) return ui('me.iv.after') + ' ' + uiPlural('me.iv.minutes', mins);
-    const hours = Math.round(diff / 3600000);
-    if (hours < 24) return ui('me.iv.left') + ' ' + uiPlural('me.iv.hours', hours);
-    const days = Math.round(hours / 24);
-    return days === 1 ? ui('me.iv.tomorrow') : ui('me.iv.left') + ' ' + uiPlural('me.iv.days', days);
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return ui('me.iv.after') + ' ' + uiPlural('me.iv.hours', hours);
+    const days = Math.floor(hours / 24);
+    return days === 1 ? ui('me.iv.tomorrow') : ui('me.iv.after') + ' ' + uiPlural('me.iv.days', days);
   }
   function card(i) {
     const left = countdown(i.when);
@@ -2690,7 +2706,7 @@ export async function interviewsPage() {
         '<button class="btn btn-ghost btn-sm" data-moreiv="' + esc(i.id) + '">' + esc(ui('me.iv.more')) + '</button>' +
       '</div>' +
       '<div class="row mt-1 hidden" data-moreiv-panel="' + esc(i.id) + '" style="flex-wrap:wrap;gap:6px">' +
-        '<a class="btn btn-outline btn-sm" href="/api/interviews/' + esc(i.id) + '/ics">' + esc(ui('me.iv.addCal')) + '</a>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-ics="' + esc(i.id) + '">' + esc(ui('me.iv.addCal')) + '</button>' +
         '<button class="btn btn-outline btn-sm" data-copyiv="' + esc(i.id) + '">' + esc(ui('me.iv.copy')) + '</button>' +
         ((i.status === 'scheduled' || i.status === 'confirmed') && !i.changeRequested
           ? '<button class="btn btn-outline btn-sm" data-change="' + esc(i.id) + '">' + esc(ui('me.iv.requestChange')) + '</button>' : '') +
@@ -2718,10 +2734,10 @@ export async function interviewsPage() {
     })() +
     '<div class="row mb-2" style="gap:6px;flex-wrap:wrap" id="ivFilters">' +
       '<button type="button" class="chip chip-click chip-brand" data-ivfilter="upcoming">' + esc(ui('me.iv.fUpcoming', { n: LRI_ + upcoming.length + PDI_ })) + '</button>' +
-      '<button type="button" class="chip chip-click" data-ivfilter="past">' + esc(ui('me.iv.fPast', { n: LRI_ + past.filter(function (i) { return i.status !== 'cancelled'; }).length + PDI_ })) + '</button>' +
+      '<button type="button" class="chip chip-click" data-ivfilter="past">' + esc(ui('me.iv.fPast', { n: LRI_ + past.filter(function (i) { return i.status !== 'cancelled' && i.status !== 'declined'; }).length + PDI_ })) + '</button>' +
       '<button type="button" class="chip chip-click" data-ivfilter="cancelled">' + esc(ui('me.iv.fCancelled', { n: LRI_ + past.filter(function (i) { return i.status === 'cancelled' || i.status === 'declined'; }).length + PDI_ })) + '</button>' +
       '<span style="flex:1"></span>' +
-      '<a class="btn btn-ghost btn-sm" href="/api/me/interviews/ical">' + esc(ui('me.iv.exportIcal')) + '</a>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="ivIcal">' + esc(ui('me.iv.exportIcal')) + '</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="remindBtn">' + esc(ui('me.iv.reminders')) + '</button>' +
     '</div>' +
     '<div id="ivUpcoming">' + (upcoming.length ? '<div class="stack">' + upcoming.map(card).join('') + '</div>'
@@ -2731,10 +2747,45 @@ export async function interviewsPage() {
       '</div></div>' : '<div id="ivPast"></div>');
 
   document.getElementById('remindBtn').addEventListener('click', async function () {
+    const btn = this;
+    if (btn.disabled) return;
+    btn.disabled = true;
     try {
       const res = await api('/me/run-interview-reminders', { method: 'POST' });
       toast(res.created ? ui('me.iv.remindersMade', { n: LRI_ + res.created + PDI_ }) : ui('me.iv.noReminders'), 'success');
     } catch (err) { toast(err.message, 'error'); }
+    finally { btn.disabled = false; }
+  });
+
+  // تصدير التقويم كان لينك مباشر: لو الطلب فشل المتصفح بيستبدل الصفحة برسالة
+  // السيرفر الخام. بقى fetch + blob، والفشل بيطلع توست عربي.
+  async function downloadIcs(url, filename, btn) {
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('http ' + res.status);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) { toast(ui('me.iv.dlFail'), 'error'); }
+    finally { if (btn) btn.disabled = false; }
+  }
+  const icalBtn = document.getElementById('ivIcal');
+  if (icalBtn) icalBtn.addEventListener('click', function () {
+    downloadIcs('/api/me/interviews/ical', 'wazefni-interviews.ics', icalBtn);
+  });
+  main().querySelectorAll('[data-ics]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = b.getAttribute('data-ics');
+      const iv = ivAll.filter(function (x) { return x.id === id; })[0];
+      const title = iv && iv.job ? iv.job.title : '';
+      downloadIcs('/api/interviews/' + id + '/ics', dlFileName('interview-' + title, 'wazefni-interview') + '.ics', b);
+    });
   });
 
   // «المزيد» بيفتح الأزرار الثانوية تحت الكارت بدل ما يزنقوا الصف
@@ -2810,15 +2861,18 @@ export async function interviewsPage() {
             '<p class="small muted">' + esc(ui('me.iv.changeHint')) + '</p>',
         footer: '<button class="btn btn-primary" id="sendChange">' + esc(ui('me.iv.sendRequest')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
-          root.querySelector('#sendChange').addEventListener('click', async function () {
+          const sbtn = root.querySelector('#sendChange');
+          sbtn.addEventListener('click', async function () {
             const reason = root.querySelector('#chReason').value.trim();
             if (reason.length < 5) return toast(ui('me.iv.needReason'), 'error');
+            if (sbtn.disabled) return;
+            sbtn.disabled = true;
             try {
               await api('/interviews/' + id + '/request-change', { method: 'POST', body: { reason: reason, preferred: root.querySelector('#chPreferred').value.trim() } });
               close();
               toast(ui('me.iv.requestSent'), 'success');
               interviewsPage();
-            } catch (err) { toast(err.message, 'error'); }
+            } catch (err) { sbtn.disabled = false; toast(err.message, 'error'); }
           });
         }
       });
@@ -2861,6 +2915,12 @@ async function openInterviewDetail(id) {
   catch (err) { toast(err.message, 'error'); return; }
   const iv = data.interview;
   const fb = iv.seekerFeedback;
+  // التقييم كان متاح لمقابلة لسه محصلتش، والسيرفر كان بيقبل ويحفظ التقييم
+  const started = new Date(iv.when).getTime() <= Date.now();
+  const noteHtml = function (n) {
+    return '<div class="small mb-1" data-note="' + esc(n.id || '') + '"><strong>' + esc(n.authorName) + '</strong> · ' +
+      fmtDateTime(n.at) + '<div class="muted">' + esc(n.body) + '</div></div>';
+  };
   openModal({
     title: ui('me.iv.detailTitle'),
     wide: true,
@@ -2873,18 +2933,19 @@ async function openInterviewDetail(id) {
       '</div>' +
       '<h4>' + esc(ui('me.iv.rateHeading')) + '</h4>' +
       (fb ? '<div class="small muted mb-2">' + esc(ui('me.iv.ratedAs', { n: '\u2066' + fb.rating + '/5\u2067' })) + (fb.comment ? ' — ' + esc(fb.comment) : '') + '</div>' : '') +
-      '<div class="row mb-2" id="fbStars">' + [1, 2, 3, 4, 5].map(function (n) {
-        return '<button class="icon-btn" data-star="' + n + '" style="font-size:1.2rem;color:' + (fb && fb.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
-      }).join('') + '</div>' +
-      '<div class="field"><label>' + esc(ui('me.iv.notesLabel')) + '</label><textarea class="textarea" id="fbComment" rows="2">' + esc(fb ? fb.comment : '') + '</textarea></div>' +
-      (iv.privateNotes && iv.privateNotes.length
-        ? '<h4>' + esc(ui('me.iv.privateNotes')) + '</h4>' + iv.privateNotes.map(function (n) {
-            return '<div class="small mb-1"><strong>' + esc(n.authorName) + '</strong> · ' + fmtDateTime(n.at) + '<div class="muted">' + esc(n.body) + '</div></div>';
-          }).join('')
-        : '') +
+      (started
+        ? '<div class="row mb-2" id="fbStars">' + [1, 2, 3, 4, 5].map(function (n) {
+            return '<button class="icon-btn" data-star="' + n + '" style="font-size:1.2rem;color:' + (fb && fb.rating >= n ? '#f59e0b' : 'var(--muted)') + '">★</button>';
+          }).join('') + '</div>' +
+          '<div class="field"><label>' + esc(ui('me.iv.notesLabel')) + '</label><textarea class="textarea" id="fbComment" rows="2">' + esc(fb ? fb.comment : '') + '</textarea></div>'
+        : '<p class="small muted mb-2">' + esc(ui('me.iv.rateLocked')) + '</p>') +
+      '<div id="ivNotes"' + (iv.privateNotes && iv.privateNotes.length ? '' : ' class="hidden"') + '>' +
+        '<h4>' + esc(ui('me.iv.privateNotes')) + '</h4>' +
+        (iv.privateNotes || []).map(noteHtml).join('') +
+      '</div>' +
       '<div class="field"><label>' + esc(ui('me.iv.newPrivateNote')) + '</label>' +
         '<textarea class="textarea" id="noteBody" rows="2"></textarea></div>',
-    footer: '<button class="btn btn-primary" id="saveFb">' + esc(ui('me.iv.saveRating')) + '</button>' +
+    footer: (started ? '<button class="btn btn-primary" id="saveFb">' + esc(ui('me.iv.saveRating')) + '</button>' : '') +
       '<button class="btn btn-outline" id="saveNote">' + esc(ui('me.iv.saveNote')) + '</button>' +
       (iv.status === 'scheduled' || iv.status === 'confirmed' ? '<button class="btn btn-ghost" id="declineIv" style="color:var(--danger)">' + esc(ui('me.iv.declineIv')) + '</button>' : '') +
       '<button class="btn btn-ghost" data-close>' + esc(ui('me.iv.close')) + '</button>',
@@ -2898,14 +2959,17 @@ async function openInterviewDetail(id) {
           });
         });
       });
-      root.querySelector('#saveFb').addEventListener('click', async function () {
+      const fbBtn = root.querySelector('#saveFb');
+      if (fbBtn) fbBtn.addEventListener('click', async function () {
         if (!rating) return toast(ui('me.iv.needRating'), 'error');
+        if (fbBtn.disabled) return;
+        fbBtn.disabled = true;
         try {
           await api('/interviews/' + id + '/feedback', { method: 'POST', body: { rating: rating, comment: root.querySelector('#fbComment').value } });
           close();
           toast(ui('me.iv.ratingSaved'), 'success');
           interviewsPage();
-        } catch (err) { toast(err.message, 'error'); }
+        } catch (err) { fbBtn.disabled = false; toast(err.message, 'error'); }
       });
       const declineBtn = root.querySelector('#declineIv');
       if (declineBtn) declineBtn.addEventListener('click', function () {
@@ -2918,26 +2982,39 @@ async function openInterviewDetail(id) {
           footer: '<button class="btn btn-danger" id="doDecline">' + esc(ui('me.iv.declineOk')) + '</button>' +
             '<button class="btn btn-ghost" data-close>' + esc(ui('me.iv.back')) + '</button>',
           onMount: function (r2, close2) {
-            r2.querySelector('#doDecline').addEventListener('click', async function () {
+            const dbtn = r2.querySelector('#doDecline');
+            dbtn.addEventListener('click', async function () {
+              if (dbtn.disabled) return;
+              dbtn.disabled = true;
               try {
                 await api('/interviews/' + id + '/respond', { method: 'POST', body: { action: 'decline', reason: r2.querySelector('#declReason').value } });
                 close2();
                 toast(ui('me.iv.declinedToast'), 'success');
                 interviewsPage();
-              } catch (err) { toast(err.message, 'error'); }
+              } catch (err) { dbtn.disabled = false; toast(err.message, 'error'); }
             });
           }
         });
       });
 
-      root.querySelector('#saveNote').addEventListener('click', async function () {
+      // «اتحفظت» كانت بتطلع والمودال بيقفل من غير ما الملاحظة تبان في أي مكان
+      const noteBtn = root.querySelector('#saveNote');
+      noteBtn.addEventListener('click', async function () {
         const body = root.querySelector('#noteBody').value.trim();
         if (!body) return toast(ui('me.iv.needNote'), 'error');
+        if (noteBtn.disabled) return;
+        noteBtn.disabled = true;
         try {
-          await api('/interviews/' + id + '/notes', { method: 'POST', body: { body: body } });
-          close();
+          const res = await api('/interviews/' + id + '/notes', { method: 'POST', body: { body: body } });
+          const wrap = root.querySelector('#ivNotes');
+          if (res && res.note && wrap) {
+            wrap.insertAdjacentHTML('beforeend', noteHtml(res.note));
+            wrap.classList.remove('hidden');
+          }
+          root.querySelector('#noteBody').value = '';
           toast(ui('me.iv.noteSaved'), 'success');
         } catch (err) { toast(err.message, 'error'); }
+        finally { noteBtn.disabled = false; }
       });
     }
   });
@@ -2961,10 +3038,13 @@ async function openReschedule(id) {
       '<div class="field"><label>' + esc(ui('me.iv.placeLabel')) + '</label><input class="input" id="newPlace" value="' + esc(iv.mode === 'online' ? (iv.link || '') : (iv.location || '')) + '" /></div>',
     footer: '<button class="btn btn-primary" id="doResched">' + esc(ui('me.iv.saveWhen')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
     onMount: function (root, close) {
-      root.querySelector('#doResched').addEventListener('click', async function () {
+      const rbtn = root.querySelector('#doResched');
+      rbtn.addEventListener('click', async function () {
         const when = root.querySelector('#newWhen').value;
         if (!when) return toast(ui('me.iv.pickTime'), 'error');
         if (new Date(when).getTime() < Date.now() - 60000) return toast(ui('me.iv.pastTime'), 'error');
+        if (rbtn.disabled) return;
+        rbtn.disabled = true;
         const mode = root.querySelector('#newMode').value;
         const place = root.querySelector('#newPlace').value;
         const body = { when: new Date(when).toISOString(), mode: mode };
@@ -2974,7 +3054,7 @@ async function openReschedule(id) {
           close();
           toast(ui('me.iv.timeChanged'), 'success');
           interviewsPage();
-        } catch (err) { toast(err.message, 'error'); }
+        } catch (err) { rbtn.disabled = false; toast(err.message, 'error'); }
       });
     }
   });

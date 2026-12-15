@@ -104,6 +104,18 @@ export async function notifyMobile(title, body, url) {
 
 // ---------- أدوات نصية ----------
 
+// اسم ملف للتحميل: كروم بيرمي الاسم كله لو فيه أي حرف مش لاتيني، فالمستخدم
+// بيلاقي ملف اسمه «download» من غير امتداد ومش عارف يفتحه. بنحوّل لأقرب اسم لاتيني
+// آمن، ولو ما فضلش حاجة نستخدم اسم بديل واضح.
+export function dlFileName(raw, fallback) {
+  const ascii = String(raw || '')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '');
+  return ascii || String(fallback || 'wazefni-file');
+}
+
 export function esc(value) {
   return String(value === undefined || value === null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

@@ -562,6 +562,11 @@ async function main() {
   r = await call(seeker, 'PATCH', '/interviews/' + ivId, { when: newWhen, mode: 'online', link: 'https://meet.example/y' });
   ok(r.status === 200 && r.data.interview.when === newWhen, 'إعادة جدولة المقابلة', r.status);
 
+  // تقييم مقابلة لسه محصلتش مرفوض (الميعاد لسه في المستقبل)
+  r = await call(seeker, 'POST', '/interviews/' + ivId + '/feedback', { rating: 5, comment: 'بدري' });
+  ok(r.status === 400, 'تقييم مقابلة لسه محصلتش مرفوض', r.status);
+  r = await call(employer, 'PATCH', '/interviews/' + ivId, { status: 'completed' });
+  ok(r.status === 200, 'تعليم المقابلة إنها خلصت', r.status);
   r = await call(seeker, 'POST', '/interviews/' + ivId + '/feedback', { rating: 5, comment: 'مقابلة منظمة' });
   ok(r.status === 200 && r.data.interview.seekerFeedback.rating === 5, 'تقييم المقابلة بعد انتهائها', r.status);
 
