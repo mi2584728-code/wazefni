@@ -64,6 +64,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     stillOpen: !!document.querySelector('#submitApply'),
     btnDisabled: (document.querySelector('#submitApply') || {}).disabled
   }));
+  await p.evaluate(() => {
+    const box = document.querySelector('#applyError');
+    if (box) box.scrollIntoView({ block: 'center' });
+  });
+  await sleep(300);
   await p.screenshot({ path: path.join(shots, '1-attach-failed.png') });
   out.push({ step: 'attach-failure-says-so', ok: /مش اترفعت/.test(failState.err) && failState.retry && failState.stillOpen && failState.btnDisabled === false, detail: JSON.stringify(failState).slice(0, 200) });
 
