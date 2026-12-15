@@ -51,7 +51,7 @@ function verdict(line) {
       const scope = document.querySelector('.modal') || document.body;
       scope.querySelectorAll('*').forEach(function (el) {
         if (el.children.length) return;              // أوراق الشجرة بس
-        const t = (el.textContent || '').trim();
+        const t = (el.textContent || '').replace(/\u2066[^\u2069]*\u2069/g, '').trim();
         if (!t) return;
         const hasAr = ARr.test(t), hasLat = LATr.test(t);
         if (!hasAr && !hasLat) return;

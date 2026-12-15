@@ -28,14 +28,14 @@ function funnelPhrase(f) {
   if (!key) return f.label || '';
   // نفس صيغة الأصل: صفر = جمع من غير رقم، 1/2 = رقم + مفرد/مثنى، غير كده رقم + جمع
   if (!f.count) return uiNoun(key, 'few');
-  if (f.count === 1) return '1 ' + uiNoun(key, 'one');
-  if (f.count === 2) return '2 ' + uiNoun(key, 'two');
-  return f.count + ' ' + uiNoun(key, 'few');
+  if (f.count === 1) return fmtNum(1) + ' ' + uiNoun(key, 'one');
+  if (f.count === 2) return fmtNum(2) + ' ' + uiNoun(key, 'two');
+  return fmtNum(f.count) + ' ' + uiNoun(key, 'few');
 }
 
 function funnelPercent(f, base) {
-  if (!base) return '0%';
-  return Math.round((f.count / base) * 100) + '%';
+  if (!base) return fmtNum(0) + '٪';
+  return fmtNum(Math.round((f.count / base) * 100)) + '٪';
 }
 
 // أعلى رقم في المسار هو الأساس للنسبة، مش أول مرحلة (ممكن تكون صفر)

@@ -33,9 +33,9 @@ VERDICT=/tmp/rel-verdict.txt
 RUNID_FILE=/tmp/rel-run-id
 PART="${1:-}"
 
-LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة" "٥ صيغ العدد" "٦ الأرقام" "٧ اتجاه الأرقام" "٨ اتجاه الأرقام (باحث)" "٩ تسريب الحالة")
+LABELS=("٠/٤ زائر جديد" "١/٣ فحص 390" "٢/٣ إمكانية الوصول" "٣/٣ الرحلة" "٤/٤ الترجمة" "٥ صيغ العدد" "٦ الأرقام" "٧ اتجاه الأرقام" "٨ اتجاه الأرقام (باحث)" "٩ تسريب الحالة" "١٠ الأرقام في لوحات التحكم")
 
-if [ "$PART" = "journey" ] || [ "$PART" = "bidi" ] || [ "$PART" = "leak" ]; then
+if [ "$PART" = "journey" ] || [ "$PART" = "bidi" ] || [ "$PART" = "leak" ] || [ "$PART" = "roles" ]; then
   RUNID=$(cat "$RUNID_FILE" 2>/dev/null || true)
   if [ -z "${RUNID:-}" ]; then RUNID=$(date +%s); echo "$RUNID" > "$RUNID_FILE"; fi
 else
@@ -64,6 +64,7 @@ final() {
     if [ "$PART" = "fast" ]; then echo "   كمّل بـ: bash release.sh journey"; fi
     if [ "$PART" = "journey" ]; then echo "   كمّل بـ: bash release.sh bidi"; fi
     if [ "$PART" = "bidi" ]; then echo "   كمّل بـ: bash release.sh leak"; fi
+    if [ "$PART" = "leak" ]; then echo "   كمّل بـ: bash release.sh roles"; fi
   elif [ "$bad" -gt 0 ]; then
     echo "== الريليز موقوف =="
   else
@@ -159,8 +160,38 @@ case "$PART" in
     fi
     gate_translation
     ;;
+  roles)
+    # ١٠ أرقام لوحات التحكم: البوابة كانت بتفحص صفحات الزوار بس، فكل صفحة بعد الدخول
+    # ما اتفحصتش ولا مرة — ١٤٣ رقم لاتيني كانوا ظاهرين في لوحة صاحب العمل والبوبة خضرا.
+    echo "— ١٠ أرقام لوحات التحكم (باحث/صاحب عمل/إدارة) —"
+    RBAD=0; RDETAIL=""; RPORT=3140
+    for RR in seeker employer admin; do
+      case "$RR" in
+        seeker) RROUTES='/me/applications,/me/cv,/me/settings' ;;
+        employer) RROUTES='/employer,/employer/applicants,/employer/analytics' ;;
+        admin) RROUTES='/admin,/admin/users,/admin/jobs' ;;
+      esac
+      RDIR="/tmp/rel-data-roles-$RR"; rm -rf "$RDIR"; mkdir -p "$RDIR"
+      ( cd "$ROOT" && exec env PORT="$RPORT" WZ_DATA_DIR="$RDIR" node server.js > "/tmp/rel-roles-$RR-server.log" 2>&1 ) &
+      RSPID=$!
+      for _ in $(seq 1 60); do
+        if curl -s --max-time 2 "http://localhost:$RPORT/api/health" | grep -q '"ok":true'; then break; fi
+        sleep 0.5
+      done
+      RES=$( cd "$ROOT" && DEMO_ROLE="$RR" ROUTES="$RROUTES" BASE="http://localhost:$RPORT" node scripts/digit-audit.js 2>&1 ); RRC=$?
+      kill "$RSPID" 2>/dev/null; wait "$RSPID" 2>/dev/null
+      if [ "$RRC" != "0" ]; then RBAD=$((RBAD+1)); RDETAIL="$RDETAIL [$RR] $(echo "$RES" | grep '^أرقام' | head -1)"; fi
+      RPORT=$((RPORT + 1))
+    done
+    if [ "$RBAD" != "0" ]; then
+      line "١٠ الأرقام في لوحات التحكم" "أرقام لاتينية في $RBAD دور من ٣ —$RDETAIL FAIL"
+    else
+      line "١٠ الأرقام في لوحات التحكم" "لوحات التحكم: صفر رقم لاتيني في ٣ أدوار (باحث/صاحب عمل/إدارة) PASS"
+    fi
+    gate_translation
+    ;;
   *)
-    echo "استخدام: bash release.sh fast | journey | bidi | leak"
+    echo "استخدام: bash release.sh fast | journey | bidi | leak | roles"
     echo "مفيش وضع «كل حاجة مرة واحدة»: الشل بيقطع عند ١٢٠ ثانية، والمرحلتين مترابطين برقم تشغيل."
     trap - EXIT
     exit 2

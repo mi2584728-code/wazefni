@@ -593,14 +593,53 @@ export function decorateTables(root) {
   });
 }
 
+// أرقام لوحات التحكم: أي رقم لاتيني بيوصل الشاشة جوه نص عربي بيتحوّل عربي-هندي هنا،
+// عند حدّ الرسم — عشان مفيش مكوّن يقدر يختلف مع اللي جنبه.
+const AR_D = ['\u0660', '\u0661', '\u0662', '\u0663', '\u0664', '\u0665', '\u0666', '\u0667', '\u0668', '\u0669'];
+const AR_SKIP = '[dir="ltr"], .ltr-num, input, textarea, script, style, code, pre, [data-raw-digits], a[href^="mailto:"], a[href^="tel:"]';
+// تليفون، إيميل، رابط، كود/معرّف، اسم ملف — دي بتفضل لاتيني زي ما هي
+const AR_KEEP = /(@|:\/\/|www\.|\b[A-Za-z]+-\d+|\b[\w\u0600-\u06FF-]+\.(pdf|docx?|txt|xlsx?|png|jpe?g))\b/i;
+
+export function arDigitsInDom(root) {
+  const scope = root || document.body;   // المودالات بتترسم برّه #main
+  if (!scope || !document.createTreeWalker) return;
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      if (!/[0-9]/.test(node.data)) return NodeFilter.FILTER_REJECT;
+      const p = node.parentElement;
+      if (!p || p.closest(AR_SKIP)) return NodeFilter.FILTER_REJECT;
+      if (AR_KEEP.test(node.data)) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const conv = function (t) {
+    return t
+      .replace(/([0-9])\.([0-9])/g, '$1\u0000$2')
+      .replace(/[0-9]/g, function (d) { return AR_D[+d]; })
+      .replace(/\u0000/g, '\u066B')
+      .replace(/%/g, '\u066A');
+  };
+  // اللي جوه عزل LRI…PDI (تليفون/كود) بيتساب زي ما هو — العزل نفسه إشارة «ده لاتيني»
+  const convOutside = function (t) {
+    const re = /\u2066[^\u2069]*\u2069/g;
+    let out = '', last = 0, m;
+    while ((m = re.exec(t))) { out += conv(t.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
+    return out + conv(t.slice(last));
+  };
+  nodes.forEach(function (n) { n.data = convOutside(n.data); });
+}
+
 export function watchTables() {
   let timer = null;
-  decorateTables(document);
+  const pass = function () { decorateTables(document); arDigitsInDom(document.body); };
+  pass();
   const obs = new MutationObserver(function () {
     if (timer) return;
-    timer = setTimeout(function () { timer = null; decorateTables(document); }, 120);
+    timer = setTimeout(function () { timer = null; pass(); }, 120);
   });
-  obs.observe(document.body, { childList: true, subtree: true });
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 export function bootRouter() {
