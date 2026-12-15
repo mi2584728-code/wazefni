@@ -1037,8 +1037,11 @@ function openApplicant(app, onChanged) {
     '<div class="row-between mb-2">' +
       '<div class="row">' + avatar(a, 'lg') + '<div><h2 class="mb-0">' + esc(a.name) + '</h2>' +
       '<div class="muted">' + esc(a.title || '') + ' · ' + esc(a.city || '') + '</div>' +
-      '<div class="row mt-1">' + badge(app.status) + '<span class="chip">' + uiPlural('emp.m.years', a.years || 0) + '</span>' +
-      '<span class="chip">' + esc(LABELS.education[a.educationLevel] || '') + '</span></div></div></div>' +
+      '<div class="row mt-1">' + badge(app.status) +
+      '<span class="chip">' + esc(a.years ? uiPlural('emp.m.years', a.years) : ui('emp.m.noYears')) + '</span>' +
+      // مؤهل غير معروف كان بيسيب شيب فاضي على الشاشة
+      (LABELS.education[a.educationLevel] ? '<span class="chip">' + esc(LABELS.education[a.educationLevel]) + '</span>' : '') +
+      '</div></div></div>' +
       '<div class="text-center"><div class="score-num" style="font-size:1.8rem">' + m.total + '%</div>' +
       '<div class="muted small">' + esc(ui('emp.m.match')) + '</div></div>' +
     '</div>' +
@@ -1090,7 +1093,8 @@ function openApplicant(app, onChanged) {
     '</div>' +
     '<div class="divider"></div>' +
     '<h4>' + esc(ui('emp.m.timeline')) + '</h4><ul class="timeline">' + app.timeline.map(function (t) {
-      return '<li><strong>' + LABELS.stage[t.status] + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
+      // مرحلة غير معروفة في السجل كانت بتطبع «undefined» على الشاشة
+      return '<li><strong>' + esc(LABELS.stage[t.status] || ui('emp.m.unknownStage')) + '</strong><span class="when">' + fmtDateTime(t.at) + '</span></li>';
     }).join('') + '</ul>';
 
   const close = openModal({
@@ -1101,21 +1105,42 @@ function openApplicant(app, onChanged) {
       root.querySelectorAll('[data-star]').forEach(function (b) {
         b.addEventListener('click', async function () {
           const rating = Number(b.getAttribute('data-star'));
-          await api('/applications/' + app.id, { method: 'PATCH', body: { rating: rating } });
+          try {
+            await api('/applications/' + app.id, { method: 'PATCH', body: { rating: rating } });
+          } catch (err) { return toast(err.message || ui('emp.m.saveFailed'), 'error'); }
           toast(ui('emp.m.ratedToast'), 'success');
           close(); onChanged();
         });
       });
       root.querySelector('[data-starflag]').addEventListener('click', async function () {
-        await api('/applications/' + app.id, { method: 'PATCH', body: { starred: !app.starred } });
+        try {
+          await api('/applications/' + app.id, { method: 'PATCH', body: { starred: !app.starred } });
+        } catch (err) { return toast(err.message || ui('emp.m.saveFailed'), 'error'); }
+        toast(!app.starred ? ui('emp.m.starredToast') : ui('emp.m.unstarredToast'), 'success');
         close(); onChanged();
       });
-      root.querySelector('#saveNotes').addEventListener('click', async function () {
-        await api('/applications/' + app.id, { method: 'PATCH', body: { notes: root.querySelector('#notes').value } });
-        toast(ui('emp.m.notesToast'), 'success');
+      root.querySelector('#saveNotes').addEventListener('click', async function (e) {
+        const btn = e.currentTarget;
+        const area = root.querySelector('#notes');
+        btn.disabled = true;
+        try {
+          // قبل كده لو الحفظ فشل مكنش فيه أي رسالة — المستخدم يفتكر الملاحظات اتحفظت
+          await api('/applications/' + app.id, { method: 'PATCH', body: { notes: area.value } });
+          toast(ui('emp.m.notesToast'), 'success');
+        } catch (err) {
+          toast(err.message || ui('emp.m.saveFailed'), 'error');
+        } finally {
+          btn.disabled = false;
+        }
       });
       root.querySelectorAll('[data-stage]').forEach(function (b) {
         b.addEventListener('click', async function () {
+          const nextStage = b.getAttribute('data-stage');
+          // رفض المتقدم إجراء مالوش رجوع من الشاشة — يتأكد الأول
+          if (nextStage === 'rejected') {
+            const ok = await confirmDialog(ui('emp.m.rejectTitle'), ui('emp.m.rejectBody', { name: a.name }), ui('emp.m.rejectOk'));
+            if (!ok) return;
+          }
           try {
             await api('/applications/' + app.id, { method: 'PATCH', body: { status: b.getAttribute('data-stage') } });
             toast(ui('emp.m.movedToast', { stage: LABELS.stage[b.getAttribute('data-stage')] }), 'success');
@@ -1123,10 +1148,17 @@ function openApplicant(app, onChanged) {
           } catch (e) { toast(e.message, 'error'); }
         });
       });
-      root.querySelector('#msgBtn').addEventListener('click', async function () {
-        const res = await api('/threads', { method: 'POST', body: { applicationId: app.id } });
-        close();
-        navigate('/messages/' + res.thread.id);
+      root.querySelector('#msgBtn').addEventListener('click', async function (e) {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const res = await api('/threads', { method: 'POST', body: { applicationId: app.id } });
+          close();
+          navigate('/messages/' + res.thread.id);
+        } catch (err) {
+          btn.disabled = false;
+          toast(err.message || ui('emp.m.messageFailed'), 'error');
+        }
       });
       root.querySelector('#intBtn').addEventListener('click', function () {
         close();
