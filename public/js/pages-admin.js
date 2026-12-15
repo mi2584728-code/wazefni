@@ -171,7 +171,12 @@ export async function adminPage() {
 export async function usersPage() {
   if (!guard()) return;
   let role = '';
-  const data = await api('/admin/users' + (role ? '?role=' + role : ''));
+  let data;
+  try {
+    data = await api('/admin/users' + (role ? '?role=' + role : ''));
+  } catch (err) {
+    return adminLoadFail(ui('adm.navUsers'), usersPage);
+  }
 
   const allUsers = data.users || [];
   const uState = { status: '', sort: 'recent' };
@@ -544,7 +549,16 @@ export async function auditPage() {
     const params = [];
     if (aState.from) params.push('from=' + encodeURIComponent(aState.from));
     if (aState.to) params.push('to=' + encodeURIComponent(aState.to));
-    const res = await api('/admin/audit' + (params.length ? '?' + params.join('&') : ''));
+    let res;
+    try {
+      res = await api('/admin/audit' + (params.length ? '?' + params.join('&') : ''));
+    } catch (err) {
+      if (mySeq !== auditSeq) return;
+      // قبل كده: فشل الفلترة كان بيسيب الجدول على نتايج قديمة من غير أي رسالة
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.listFail'), 'error');
+      return;
+    }
     if (mySeq !== auditSeq) return;
     all = (res.audit || []).slice();
     totalAll = res.total || all.length;

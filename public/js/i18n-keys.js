@@ -1326,6 +1326,9 @@ export const STRINGS = {
 
   // ---------- صفحة ملف المتقدم (/employer/applicants/:id) ----------
   'emp.apd.backAll': { ar: 'كل المتقدمين', en: 'All applicants' },
+  'emp.apd.loadFail': { ar: 'مش قادرين نحمّل الطلب دلوقتي', en: 'Could not load this application right now' },
+  'emp.apd.loadFailBody': { ar: 'جرّب تاني، أو ارجع لقائمة المتقدمين.', en: 'Try again, or go back to the applicants list.' },
+  'emp.apd.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'emp.apd.appliedTo': { ar: 'تقدم على', en: 'applied to' },
   'emp.apd.print': { ar: 'تقرير للطباعة', en: 'Printable report' },
   'emp.apd.matchScore': { ar: 'درجة التوافق', en: 'Match score' },

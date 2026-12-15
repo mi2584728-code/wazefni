@@ -2383,7 +2383,21 @@ const JOB_STATUS_CHIP = {
 export async function applicantPage(ctx) {
   if (!guard()) return;
   const id = ctx.params.id;
-  const data = await api('/applications/' + encodeURIComponent(id));
+  let data;
+  try {
+    data = await api('/applications/' + encodeURIComponent(id));
+  } catch (err) {
+    // قبل كده: فشل تحميل الطلب كان بيسيب الصفحة فاضية من غير أي رسالة
+    const msg = String((err && err.message) || '');
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.apd.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.apd.loadFailBody')) + '</p>' +
+      '<div class="row" style="justify-content:center">' +
+        '<button class="btn btn-primary btn-sm" id="apdRetry">' + esc(ui('emp.apd.retry')) + '</button>' +
+        '<a class="btn btn-ghost btn-sm" href="/employer/applicants" data-link>' + esc(ui('emp.apd.backAll')) + '</a></div></div>';
+    const r = document.getElementById('apdRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; applicantPage(ctx); });
+    return;
+  }
   const app = data.application;
   let myOffer = null;
   try {
