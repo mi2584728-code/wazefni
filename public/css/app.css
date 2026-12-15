@@ -355,6 +355,10 @@ table.table { width: 100%; border-collapse: collapse; font-size: .87rem; }
 .pill-tabs button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font: inherit; font-weight: 600; font-size: .85rem; color: var(--muted); cursor: pointer; }
 .pill-tabs button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 .skeleton { background: var(--surface-2); border-radius: 8px; }
+.boot-skel { padding: 4px 0; }
+.boot-skel .skeleton { animation: wzSkel 1.4s ease-in-out infinite; }
+@keyframes wzSkel { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .boot-skel .skeleton { animation: none } }
 
 /* ---------- السيرة الذاتية ---------- */
 .cv-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }

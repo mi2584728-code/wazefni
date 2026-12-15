@@ -607,7 +607,7 @@ export async function cvPage() {
         '<div><h1>' + esc(user.name) + '</h1>' +
         '<div class="cv-role">' + esc(user.title || '') + '</div>' +
         '<div style="color:#555;font-size:.8rem;margin-top:6px">' +
-          [user.city, user.phone, user.email].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
+          [user.city, user.phone, user.email].filter(Boolean).map(function (x, i) { return (i === 1 ? LRI + esc(x) + PDI : esc(x)); }).join(' · ') + '</div></div>' +
       '</div>' +
       order.map(function (k) { return sections[k] || ''; }).join('') +
     '</div>';
@@ -667,20 +667,26 @@ export async function cvPage() {
     }
     // اللي لقيناه في السيرة بيتحط في الحقل، واللي مش موجود بيفضل فاضي
     // وقيمة الملف الشخصي الحالية بتظهر كتلميح — عشان مايبانش كأن السيرة قالته
-    const row = function (label, id, value, type, hint) {
+    const row = function (label, id, value, type, hint, dir) {
       return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' +
         '<input class="input" id="' + id + '" type="' + (type || 'text') + '" value="' + esc(value == null ? '' : String(value)) + '"' +
+        (dir ? ' dir="' + dir + '"' : '') +
         (hint ? ' placeholder="' + esc(hint) + '"' : '') + ' /></div>';
+    };
+    // المهارات في مساحة نص بدل سطر واحد: السطر الواحد كان بيعرض آخر الكلمة بس فيبان مقطوع
+    const skillsField = function (label, id, value, hint) {
+      return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' +
+        '<textarea class="input" id="' + id + '" rows="3"' + (hint ? ' placeholder="' + esc(hint) + '"' : '') + '>' + esc(value == null ? '' : String(value)) + '</textarea></div>';
     };
     cvParseOut.innerHTML =
       '<p class="small muted">' + esc(ui('me.cv.impFound')) + ' · ' + esc(ui('me.cv.impSrc', { name: src })) + '</p>' +
       '<div class="grid grid-2" style="gap:10px">' +
         row(ui('me.pf.fName'), 'impName', f.name, 'text', cur.name) +
         row(ui('me.pf.fTitle'), 'impTitle', f.title, 'text', cur.title) +
-        row(ui('me.pf.fPhone'), 'impPhone', f.phone, 'text', cur.phone) +
+        row(ui('me.pf.fPhone'), 'impPhone', f.phone, 'text', cur.phone, 'ltr') +
         row(ui('me.pf.fCity'), 'impCity', f.city, 'text', cur.city) +
         row(ui('me.pf.fYears'), 'impYears', f.years, 'number', cur.years ? String(cur.years) : '') +
-        row(ui('me.cv.impSkills'), 'impSkills', (f.skills || []).join(', '), 'text', (cur.skills || []).slice(0, 4).join(', ')) +
+        skillsField(ui('me.cv.impSkills'), 'impSkills', (f.skills || []).join(', '), (cur.skills || []).slice(0, 4).join(', ')) +
       '</div>' +
       ((f.education || []).length ? '<p class="small muted">' + esc(ui('me.cv.impEdu')) + ': ' + esc(f.education[0]) + '</p>' : '') +
       '<div class="row mt-1" style="gap:8px">' +
@@ -905,7 +911,7 @@ export async function cvPage() {
           root.querySelector('#matchOut').innerHTML =
             '<div class="card"><div class="row-between"><strong>' + esc(ui('me.cv.overall')) + '</strong><strong>' + LRI + res.overall + '%' + PDI + '</strong></div>' +
             '<div class="score-bar" style="width:100%;margin-top:6px"><i style="width:' + res.overall + '%"></i></div>' +
-            '<div class="small muted mt-1">' + esc(ui('me.cv.matchSub', { a: res.skillScore, b: res.textScore })) + '</div>' +
+            '<div class="small muted mt-1">' + esc(ui(res.fromCv ? 'me.cv.matchSubCv' : 'me.cv.matchSub', { a: res.skillScore, b: res.textScore })) + '</div>' +
             (res.fromCv ? '<div class="small muted">' + esc(ui('me.cv.matchFromCv', { n: res.cvSkills })) + '</div>' : '') +
             (res.yearsGap ? '<div class="small muted">' + esc(ui('me.cv.matchYearsGap', { a: res.years, b: res.yearsGap })) + '</div>' : '') +
             '<div class="row mt-1">' + res.matched.map(function (x) { return '<span class="chip chip-brand">' + esc(x) + '</span>'; }).join('') + '</div>' +

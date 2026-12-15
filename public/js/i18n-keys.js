@@ -2334,6 +2334,7 @@ export const STRINGS = {
   'me.cv.matchBtn': { ar: 'فحص التوافق', en: 'Check match' },
   'me.cv.analyze': { ar: 'تحليل السيرة', en: 'Analyze CV' },
   'me.cv.print': { ar: 'طباعة / PDF', en: 'Print / PDF' },
+  'me.cv.matchSubCv': { ar: 'المهارات المطلوبة اللي سيرتك بتغطيها: {a}%', en: 'Required skills your CV covers: {a}%' },
   'me.cv.matchFromCv': { ar: 'الدرجة محسوبة من سيرتك المرفوعة ({n} مهارة اتقروا من الملف)', en: 'Scored from your uploaded CV ({n} skills read from the file)' },
   'me.cv.matchYearsGap': { ar: 'سيرتك بتقول {a} سنة خبرة، والإعلان طالب {b} سنة زيادة', en: 'Your CV shows {a} years, the job asks for {b} more' },
   'me.cv.impTitle': { ar: 'اقرا سيرتك واملأ بياناتك', en: 'Read your CV and fill your details' },

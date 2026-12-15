@@ -75,7 +75,22 @@
 </header>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<main id="main" class="main" tabindex="-1"></main>
+<main id="main" class="main" tabindex="-1">
+  <!-- هيكل مؤقت: أول ما الصفحة توصل قبل ما البيانات ترجع، الزائر يشوف شكل الصفحة
+       بدل شاشة فاضية. أي صفحة بترسم بتمسحه. -->
+  <div class="boot-skel" id="bootSkel" aria-hidden="true">
+    <div class="skeleton" style="height:34px;width:220px;margin-bottom:14px"></div>
+    <div class="skeleton" style="height:15px;width:340px;margin-bottom:22px"></div>
+    <div class="row" style="gap:10px;margin-bottom:18px">
+      <div class="skeleton" style="height:38px;flex:1"></div>
+      <div class="skeleton" style="height:38px;flex:1"></div>
+      <div class="skeleton" style="height:38px;width:120px"></div>
+    </div>
+    <div class="skeleton" style="height:96px;margin-bottom:12px"></div>
+    <div class="skeleton" style="height:96px;margin-bottom:12px"></div>
+    <div class="skeleton" style="height:96px"></div>
+  </div>
+</main>
 
 <nav class="tabbar" id="tabbar" aria-label="تنقل سريع"></nav>
 
