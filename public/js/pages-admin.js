@@ -242,7 +242,21 @@ export async function usersPage() {
     if (role) params.push('role=' + role);
     const q = document.getElementById('userSearch').value.trim();
     if (q) params.push('q=' + encodeURIComponent(q));
-    const res = await api('/admin/users' + (params.length ? '?' + params.join('&') : ''));
+    let res;
+    try {
+      res = await api('/admin/users' + (params.length ? '?' + params.join('&') : ''));
+    } catch (err) {
+      // قبل كده: فشل تحميل القائمة (بحث أو فلتر) كان بيسيب الجدول زي ما هو من غير أي رسالة
+      const m = String((err && err.message) || '');
+      const body = document.getElementById('usersBody');
+      if (body) {
+        body.innerHTML = '<tr><td colspan="7" class="muted">' + esc(/[\u0600-\u06FF]/.test(m) ? m : ui('adm.listFail')) +
+          ' <button class="btn btn-ghost btn-sm" id="usersRetry">' + esc(ui('adm.retry')) + '</button></td></tr>';
+        const r = document.getElementById('usersRetry');
+        if (r) r.addEventListener('click', function () { r.disabled = true; reload(); });
+      }
+      return;
+    }
     paint(res.users || []);
   }
   function bind() {

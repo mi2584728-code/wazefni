@@ -1952,6 +1952,8 @@ export const STRINGS = {
   'adm.chipBlocked': { ar: 'موقوف {n}', en: 'Suspended {n}' },
   'adm.userBlocked': { ar: 'اتوقف المستخدم', en: 'User suspended' },
   'adm.userStatusFail': { ar: 'الحالة مش اتغيّرت — جرّب تاني', en: 'The status did not change, try again' },
+  'adm.listFail': { ar: 'مش قادرين نحمّل القائمة دلوقتي', en: 'Could not load the list right now' },
+  'adm.retry': { ar: 'جرّب تاني', en: 'Try again' },
   'adm.userActivated': { ar: 'اتفعّل المستخدم', en: 'User activated' },
   'adm.undo': { ar: 'تراجع', en: 'Undo' },
   'adm.backToPrev': { ar: 'رجع لحالته', en: 'Restored' },
