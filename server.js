@@ -154,7 +154,7 @@ const SPA_ROUTES = [
   /^\/messages$/, /^\/messages\/[\w-]+$/,
   /^\/employer$/, /^\/employer\/jobs$/, /^\/employer\/jobs\/new$/, /^\/employer\/jobs\/[\w-]+\/edit$/,
   /^\/employer\/jobs\/[\w-]+\/applicants$/, /^\/employer\/applicants\/[\w-]+$/, /^\/employer\/(applicants|company|report|team|interviews|offers|settings|analytics|compare)$/,
-  /^\/admin$/, /^\/admin\/(users|jobs|audit|manage)$/
+  /^\/admin$/, /^\/admin\/(users|jobs|audit|manage|reports)$/
 ];
 
 function isSpaRoute(pathname) {

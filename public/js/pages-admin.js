@@ -7,7 +7,7 @@ import {
   state, api, esc, icon, avatar, badge, fmtDate, fmtDateTime, fmtRelative, fmtDayShort,
   LABELS, toast, openModal, confirmDialog, navigate, formData, arPhrase
 } from './core.js';
-import { t as ui } from './i18n-keys.js';
+import { t as ui, tPlural } from './i18n-keys.js';
 
 const main = function () { return document.getElementById('main'); };
 
@@ -28,7 +28,7 @@ function adminNav(active) {
     }
   }, 30);
   return '<div class="pill-tabs mb-2">' +
-    [['/admin', ui('adm.navOverview')], ['/admin/users', ui('adm.navUsers')], ['/admin/jobs', ui('adm.navJobs')], ['/admin/audit', ui('adm.navAudit')]]
+    [['/admin', ui('adm.navOverview')], ['/admin/users', ui('adm.navUsers')], ['/admin/jobs', ui('adm.navJobs')], ['/admin/reports', ui('adm.navReports')], ['/admin/audit', ui('adm.navAudit')]]
       .map(function (i) {
         return '<a class="btn btn-sm ' + (active === i[0] ? 'btn-primary' : 'btn-ghost') + '"' +
           (active === i[0] ? ' data-active="1" aria-current="page"' : '') + ' href="' + i[0] + '" data-link>' + i[1] + '</a>';
@@ -496,6 +496,108 @@ export async function auditPage() {
 }
 
 // ---------- إدارة الشركات والمراجعة والتذاكر والصلاحيات ----------
+
+export async function reportsPage() {
+  if (!guard()) return;
+  const data = await api('/admin/reports');
+  const all = data.reports || [];
+  let filter = 'open';
+  const REASON_ICON = { 'معلومات مضللة': '⚠️', 'وظيفة وهمية': '🚫', 'محتوى غير لائق': '🔞', 'طلب فلوس من المتقدم': '💸', 'أخرى': '❓' };
+
+  function chip(st) {
+    if (st === 'resolved') return '<span class="chip chip-brand">' + esc(ui('adm.rpStResolved')) + '</span>';
+    if (st === 'dismissed') return '<span class="chip">' + esc(ui('adm.rpStDismissed')) + '</span>';
+    return '<span class="chip chip-danger">' + esc(ui('adm.rpStOpen')) + '</span>';
+  }
+
+  function rows() {
+    const list = filter === 'all' ? all : all.filter(function (r) { return (r.status || 'open') === filter; });
+    if (!list.length) return '<p class="muted small">' + esc(filter === 'open' ? ui('adm.rpNoOpen') : ui('adm.rpNoRows')) + '</p>';
+    return '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('adm.rpJob')) + '</th><th>' + esc(ui('adm.rpReason')) + '</th><th>' + esc(ui('adm.rpReporter')) + '</th><th>' + esc(ui('adm.rpWhen')) + '</th><th>' + esc(ui('adm.rpState')) + '</th><th></th></tr></thead><tbody>' +
+      list.map(function (r) {
+        const job = r.job;
+        return '<tr>' +
+          '<td>' + (job
+            ? '<a href="/jobs/' + esc(job.id) + '" target="_blank" rel="noopener"><strong>' + esc(job.title) + '</strong></a>' +
+              '<div class="small muted">' + esc(job.status === 'published' ? ui('adm.rpJobLive') : ui('adm.rpJobNotLive')) + '</div>'
+            : '<span class="muted small">' + esc(ui('adm.rpJobGone')) + '</span>') + '</td>' +
+          '<td class="small">' + (REASON_ICON[r.reason] || '❓') + ' ' + esc(r.reason || '') +
+            (r.note ? '<div class="muted small">' + esc(r.note) + '</div>' : '') + '</td>' +
+          '<td class="small">' + esc((r.reporter && r.reporter.name) || ui('adm.rpUnknown')) + '</td>' +
+          '<td class="small">' + esc(fmtDate(r.createdAt)) + '</td>' +
+          '<td>' + chip(r.status || 'open') + (r.handledAt ? '<div class="small muted">' + esc(fmtDate(r.handledAt)) + '</div>' : '') + '</td>' +
+          '<td class="small">' +
+            (job && job.status === 'published' ? '<button class="btn btn-ghost btn-sm" data-closejob="' + esc(r.id) + '" data-job="' + esc(job.id) + '" style="color:var(--danger)">' + esc(ui('adm.rpCloseJob')) + '</button>' : '') +
+            ((r.status || 'open') === 'open'
+              ? '<button class="btn btn-ghost btn-sm" data-resolve="' + esc(r.id) + '">' + esc(ui('adm.rpResolve')) + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-dismiss="' + esc(r.id) + '">' + esc(ui('adm.rpDismiss')) + '</button>'
+              : '<button class="btn btn-ghost btn-sm" data-reopen="' + esc(r.id) + '">' + esc(ui('adm.rpReopen')) + '</button>') +
+          '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  const openCount = all.filter(function (r) { return (r.status || 'open') === 'open'; }).length;
+  main().innerHTML =
+    '<h1>' + esc(ui('adm.rpTitle')) + '</h1>' +
+    adminNav('/admin/reports') +
+    '<p class="muted">' + esc(ui('adm.rpSub', { n: tPlural('adm.rpUnit', openCount), t: all.length })) + '</p>' +
+    '<div class="row mb-2" style="gap:8px;flex-wrap:wrap">' +
+      '<select class="select" id="rpFilter" style="max-width:220px">' +
+        '<option value="open">' + esc(ui('adm.rpFilterOpen')) + '</option>' +
+        '<option value="all">' + esc(ui('adm.rpFilterAll')) + '</option>' +
+        '<option value="resolved">' + esc(ui('adm.rpFilterResolved')) + '</option>' +
+        '<option value="dismissed">' + esc(ui('adm.rpFilterDismissed')) + '</option>' +
+      '</select></div>' +
+    '<div class="card" id="rpBox">' + rows() + '</div>';
+
+  function reload() { reportsPage(); }
+
+  async function act(repId, status, extra) {
+    try {
+      await api('/admin/reports/' + repId, { method: 'PATCH', body: Object.assign({ status: status }, extra || {}) });
+      return true;
+    } catch (err) { toast(err.message, 'error'); return false; }
+  }
+
+  document.getElementById('rpFilter').addEventListener('change', function (e) {
+    filter = e.target.value;
+    document.getElementById('rpBox').innerHTML = rows();
+    bind();
+  });
+
+  function bind() {
+    document.querySelectorAll('[data-resolve]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!(await confirmDialog(ui('adm.rpResolveTitle'), ui('adm.rpResolveBody'), ui('adm.rpResolve')))) return;
+        if (await act(b.getAttribute('data-resolve'), 'resolved')) { toast(ui('adm.rpResolvedToast'), 'success'); reload(); }
+      });
+    });
+    document.querySelectorAll('[data-dismiss]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!(await confirmDialog(ui('adm.rpDismissTitle'), ui('adm.rpDismissBody'), ui('adm.rpDismiss')))) return;
+        if (await act(b.getAttribute('data-dismiss'), 'dismissed')) { toast(ui('adm.rpDismissedToast'), 'success'); reload(); }
+      });
+    });
+    document.querySelectorAll('[data-reopen]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (await act(b.getAttribute('data-reopen'), 'open')) { toast(ui('adm.rpReopenedToast'), 'success'); reload(); }
+      });
+    });
+    document.querySelectorAll('[data-closejob]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!(await confirmDialog(ui('adm.rpCloseJobTitle'), ui('adm.rpCloseJobBody'), ui('adm.rpCloseJob')))) return;
+        try {
+          await api('/admin/jobs/' + b.getAttribute('data-job') + '/moderate', { method: 'POST', body: { action: 'close' } });
+        } catch (err) { toast(err.message, 'error'); return; }
+        // الإعلان اتقفل، فالإبلاغ خلص كمان
+        await act(b.getAttribute('data-closejob'), 'resolved', { note: ui('adm.rpClosedNote') });
+        toast(ui('adm.rpCloseJobToast'), 'success');
+        reload();
+      });
+    });
+  }
+  bind();
+}
 
 export async function managePage() {
   if (!guard()) return;

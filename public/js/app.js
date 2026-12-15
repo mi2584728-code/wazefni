@@ -125,6 +125,7 @@ function mobileMenuItems(u) {
       { href: '/admin', label: t('chrome.admin') },
       { href: '/admin/users', label: t('chrome.adminUsers') },
       { href: '/admin/jobs', label: t('chrome.adminJobs') },
+      { href: '/admin/reports', label: t('chrome.adminReports') },
       { href: '/admin/manage', label: t('chrome.adminManage') },
       { href: '/admin/audit', label: t('chrome.adminAudit') },
       { href: '/jobs', label: t('chrome.jobs') },
@@ -317,6 +318,7 @@ route('/admin/users', adm.usersPage);
 route('/admin/jobs', adm.adminJobsPage);
 route('/admin/audit', adm.auditPage);
 route('/admin/manage', adm.managePage);
+route('/admin/reports', adm.reportsPage);
 
 // ---------- بدء التشغيل ----------
 async function boot() {
