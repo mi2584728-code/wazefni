@@ -253,7 +253,14 @@ async function refreshNotifications() {
     const readAll = document.getElementById('readAll');
     if (readAll) {
       readAll.addEventListener('click', async function () {
-        await api('/notifications/read-all', { method: 'POST' });
+        readAll.disabled = true;
+        try {
+          await api('/notifications/read-all', { method: 'POST' });
+        } catch (err) {
+          readAll.disabled = false;
+          toast(t('chrome.notifsFail'), 'error');
+          return;
+        }
         refreshNotifications();
       });
     }
@@ -267,7 +274,19 @@ async function refreshNotifications() {
         refreshNotifications();
       });
     });
-  } catch (e) { /* صامت */ }
+  } catch (e) {
+    // فشل تحميل الإشعارات مينفعش يبان كأن مفيش إشعارات: بنقول للمستخدم ونعرض زرار محاولة تانية
+    const panel = document.getElementById('notifPanel');
+    if (panel) {
+      panel.innerHTML =
+        '<div class="notif-head"><strong>' + esc(t('chrome.notifications')) + '</strong></div>' +
+        '<div style="padding:20px;text-align:center" class="muted">' + esc(t('chrome.notifsFail')) +
+          '<div class="mt-1"><button class="btn btn-outline btn-sm" id="notifRetry">' + esc(t('chrome.notifsRetry')) + '</button></div>' +
+        '</div>';
+      const retry = document.getElementById('notifRetry');
+      if (retry) retry.addEventListener('click', function () { refreshNotifications(); });
+    }
+  }
 }
 
 // ---------- المسارات ----------

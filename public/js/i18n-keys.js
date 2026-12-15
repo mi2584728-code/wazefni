@@ -899,6 +899,8 @@ export const STRINGS = {
   'chrome.report': { ar: 'تقرير التوظيف', en: 'Hiring report' },
   'chrome.settings': { ar: 'الإعدادات', en: 'Settings' },
   'chrome.notifications': { ar: 'الإشعارات', en: 'Notifications' },
+  'chrome.notifsFail': { ar: 'مش قادرين نحمّل الإشعارات دلوقتي', en: "Couldn't load notifications" },
+  'chrome.notifsRetry': { ar: 'جرّب تاني', en: 'Try again' },
   'chrome.darkMode': { ar: 'الوضع الليلي', en: 'Dark mode' },
   'chrome.readAll': { ar: 'تحديد الكل كمقروء', en: 'Mark all read' },
   'chrome.noNotifs': { ar: 'مفيش إشعارات جديدة', en: 'No new notifications' },
