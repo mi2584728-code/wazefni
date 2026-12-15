@@ -93,6 +93,7 @@ export const STRINGS = {
   'common.company': { ar: 'شركة', en: 'Company' },
   'common.initialFallback': { ar: '؟', en: '?' },
   'err.generic': { ar: 'حصل خطأ', en: 'Something went wrong' },
+  'err.net': { ar: 'مفيش اتصال بالسيرفر — اتأكد من النت وجرّب تاني', en: 'No connection to the server — check your network and try again' },
   'err.notFoundTitle': { ar: 'الصفحة غير موجودة', en: 'Page not found' },
   'err.notFoundBody': { ar: 'يمكن الرابط قديم أو فيه خطأ.', en: 'The link may be old or mistyped.' },
   'err.loadTitle': { ar: 'حصل خطأ في تحميل الصفحة', en: 'The page failed to load' },

@@ -33,15 +33,26 @@ export async function api(path, options) {
     credentials: 'same-origin'
   };
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
-  let res = await fetch('/api' + path, init);
+  // الشبكة نفسها ممكن تفشل (نت مقطوع/السيرفر نايم). قبل كده كان الخطأ بيطلع
+  // «Failed to fetch» بالإنجليزي في وش المستخدم — بقى رسالة عربية واضحة
+  const netFail = function () {
+    const err = new Error(_t('err.net'));
+    err.offline = true;
+    return err;
+  };
+  let res;
+  try { res = await fetch('/api' + path, init); }
+  catch (e) { throw netFail(); }
   // لو رمز الحماية انتهى: نجيبه من جديد ونجرب مرة واحدة
   if (res.status === 403) {
     let peek = null;
     try { peek = await res.clone().json(); } catch (e) { peek = null; }
     if (peek && peek.csrf) {
-      await fetch('/api/health', { credentials: 'same-origin' });
-      init.headers['X-CSRF-Token'] = csrfToken();
-      res = await fetch('/api' + path, init);
+      try {
+        await fetch('/api/health', { credentials: 'same-origin' });
+        init.headers['X-CSRF-Token'] = csrfToken();
+        res = await fetch('/api' + path, init);
+      } catch (e) { throw netFail(); }
     }
   }
   let data = null;

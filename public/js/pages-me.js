@@ -313,8 +313,20 @@ export async function profilePage() {
   });
 
   document.getElementById('openToWork').addEventListener('change', async function (e) {
-    await api('/me/profile', { method: 'PATCH', body: { openToWork: e.target.checked } });
-    toast(e.target.checked ? ui('me.pf.openToast') : ui('me.pf.closedToast'));
+    const box = e.target;
+    const want = box.checked;
+    box.disabled = true;
+    try {
+      await api('/me/profile', { method: 'PATCH', body: { openToWork: want } });
+      if (state.user) state.user.openToWork = want;
+      toast(want ? ui('me.pf.openToast') : ui('me.pf.closedToast'));
+    } catch (err) {
+      // رجّع المفتاح لحالته الحقيقية بدل ما يفضل مقلوب من غير ما يتخزن
+      box.checked = !want;
+      toast(err.message, 'error');
+    } finally {
+      box.disabled = false;
+    }
   });
 
   document.getElementById('cvInput').addEventListener('change', function (e) {
@@ -346,7 +358,12 @@ export async function profilePage() {
   });
 
   document.getElementById('exportBtn').addEventListener('click', async function () {
-    const data2 = await api('/me/export');
+    const btn = document.getElementById('exportBtn');
+    btn.disabled = true;
+    let data2;
+    try { data2 = await api('/me/export'); }
+    catch (err) { toast(err.message, 'error'); btn.disabled = false; return; }
+    btn.disabled = false;
     const blob = new Blob([JSON.stringify(data2, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
