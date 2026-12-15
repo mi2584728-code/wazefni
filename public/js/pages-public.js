@@ -1505,12 +1505,13 @@ export async function registerPage() {
     '<div style="max-width:560px;margin:30px auto">' +
       '<div class="card">' +
         '<h1 class="mb-1">' + esc(t('pub.auth.registerTitle')) + '</h1>' +
-        '<div class="card" id="regClosedNote" style="background:var(--bg-soft);border:1px solid var(--line);padding:12px;margin-bottom:14px">' +
+        '<p class="small muted" id="regChecking">' + esc(t('pub.auth.checking')) + '</p>' +
+        '<div class="card hidden" id="regClosedNote" style="background:var(--bg-soft);border:1px solid var(--line);padding:12px;margin-bottom:14px">' +
           '<strong class="small">' + esc(t('pub.auth.closedTitle')) + '</strong>' +
           '<p class="small muted mb-0">' + esc(t('pub.auth.closedBodyPre')) + ' ' +
             '<a href="/login" data-link>' + esc(t('pub.auth.loginTitle')) + '</a>' + esc(t('pub.auth.closedBodyPost')) + '</p>' +
         '</div>' +
-        '<div id="regBody">' +
+        '<div id="regBody" class="hidden">' +
         '<p class="muted">' + esc(t('pub.auth.chooseRole')) + '</p>' +
         '<form id="regForm">' +
           '<div class="row mb-2" id="roleToggle">' +
@@ -1553,16 +1554,29 @@ export async function registerPage() {
 
   // التسجيل مقفول في النسخة التجريبية، لكن الفورم كان ظاهر زي ما هو: المستخدم
   // بيملاه كله وبعدين ياخد خطأ. بنخفي الفورم ونسيب تنبيه + زرار الدخول.
-  api('/auth/config').then(function (cfg) {
-    if (cfg && cfg.registrationOpen === false) {
-      const body = document.getElementById('regBody');
-      if (body) body.classList.add('hidden');
-      const note = document.getElementById('regClosedNote');
-      if (note) note.innerHTML = '<strong class="small">' + esc(t('pub.auth.closedTitle')) + '</strong>' +
+  // الفورم مخفي من أول لحظة لحد ما نعرف التسجيل مفتوح ولا لأ: قبل كده كان
+  // بيظهر لحظة، فممكن حد يبدأ يكتب بيانات في فورم هيتقفل في وشه.
+  function settle(open) {
+    const checking = document.getElementById('regChecking');
+    if (checking) checking.classList.add('hidden');
+    const body = document.getElementById('regBody');
+    const note = document.getElementById('regClosedNote');
+    if (open) {
+      if (body) body.classList.remove('hidden');
+      if (note) note.classList.add('hidden');
+      return;
+    }
+    if (body) body.classList.add('hidden');
+    if (note) {
+      note.innerHTML = '<strong class="small">' + esc(t('pub.auth.closedTitle')) + '</strong>' +
         '<p class="small muted mb-2">' + esc(t('pub.auth.closedBodyPre')) + '</p>' +
         '<a class="btn btn-primary btn-sm" href="/login" data-link>' + esc(t('pub.auth.closedCta')) + '</a>';
+      note.classList.remove('hidden');
     }
-  }).catch(function () {});
+  }
+  api('/auth/config').then(function (cfg) {
+    settle(!!(cfg && cfg.registrationOpen === true));
+  }).catch(function () { settle(true); });
 
   document.getElementById('regForm').addEventListener('submit', async function (e) {
     e.preventDefault();

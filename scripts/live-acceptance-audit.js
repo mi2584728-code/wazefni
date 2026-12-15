@@ -113,7 +113,11 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
           else await p.click(mark);
           row.action=item.tag==='select'?'select':'click';
           let proof='';
-          if(expect?.selector) {
+          if(expect?.js) {
+            const ok=await p.evaluate(expect.js);
+            if(!ok) throw new Error('Expected page state not observed');
+            proof='Expected page state observed';
+          } else if(expect?.selector) {
             await p.waitForSelector(expect.selector,{visible:true,timeout:2500});
             await p.$eval(expect.selector,el=>el.scrollIntoView({block:'center'}));
             proof='Expected UI result visible';

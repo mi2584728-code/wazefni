@@ -29,8 +29,16 @@
       "role": "visitor",
       "ready": "#cityList",
       "expect": {
+        "citySort": {
+          "value": "low",
+          "js": "(()=>{const a=[...document.querySelectorAll('#cityList a')].map(x=>Number(x.dataset.avg));return a.length>1&&a.every((v,i)=>i===0||a[i-1]<=v)})()"
+        },
+        "estCity": {
+          "value": "القاهرة",
+          "js": "document.querySelector('#estResult').textContent.includes('القاهرة') && document.querySelectorAll('#estResult .stat').length===3"
+        },
         "estBtn": {
-          "selector": "#estResult .stat, #estResult .card"
+          "selector": "#estResult .stat"
         }
       },
       "title": "الرواتب حسب المدينة"

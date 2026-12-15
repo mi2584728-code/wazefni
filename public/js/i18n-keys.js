@@ -731,6 +731,7 @@ export const STRINGS = {
   'pub.auth.registerNow': { ar: 'سجّل الآن', en: 'Sign up now' },
   'pub.auth.welcome': { ar: 'أهلاً {name}', en: 'Welcome {name}' },
   'pub.auth.signedInAs': { ar: 'دخلت كـ {name}', en: 'Signed in as {name}' },
+  'pub.auth.checking': { ar: 'لحظة… بنشوف التسجيل متاح ولا لأ.', en: 'Checking whether sign-up is open…' },
   'pub.auth.registerTitle': { ar: 'حساب جديد', en: 'New account' },
   'pub.auth.closedCta': { ar: 'ادخل بحساب جاهز', en: 'Sign in with a demo account' },
   'pub.auth.closedTitle': { ar: 'التسجيل مقفول في النسخة التجريبية.', en: 'Sign-up is closed in the demo version.' },
