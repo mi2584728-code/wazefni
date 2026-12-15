@@ -150,6 +150,44 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await shot('6-settings-toggles');
   results.push({ flow: 'settings-toggles-persist', ok: prefOk === prefKeys.length && prefKeys.length > 0, detail: `${prefOk}/${prefKeys.length} ${prefDetail.join(' ')}` });
 
+  // ٧) الإدارة: إيقاف مستخدم وتفعيله تاني، والتحقق بقراءة الحالة من الـAPI
+  await go('/login');
+  await p.evaluate(async () => {
+    const m = document.cookie.match(/wz_csrf=([a-f0-9]{32})/);
+    await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' }, body: JSON.stringify({ role: 'admin' }) });
+  });
+  await go('/admin/users');
+  const target = await p.evaluate(() => {
+    const b = document.querySelector('[data-block]');
+    return b ? { id: b.getAttribute('data-block'), status: b.getAttribute('data-status') } : null;
+  });
+  let adminOk = false, adminDetail = 'no button';
+  if (target) {
+    await p.click('[data-block]');
+    await sleep(900);
+    await go('/admin/users');
+    const afterBlock = await p.evaluate(async id => {
+      const j = await fetch('/api/admin/users?limit=100').then(r => r.json());
+      const u = (j.users || []).find(x => x.id === id);
+      return u ? u.status : null;
+    }, target.id);
+    await p.evaluate(id => {
+      const b = document.querySelector(`[data-block="${id}"]`);
+      if (b) b.click();
+    }, target.id);
+    await sleep(900);
+    await go('/admin/users');
+    const afterUnblock = await p.evaluate(async id => {
+      const j = await fetch('/api/admin/users?limit=100').then(r => r.json());
+      const u = (j.users || []).find(x => x.id === id);
+      return u ? u.status : null;
+    }, target.id);
+    adminOk = afterBlock === 'blocked' && afterUnblock === 'active';
+    adminDetail = `${target.id}: ${target.status} -> ${afterBlock} -> ${afterUnblock}`;
+    await shot('7-admin-user-status');
+  }
+  results.push({ flow: 'admin-user-suspend-and-activate', ok: adminOk, detail: adminDetail });
+
   results.push({ flow: 'no-page-errors', ok: errors.length === 0, detail: errors.slice(0, 3).join(' | ') });
   fs.writeFileSync(path.join(shots, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 1));
