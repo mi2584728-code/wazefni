@@ -729,7 +729,7 @@ export async function jobPage(ctx) {
         [1, 2, 3, 4, 5].map(function (n) {
           return '<option>' + esc(t('pub.job.reason' + n)) + '</option>';
         }).join('') + '</select></div>' +
-        '<div class="field"><label>' + esc(t('pub.job.reportNote')) + '</label><textarea class="textarea" id="repNote" rows="3"></textarea></div>',
+        '<div class="field"><label id="repNoteLabel">' + esc(t('pub.job.reportNote')) + '</label><textarea class="textarea" id="repNote" rows="3"></textarea></div>',
       footer: '<button class="btn btn-danger" id="sendReport">' + esc(t('pub.job.reportSend')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         const sendBtn = root.querySelector('#sendReport');
@@ -739,6 +739,9 @@ export async function jobPage(ctx) {
         function syncNote() {
           const other = reasonSel.selectedIndex === 4;
           noteEl.placeholder = other ? t('pub.job.reportNoteRequired') : t('pub.job.reportNotePh');
+          // العنوان لازم يقول «مطلوب» لما نطلب التفاصيل، مش «اختياري» والتحقق يرفض
+          const lab = root.querySelector('#repNoteLabel');
+          if (lab) lab.textContent = other ? t('pub.job.reportNoteLabelRequired') : t('pub.job.reportNote');
         }
         reasonSel.addEventListener('change', syncNote);
         syncNote();

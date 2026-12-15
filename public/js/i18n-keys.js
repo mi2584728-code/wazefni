@@ -943,6 +943,7 @@ export const STRINGS = {
   'pub.job.reason4': { ar: 'طلب فلوس من المتقدم', en: 'Asks applicants for money' },
   'pub.job.reason5': { ar: 'أخرى', en: 'Other' },
   'pub.job.reportNote': { ar: 'تفاصيل إضافية (اختياري)', en: 'More details (optional)' },
+  'pub.job.reportNoteLabelRequired': { ar: 'تفاصيل المشكلة (مطلوب)', en: 'What is wrong (required)' },
   'pub.job.reportSend': { ar: 'إرسال الإبلاغ', en: 'Send report' },
   'pub.job.reportSent': { ar: 'تم إرسال الإبلاغ للإدارة', en: 'Report sent to the admin' },
   'pub.job.reportedBtn': { ar: 'بلّغت عنه', en: 'Reported' },
