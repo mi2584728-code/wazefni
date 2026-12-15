@@ -462,6 +462,15 @@ export const STRINGS = {
   'emp.co.secretToast': { ar: 'اتولد سر التوقيع — احفظه عندك', en: 'Signing secret generated — keep it safe' },
   'emp.co.keyToast': { ar: 'اتولد مفتاح API', en: 'API key generated' },
   'emp.co.revokedToast': { ar: 'اتلغى المفتاح', en: 'Key revoked' },
+  'emp.co.photosSkipped': { ar: 'دول ماترفعوش (حد 6 صور، وصور بس لحد 2 ميجا): {list}', en: 'Not uploaded (limit 6 photos, images up to 2 MB): {list}' },
+  'emp.co.logoBad': { ar: 'الشعار لازم يكون صورة (PNG/JPG/WEBP/GIF) وأقل من 2 ميجا', en: 'The logo must be an image (PNG/JPG/WEBP/GIF) under 2 MB' },
+  'emp.co.removeLogoTitle': { ar: 'شيل الشعار', en: 'Remove logo' },
+  'emp.co.removeLogoBody': { ar: 'هيتشال شعار الشركة من صفحتها. تقدر ترفع واحد تاني في أي وقت.', en: 'The company logo is removed from its page. You can upload another any time.' },
+  'emp.co.delPhotoTitle': { ar: 'شيل الصورة', en: 'Remove photo' },
+  'emp.co.delPhotoBody': { ar: 'الصورة هتتشال من معرض الشركة نهائيًا.', en: 'The photo is removed from the company gallery for good.' },
+  'emp.co.copy': { ar: 'انسخ', en: 'Copy' },
+  'emp.co.copied': { ar: 'اتنسخ', en: 'Copied' },
+  'emp.co.copyFail': { ar: 'مش عارفين ننسخ — علّم النص بإيدك', en: 'Could not copy — select the text yourself' },
 
   // ---------- إعدادات صاحب العمل ----------
   'emp.set.title': { ar: 'الإعدادات', en: 'Settings' },

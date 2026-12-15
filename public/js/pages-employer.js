@@ -1299,6 +1299,17 @@ export async function companyPage() {
     } catch (err) { toast(err.message, 'error'); }
   });
 
+  // حدود الصور: 2 ميجا للصورة، 6 صور للمعرض — الملفات اللي مش صالحة كانت بتختفي بالسكوت
+  const IMG_LIMIT = 2 * 1024 * 1024;
+  const MAX_PHOTOS = 6;
+  function splitImages(files, room) {
+    const all = Array.from(files);
+    const bad = all.filter(function (f) { return !/^image\//.test(f.type || '') || f.size > IMG_LIMIT; });
+    const ok = all.filter(function (f) { return /^image\//.test(f.type || '') && f.size <= IMG_LIMIT; });
+    const slots = Math.max(0, room);
+    return { ok: ok.slice(0, slots), overflow: ok.slice(slots), bad: bad };
+  }
+
   async function uploadImages(files, endpoint, field) {
     const payload = [];
     for (const f of Array.from(files).slice(0, 6)) {
@@ -1316,8 +1327,11 @@ export async function companyPage() {
   }
 
   document.getElementById('logoInput').addEventListener('change', async function (e) {
+    const pick = splitImages(e.target.files, 1);
+    if (pick.bad.length) { toast(ui('emp.co.logoBad'), 'error'); e.target.value = ''; return; }
+    if (!pick.ok.length) return;
     try {
-      await uploadImages(e.target.files, '/employer/company/logo', 'logo');
+      await uploadImages(pick.ok, '/employer/company/logo', 'logo');
       const me = await api('/auth/me');
       state.user = me.user;
       toast(ui('emp.co.logoToast'), 'success');
@@ -1327,6 +1341,7 @@ export async function companyPage() {
 
   const removeLogoBtn = document.getElementById('removeLogo');
   if (removeLogoBtn) removeLogoBtn.addEventListener('click', async function () {
+    if (!(await confirmDialog(ui('emp.co.removeLogoTitle'), ui('emp.co.removeLogoBody'), ui('emp.co.removeLogo')))) return;
     try {
       await api('/employer/company/logo', { method: 'DELETE' });
       const me = await api('/auth/me');
@@ -1338,17 +1353,27 @@ export async function companyPage() {
   });
 
   document.getElementById('photosInput').addEventListener('change', async function (e) {
+    const room = MAX_PHOTOS - ((c.photos || []).length);
+    const pick = splitImages(e.target.files, room);
+    const left = pick.bad.concat(pick.overflow).map(function (f) { return f.name; });
+    if (left.length) toast(ui('emp.co.photosSkipped', { list: left.join('، ') }), 'error');
+    if (!pick.ok.length) { e.target.value = ''; return; }
     try {
-      await uploadImages(e.target.files, '/employer/company/photos', 'photos');
+      const res = await uploadImages(pick.ok, '/employer/company/photos', 'photos');
       const me = await api('/auth/me');
       state.user = me.user;
-      toast(ui('emp.co.photosToast'), 'success');
+      if (res && res.skipped && res.skipped.length) {
+        toast(ui('emp.co.photosSkipped', { list: res.skipped.join('، ') }), 'error');
+      } else {
+        toast(ui('emp.co.photosToast'), 'success');
+      }
       companyPage();
     } catch (err) { toast(err.message, 'error'); }
   });
 
   document.querySelectorAll('[data-delphoto]').forEach(function (b) {
     b.addEventListener('click', async function () {
+      if (!(await confirmDialog(ui('emp.co.delPhotoTitle'), ui('emp.co.delPhotoBody'), ui('emp.co.removeLogo')))) return;
       try {
         await api('/employer/company/photos/' + b.getAttribute('data-delphoto'), { method: 'DELETE' });
         const me = await api('/auth/me');
@@ -1367,15 +1392,17 @@ export async function companyPage() {
       '<div class="card mt-2" style="max-width:720px"><h3>' + esc(ui('emp.co.integrations')) + '</h3>' +
         '<div class="field"><label>' + esc(ui('emp.co.webhookLabel')) + '</label>' +
           '<input class="input" id="webhookUrl" dir="ltr" placeholder="https://example.com/hooks/wazefni" value="' + esc(integrations.webhookUrl) + '" />' +
-          '<div class="hint">' + esc(ui('emp.co.webhookHttps')) + (integrations.webhookLast ? esc(ui('emp.co.webhookLast', { at: integrations.webhookLast.at.slice(0, 16).replace('T', ' '), status: String(integrations.webhookLast.status || '') })) : esc(ui('emp.co.webhookNever'))) + '</div></div>' +
+          '<div class="hint">' + esc(ui('emp.co.webhookHttps')) + (integrations.webhookLast ? esc(ui('emp.co.webhookLast', { at: fmtDateTime(integrations.webhookLast.at), status: String(integrations.webhookLast.status || '') })) : esc(ui('emp.co.webhookNever'))) + '</div></div>' +
         '<div class="row"><button class="btn btn-primary btn-sm" id="saveWebhook">' + esc(ui('emp.co.saveWebhook')) + '</button>' +
           '<button class="btn btn-outline btn-sm" id="rotateSecret">' + esc(ui('emp.co.rotateSecret')) + '</button></div>' +
         '<div class="field mt-1"><label>' + esc(ui('emp.co.webhookSecret')) + '</label>' +
-          '<input class="input" id="webhookSecret" dir="ltr" readonly value="' + esc(integrations.webhookSecret || ui('emp.co.noSecret')) + '" />' +
+          '<div class="row"><input class="input" id="webhookSecret" dir="ltr" readonly value="' + esc(integrations.webhookSecret || ui('emp.co.noSecret')) + '" />' +
+          '<button type="button" class="btn btn-outline btn-sm" data-copyfield="webhookSecret">' + esc(ui('emp.co.copy')) + '</button></div>' +
           '<div class="hint">' + esc(ui('emp.co.webhookSecretHint')) + '</div></div>' +
         '<div class="divider"></div>' +
         '<div class="field"><label>' + esc(ui('emp.co.apiKey')) + '</label>' +
-          '<input class="input" id="apiKey" dir="ltr" readonly value="' + esc(integrations.apiKey || ui('emp.co.noKey')) + '" /></div>' +
+          '<div class="row"><input class="input" id="apiKey" dir="ltr" readonly value="' + esc(integrations.apiKey || ui('emp.co.noKey')) + '" />' +
+          '<button type="button" class="btn btn-outline btn-sm" data-copyfield="apiKey">' + esc(ui('emp.co.copy')) + '</button></div></div>' +
         '<div class="row"><button class="btn btn-outline btn-sm" id="genKey">' + esc(ui('emp.co.genKey')) + '</button>' +
           '<button class="btn btn-ghost btn-sm" id="revokeKey" style="color:var(--danger)">' + esc(ui('emp.co.revokeKey')) + '</button></div>' +
         '<p class="small muted">' + esc(ui('emp.co.usage')) + '<code dir="ltr">GET /api/public/v1/jobs</code> ' + esc(ui('emp.co.withHeader')) + ' <code dir="ltr">X-API-Key</code></p>' +
@@ -1388,11 +1415,23 @@ export async function companyPage() {
         }).join('') : '<p class="small muted">' + esc(ui('emp.co.embedFirst')) + '</p>') +
       '</div>');
 
-    document.getElementById('saveWebhook').addEventListener('click', async function () {
+    document.querySelectorAll('[data-copyfield]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        const field = document.getElementById(b.getAttribute('data-copyfield'));
+        const val = field ? field.value : '';
+        if (!val || val === ui('emp.co.noSecret') || val === ui('emp.co.noKey')) { toast(ui('emp.co.copyFail'), 'error'); return; }
+        try { await navigator.clipboard.writeText(val); toast(ui('emp.co.copied'), 'success'); }
+        catch (e) { toast(ui('emp.co.copyFail'), 'error'); }
+      });
+    });
+    document.getElementById('saveWebhook').addEventListener('click', async function (e) {
+      const btn = e.currentTarget;
+      btn.disabled = true;
       try {
         await api('/employer/integrations', { method: 'PUT', body: { webhookUrl: document.getElementById('webhookUrl').value } });
         toast(ui('emp.co.webhookToast'), 'success');
       } catch (err) { toast(err.message, 'error'); }
+      finally { btn.disabled = false; }
     });
     document.getElementById('rotateSecret').addEventListener('click', async function () {
       // تدوير السر بيبطّل التكامل الشغال عند صاحب العمل — بنسأل قبلها
