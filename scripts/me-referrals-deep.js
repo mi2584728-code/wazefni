@@ -29,8 +29,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
     const d = r.d || {};
     return { code: d.code, link: d.link, invited: d.invited, joined: d.joined, points: d.points, per: d.pointsPerJoin, regOpen: d.registrationOpen, n: (d.referrals || []).length };
   });
-  // إحالة واحدة محلية عشان نشوف الجدول والحالة
-  out.track = await p.evaluate(async function () {
+  // إحالة واحدة محلية عشان نشوف الجدول والحالة (مش على اللايف)
+  out.track = process.env.NO_TRACK ? { skipped: true } : await p.evaluate(async function () {
     const code = (await window.__j('/api/me/referrals')).d.code;
     const r = await window.__j('/api/referrals/track', { method: 'POST', body: JSON.stringify({ code: code, email: 'friend@example.com' }) });
     return { s: r.s, ok: (r.d || {}).ok };
