@@ -1841,6 +1841,10 @@ export async function messagesPage(ctx) {
     return;
   }
   if (!panel.isConnected || !onRoute()) return;
+  // تعليم الرسائل كمقروءة بقى طلب صريح بعد فتح المحادثة، مش جزء من القراءة
+  api('/threads/' + activeId + '/read', { method: 'POST' }).then(function (res) {
+    if (res && res.marked && onRoute()) { refreshFilterCounts(); applyFilter(); }
+  }).catch(function () {});
   const other = isEmployer ? chat.thread.seeker : chat.thread.employer;
   panel.innerHTML =
     '<div class="row-between" style="padding:12px 16px;border-bottom:1px solid var(--line)">' +
