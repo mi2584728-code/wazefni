@@ -584,7 +584,8 @@ export async function jobPage(ctx) {
             '<button class="btn btn-outline btn-sm" id="shareBtn">' + esc(t('pub.job.copyLink')) + '</button>' +
             '<a class="btn btn-outline btn-sm" id="waBtn" target="_blank" rel="noopener">' + esc(t('pub.job.whatsapp')) + '</a>' +
             '<button class="btn btn-outline btn-sm" id="printJob">' + esc(t('pub.job.print')) + '</button>' +
-            '<button class="btn btn-ghost btn-sm" id="reportBtn">' + esc(t('pub.job.report')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" id="reportBtn"' + (job.reportedByMe ? ' data-reported="1"' : '') + '>' +
+              esc(job.reportedByMe ? t('pub.job.reportedBtn') : t('pub.job.report')) + '</button>' +
           '</div>' +
           (job.isOwner ? '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/edit" data-link>' + esc(t('pub.job.editJob')) + '</a>' +
             '<a class="btn btn-outline btn-sm" href="/employer/jobs/' + esc(job.id) + '/applicants" data-link>' + esc(t('pub.job.applicantsCount', { n: LRI + job.applicants + PDI })) + '</a>' : '') +
@@ -720,6 +721,8 @@ export async function jobPage(ctx) {
   document.getElementById('printJob').addEventListener('click', function () { window.print(); });
   document.getElementById('reportBtn').addEventListener('click', function () {
     if (!state.user) return navigate('/login?next=/jobs/' + job.id);
+    // بلّغ قبل كده ولسه مفتوح — منفتحش مودال تاني ونقول له الحقيقة
+    if (job.reportedByMe) return toast(t('pub.job.reportedAlready'), 'error');
     openModal({
       title: t('pub.job.reportTitle'),
       body: '<div class="field"><label>' + esc(t('pub.job.reportReason')) + '</label><select class="select" id="repReason">' +
@@ -729,13 +732,47 @@ export async function jobPage(ctx) {
         '<div class="field"><label>' + esc(t('pub.job.reportNote')) + '</label><textarea class="textarea" id="repNote" rows="3"></textarea></div>',
       footer: '<button class="btn btn-danger" id="sendReport">' + esc(t('pub.job.reportSend')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
-        root.querySelector('#sendReport').addEventListener('click', async function () {
-          await api('/jobs/' + job.id + '/report', {
-            method: 'POST',
-            body: { reason: root.querySelector('#repReason').value, note: root.querySelector('#repNote').value }
-          });
-          close();
-          toast(t('pub.job.reportSent'), 'success');
+        const sendBtn = root.querySelector('#sendReport');
+        const reasonSel = root.querySelector('#repReason');
+        const noteEl = root.querySelector('#repNote');
+        // «أخرى» من غير تفاصيل مش إبلاغ مفيد — لازم يقول إيه المشكلة
+        function syncNote() {
+          const other = reasonSel.selectedIndex === 4;
+          noteEl.placeholder = other ? t('pub.job.reportNoteRequired') : t('pub.job.reportNotePh');
+        }
+        reasonSel.addEventListener('change', syncNote);
+        syncNote();
+        sendBtn.addEventListener('click', async function () {
+          const note = (noteEl.value || '').trim();
+          if (reasonSel.selectedIndex === 4 && note.length < 10) {
+            toast(t('pub.job.reportNeedNote'), 'error');
+            noteEl.focus();
+            return;
+          }
+          // الزرار بيتقفل أثناء الإرسال — قبل كده الضغطتين كانوا بيعملوا إبلاغين
+          sendBtn.disabled = true;
+          try {
+            await api('/jobs/' + job.id + '/report', {
+              method: 'POST',
+              body: { reason: reasonSel.value, note: note }
+            });
+            job.reportedByMe = true;
+            const rb = document.getElementById('reportBtn');
+            if (rb) { rb.textContent = t('pub.job.reportedBtn'); rb.setAttribute('data-reported', '1'); }
+            close();
+            toast(t('pub.job.reportSent'), 'success');
+          } catch (err) {
+            // رسالة السيرفر العربي («بلّغت قبل كده») بدل سكوت أو فقاعة إنجليزي
+            toast(err.message, 'error');
+            if (/قبل كده/.test(err.message || '')) {
+              job.reportedByMe = true;
+              const rb = document.getElementById('reportBtn');
+              if (rb) { rb.textContent = t('pub.job.reportedBtn'); rb.setAttribute('data-reported', '1'); }
+              close();
+            }
+          } finally {
+            sendBtn.disabled = false;
+          }
         });
       }
     });
