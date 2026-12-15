@@ -222,6 +222,8 @@ export const STRINGS = {
   'emp.app.bulkBody': { ar: 'هننقل الطلبات المحددة ({n}) لمرحلة «{to}». تحب تكمل؟', en: 'Move the selected applications ({n}) to "{to}". Continue?' },
   'emp.app.bulkOk': { ar: 'انقل', en: 'Move' },
   'emp.app.pickFirst': { ar: 'اختار متقدمين الأول', en: 'Select applicants first' },
+  'emp.app.exportDone': { ar: 'اتنزّل ملف المتقدمين', en: 'Applicants file downloaded' },
+  'emp.app.exportFailed': { ar: 'مش عارف أنزّل الملف — جرّب تاني', en: 'Could not download the file — try again' },
   'emp.app.bulkFailed': { ar: 'مش عارف ينقل المتقدمين — محدش اتغيّر', en: 'Could not move the applicants — nothing changed' },
   'emp.app.empty': { ar: 'مفيش متقدمين بالفلاتر دي', en: 'No applicants match these filters' },
   'emp.app.openProfile': { ar: 'ملف', en: 'Profile' },

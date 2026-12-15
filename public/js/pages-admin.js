@@ -151,7 +151,8 @@ export async function adminPage() {
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       toast(ui('adm.exportDone'), 'success');
     } catch (err) {
-      toast(err.message || ui('adm.exportFailed'), 'error');
+      const msg = String(err && err.message || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('adm.exportFailed'), 'error');
     } finally {
       btn.disabled = false;
     }

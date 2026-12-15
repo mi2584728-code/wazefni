@@ -937,7 +937,8 @@ export async function applicantsPage(ctx) {
     box.classList.remove('hidden');
     document.getElementById('appTable').classList.add('hidden');
     const stages = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];
-    const list = appsData.applicants;
+    // اللوحة كانت بتعرض كل المتقدمين وتتجاهل الفلاتر، والعدّاد فوق بيعد المفلتر — الرقمين ما يتفقوش
+    const list = applyFilters();
     box.innerHTML = '<div class="kanban">' + stages.map(function (st) {
       const items = list.filter(function (a) { return a.status === st; });
       return '<div class="kanban-col" data-col="' + st + '">' +
@@ -976,6 +977,41 @@ export async function applicantsPage(ctx) {
     boardMode = !boardMode;
     document.getElementById('viewToggle').textContent = boardMode ? ui('emp.app.tableView') : ui('emp.app.boardView');
     renderBoard();
+  });
+  // كل ما الفلتر يتغيّر، اللوحة كمان تترسم من جديد — كانت بتفضل على نفس الحالة القديمة
+  document.getElementById('statusFilter').addEventListener('change', function () { if (boardMode) renderBoard(); });
+  document.getElementById('starredOnly').addEventListener('change', function () { if (boardMode) renderBoard(); });
+  document.getElementById('minScore').addEventListener('change', function () { if (boardMode) renderBoard(); });
+  document.getElementById('sortBy').addEventListener('change', function () { if (boardMode) renderBoard(); });
+  document.getElementById('applicantSearch').addEventListener('input', function () { if (boardMode) renderBoard(); });
+
+  // تصدير CSV: بنجيب الملف بـfetch وننزّله — لينك مباشر كان بيستبدل الصفحة كلها بـJSON لو فشل
+  document.getElementById('exportApplicants').addEventListener('click', async function (e) {
+    e.preventDefault();
+    const link = e.currentTarget;
+    const href = link.getAttribute('href');
+    if (!href) return;
+    link.setAttribute('aria-busy', 'true');
+    try {
+      const res = await fetch(href, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(ui('emp.app.exportFailed'));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'applicants.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast(ui('emp.app.exportDone'), 'success');
+    } catch (err) {
+      // رسالة fetch الافتراضية إنجليزي («Failed to fetch») — بنعرض العربي إلا لو السيرفر رد بعربي
+      const msg = String(err && err.message || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.app.exportFailed'), 'error');
+    } finally {
+      link.removeAttribute('aria-busy');
+    }
   });
 
   render();
