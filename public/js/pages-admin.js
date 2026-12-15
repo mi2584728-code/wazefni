@@ -512,7 +512,11 @@ export async function reportsPage() {
 
   function rows() {
     const list = filter === 'all' ? all : all.filter(function (r) { return (r.status || 'open') === filter; });
-    if (!list.length) return '<p class="muted small">' + esc(filter === 'open' ? ui('adm.rpNoOpen') : ui('adm.rpNoRows')) + '</p>';
+    if (!list.length) {
+      return '<p class="muted small">' + esc(filter === 'open'
+        ? (all.length ? ui('adm.rpNoOpen') : ui('adm.rpNone'))
+        : ui('adm.rpNoRows')) + '</p>';
+    }
     return '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('adm.rpJob')) + '</th><th>' + esc(ui('adm.rpReason')) + '</th><th>' + esc(ui('adm.rpReporter')) + '</th><th>' + esc(ui('adm.rpWhen')) + '</th><th>' + esc(ui('adm.rpState')) + '</th><th></th></tr></thead><tbody>' +
       list.map(function (r) {
         const job = r.job;
@@ -540,7 +544,9 @@ export async function reportsPage() {
   main().innerHTML =
     '<h1>' + esc(ui('adm.rpTitle')) + '</h1>' +
     adminNav('/admin/reports') +
-    '<p class="muted">' + esc(ui('adm.rpSub', { n: tPlural('adm.rpUnit', openCount), t: all.length })) + '</p>' +
+    '<p class="muted">' + esc(openCount === 0
+      ? ui('adm.rpSubZero', { t: all.length })
+      : ui('adm.rpSub', { n: tPlural('adm.rpUnit', openCount), t: all.length })) + '</p>' +
     '<div class="row mb-2" style="gap:8px;flex-wrap:wrap">' +
       '<select class="select" id="rpFilter" style="max-width:220px">' +
         '<option value="open">' + esc(ui('adm.rpFilterOpen')) + '</option>' +

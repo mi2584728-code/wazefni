@@ -1839,6 +1839,7 @@ export const STRINGS = {
   // ---------- /admin/manage ----------
   'adm.rpTitle': { ar: 'الإبلاغات عن الإعلانات', en: 'Job reports' },
   'adm.rpUnit': { ar: ['إبلاغ', 'إبلاغين', 'إبلاغات'], en: ['report', 'reports'] },
+  'adm.rpSubZero': { ar: 'مفيش إبلاغات مفتوحة دلوقتي (الإجمالي {t}).', en: 'No open reports right now ({t} total).' },
   'adm.rpSub': { ar: '{n} مفتوح من إجمالي {t}. كل إبلاغ محتاج قرار: تقفل الإعلان، تعتبره اتعالج، أو تتجاهله.', en: '{n} open out of {t}. Every report needs a decision: close the job, mark it handled, or dismiss it.' },
   'adm.navReports': { ar: 'الإبلاغات', en: 'Reports' },
   'adm.rpFilterOpen': { ar: 'المفتوحة', en: 'Open' },
@@ -1857,6 +1858,7 @@ export const STRINGS = {
   'adm.rpJobNotLive': { ar: 'الإعلان مش منشور', en: 'Job is not live' },
   'adm.rpJobGone': { ar: 'الإعلان اتحذف', en: 'Job was deleted' },
   'adm.rpUnknown': { ar: 'مستخدم محذوف', en: 'Deleted user' },
+  'adm.rpNone': { ar: 'مفيش إبلاغات لسه — لو مستخدم بلّغ عن إعلان هتلاقيه هنا.', en: 'No reports yet — reports from users will show up here.' },
   'adm.rpNoOpen': { ar: 'مفيش إبلاغات مفتوحة — كله اتعالج.', en: 'No open reports — all handled.' },
   'adm.rpNoRows': { ar: 'مفيش إبلاغات بالحالة دي.', en: 'No reports in this state.' },
   'adm.rpCloseJob': { ar: 'اقفل الإعلان', en: 'Close the job' },
