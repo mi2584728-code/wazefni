@@ -1,4 +1,4 @@
-// صفحة الطلب عند الباحث: بتعرض المرفقات، وبتسمح برفع ملف ناقص بعد الإرسال.
+// صفحة الطلب عند الباحث: بتعرض المرفقات، وبتسمح برفع ملف ناقص بعد الإرسال، وصاحب العمل بيوصله إشعار.
 const fs = require('node:fs');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
@@ -7,31 +7,55 @@ const shots = process.env.SHOTS || '/downloads/wz-app-attachments';
 fs.mkdirSync(shots, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-(async () => {
-  const browser = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
-  const out = [];
+async function signIn(browser, role) {
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage();
   await p.evaluateOnNewDocument(() => { window.__WZ_NO_SW = true; window.__WZ_NO_SSE = true; });
   await p.setViewport({ width: 1280, height: 900 });
   await p.goto(base + '/login', { waitUntil: 'networkidle2' });
-  await p.evaluate(async () => {
+  await p.evaluate(async r => {
     const m = document.cookie.match(/wz_csrf=([a-f0-9]{32})/);
-    await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' }, body: JSON.stringify({ role: 'seeker' }) });
+    await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': m ? m[1] : '' }, body: JSON.stringify({ role: r }) });
+  }, role);
+  return { ctx, p };
+}
+
+(async () => {
+  const browser = await puppeteer.launch({ args: ['--no-sandbox', '--lang=ar-EG'] });
+  const out = [];
+
+  // صاحب العمل التجريبي: مين هو وإعلاناته
+  const emp = await signIn(browser, 'employer');
+  const empInfo = await emp.p.evaluate(async () => {
+    const me = await fetch('/api/auth/me').then(r => r.json());
+    const jobs = await fetch('/api/employer/jobs').then(r => r.json());
+    return { id: me.user && me.user.id, jobIds: (jobs.jobs || []).map(j => j.id) };
   });
-  const appId = await p.evaluate(async () => {
+
+  // الباحث: طلب على واحد من إعلاناته، ولو مفيش بنقدّم واحد
+  const seek = await signIn(browser, 'seeker');
+  const p = seek.p;
+  const appId = await p.evaluate(async jobIds => {
     const me = await fetch('/api/me/applications').then(r => r.json());
-    const list = me.applications || me.items || [];
-    return list.length ? list[0].id : null;
-  });
-  if (!appId) { console.log(JSON.stringify([{ step: 'need-application', ok: false, detail: 'no applications' }])); await browser.close(); return; }
+    const mine = (me.applications || []).find(a => jobIds.indexOf(a.jobId) !== -1);
+    if (mine) return mine.id;
+    const jobId = jobIds[0];
+    if (!jobId) return null;
+    const tok = document.cookie.match(/wz_csrf=([a-f0-9]{32})/)[1];
+    const r = await fetch('/api/jobs/' + jobId + '/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': tok },
+      body: JSON.stringify({ coverLetter: 'طلب تجريبي للمرفقات.', answers: [], source: 'job-page', techTestAnswer: '' })
+    });
+    const j = await r.json();
+    return j && j.application ? j.application.id : null;
+  }, empInfo.jobIds);
+  if (!appId) { console.log(JSON.stringify([{ step: 'need-application', ok: false, detail: 'no application on the demo employer jobs' }])); await browser.close(); return; }
+
   await p.goto(base + '/me/applications/' + appId, { waitUntil: 'networkidle2' });
   await p.waitForSelector('#main h1', { visible: true, timeout: 10000 });
-  const card = await p.evaluate(() => ({
-    hasInput: !!document.querySelector('#appAttachInput'),
-    text: document.querySelector('#main').innerText.slice(0, 200)
-  }));
-  out.push({ step: 'attachments-card-present', ok: card.hasInput, detail: 'input=' + card.hasInput });
+  const hasInput = await p.evaluate(() => !!document.querySelector('#appAttachInput'));
+  out.push({ step: 'attachments-card-present', ok: hasInput, detail: 'input=' + hasInput });
 
   const before = await p.evaluate(async id => {
     const r = await fetch('/api/applications/' + id).then(x => x.json());
@@ -50,6 +74,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   out.push({ step: 'upload-after-send-works', ok: after.n === before + 1, detail: before + ' -> ' + after.n + ' ' + JSON.stringify(after.names) });
   const shown = await p.evaluate(() => document.body.innerText.includes('att-test.pdf'));
   out.push({ step: 'file-shows-on-page', ok: shown, detail: 'listed=' + shown });
+
+  // صاحب العمل لازم يشوف إشعار إن ملف وصل بعد الإرسال
+  const notif = await emp.p.evaluate(async () => {
+    const d = await fetch('/api/notifications').then(r => r.json());
+    const list = d.notifications || [];
+    const hit = list.find(n => /أضاف/.test(n.text || ''));
+    return { hit: hit ? hit.text : null, sample: list.slice(0, 3).map(n => n.text) };
+  });
+  out.push({ step: 'employer-notified', ok: !!notif.hit, detail: String(notif.hit || JSON.stringify(notif.sample)).slice(0, 110) });
+
   fs.writeFileSync(path.join(shots, 'results.json'), JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out, null, 1));
   await browser.close();
