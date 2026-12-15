@@ -3071,14 +3071,36 @@ export async function applicationPage(ctx) {
     const res = await api('/applications/' + encodeURIComponent(id));
     app = res.application;
   } catch (err) {
-    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ap.notFound')) + '</h2><p>' + esc(err.message || '') + '</p>' +
-      '<a class="btn btn-primary" data-link href="/me/applications">' + esc(ui('me.ap.myApps')) + '</a></div>';
+    // رسالة الشبكة الافتراضية إنجليزي («Failed to fetch») — بنعرض العربي، وزرار يجرّب تاني
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.ap.notFound')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('me.ap.loadFailBody')) + '</p>' +
+      '<div class="row" style="justify-content:center">' +
+        '<button class="btn btn-primary btn-sm" id="appRetry" data-retry>' + esc(ui('me.ap.retry')) + '</button>' +
+        '<a class="btn btn-ghost btn-sm" data-link href="/me/applications">' + esc(ui('me.ap.myApps')) + '</a></div></div>';
+    const r = document.getElementById('appRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; applicationPage(ctx); });
     return;
   }
   const job = app.job || {};
   const company = app.company || {};
   const timeline = (app.timeline || []).slice().reverse();
   const canWithdraw = ['hired', 'withdrawn'].indexOf(app.status) === -1;
+  // عرض العمل والمقابلة بتاعين الطلب ده: كانوا في صفحات تانية والطلب نفسه مش بيقول حاجة عنهم
+  let myOffer = null;
+  let myInterview = null;
+  try {
+    const od = await api('/offers');
+    myOffer = (od.offers || []).filter(function (o) { return o.applicationId === app.id; })
+      .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })[0] || null;
+  } catch (e) { myOffer = null; }
+  try {
+    const iv = await api('/interviews');
+    myInterview = (iv.interviews || []).filter(function (i) { return i.applicationId === app.id; })
+      .sort(function (a, b) { return String(a.when).localeCompare(String(b.when)); })[0] || null;
+  } catch (e) { myInterview = null; }
+  const offerStatusText = { pending: ui('me.of.stPending'), sent: ui('me.of.stPending'), accepted: ui('me.of.stAccepted'), declined: ui('me.of.stDeclined'), cancelled: ui('me.of.stCancelled'), expired: ui('me.ap.offerExpired'), signed: ui('me.ap.offerSigned') };
 
   main().innerHTML =
     '<div class="row-between mb-2"><div>' +
@@ -3086,16 +3108,27 @@ export async function applicationPage(ctx) {
       '<h1 class="mb-0">' + esc(job.title || ui('me.ap.appFallback')) + '</h1>' +
       '<p class="muted mb-0">' + esc(company.name || '') + (job.city ? ' · ' + esc(job.city) : '') +
         ' · ' + esc(ui('me.ap.appliedAgo', { when: fmtRelative(app.createdAt) })) + '</p>' +
-    '</div><div class="row">' + badge(app.status) +
+    '</div><div class="row no-print">' + badge(app.status) +
       '<button class="btn btn-outline btn-sm" id="copyAppLink">' + esc(ui('me.ap.copyLink')) + '</button>' +
       '<button class="btn btn-outline btn-sm" id="printApp">' + esc(ui('me.ap.print')) + '</button></div></div>' +
 
     '<div class="grid grid-3 mb-2" style="gap:10px">' +
       '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiStage')) + '</div><div class="value" style="font-size:1.05rem">' + esc(app.statusLabel || '') + '</div></div>' +
-      '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiMatch')) + '</div><div class="value" style="font-size:1.05rem">' + ((app.match && app.match.total) || 0) + '%</div></div>' +
+      '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiMatch')) + '</div><div class="value" style="font-size:1.05rem">' + (app.match && typeof app.match.total === 'number' ? app.match.total + '%' : '—') + '</div></div>' +
       '<div class="stat"><div class="label">' + esc(ui('me.ap.kpiUpdated')) + '</div><div class="value" style="font-size:1.05rem">' + fmtRelative(app.updatedAt || app.createdAt) + '</div></div>' +
     '</div>' +
 
+    (myInterview ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.ivTitle')) + '</h3>' +
+      '<p class="small mb-1"><strong>' + esc(fmtDateTime(myInterview.when)) + '</strong>' +
+        (myInterview.durationMin ? ' · ' + esc(ui('me.ap.ivMinutes', { n: myInterview.durationMin })) : '') + '</p>' +
+      '<p class="small mb-1">' + esc(myInterview.mode === 'onsite' ? ui('me.ap.ivOnsite') : ui('me.ap.ivOnline')) +
+        (myInterview.location ? ' — ' + esc(myInterview.location) : '') + '</p>' +
+      (myInterview.link ? '<p class="small mb-1" dir="ltr" style="text-align:start">' + esc(myInterview.link) + '</p>' : '') +
+      '<a class="btn btn-outline btn-sm no-print" data-link href="/me/interviews">' + esc(ui('me.ap.ivAll')) + '</a></div>' : '') +
+    (myOffer ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('me.ap.offerTitle')) + '</h3>' +
+      '<p class="small mb-1">' + esc(offerStatusText[myOffer.status] || myOffer.status || ui('me.of.stOther')) +
+        (myOffer.salary ? ' · ' + esc(ui('me.of.salaryLabel')) + ' ' + esc(String(myOffer.salary)) : '') + '</p>' +
+      '<a class="btn btn-outline btn-sm no-print" data-link href="/me/offers">' + esc(ui('me.ap.offerOpen')) + '</a></div>' : '') +
     '<div class="grid grid-2 mb-2" style="align-items:start">' +
       '<div class="card"><h3 class="mt-0">' + esc(ui('me.ap.timelineTitle')) + '</h3>' +
         (timeline.length ? '<ul class="timeline">' + timeline.map(function (t) {
@@ -3115,7 +3148,7 @@ export async function applicationPage(ctx) {
         (app.match && app.match.missingSkills && app.match.missingSkills.length
           ? '<p class="small mb-1 mt-2">' + esc(ui('me.ap.missingSkills')) + '</p><div class="chips">' + app.match.missingSkills.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('') + '</div>'
           : '') +
-        (canWithdraw ? '<div class="row mt-2"><button class="btn btn-ghost btn-sm" id="withdrawApp" style="color:var(--danger)">' + esc(ui('me.ap.withdraw')) + '</button></div>' : '') +
+        (canWithdraw ? '<div class="row mt-2 no-print"><button class="btn btn-ghost btn-sm" id="withdrawApp" style="color:var(--danger)">' + esc(ui('me.ap.withdraw')) + '</button></div>' : '') +
       '</div>' +
     '</div>' +
 
@@ -3128,17 +3161,38 @@ export async function applicationPage(ctx) {
   document.getElementById('printApp').addEventListener('click', function () { window.print(); });
   document.getElementById('copyAppLink').addEventListener('click', async function () {
     const url = location.origin + '/me/applications/' + app.id;
-    try { await navigator.clipboard.writeText(url); toast(ui('me.ap.linkCopied')); }
-    catch (e) { toast(url); }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast(ui('me.ap.linkCopied'), 'success');
+    } catch (e) {
+      // المتصفح رفض الحافظة: بنعرض اللينك في مربع محدد بدل ما نرميه في توست من غير سياق
+      openModal({
+        title: ui('me.ap.linkTitle'),
+        body: '<p class="small muted">' + esc(ui('me.ap.linkBody')) + '</p>' +
+          '<input class="input" id="appLinkBox" readonly value="' + esc(url) + '" dir="ltr" />',
+        footer: '<button class="btn btn-primary btn-sm" data-close>' + esc(ui('common.close')) + '</button>',
+        onMount: function (root) {
+          const box = root.querySelector('#appLinkBox');
+          if (box) { box.focus(); box.select(); }
+        }
+      });
+    }
   });
   const wd = document.getElementById('withdrawApp');
   if (wd) wd.addEventListener('click', async function () {
+    if (wd.disabled) return; // دبل كليك كان بيبعت السحب مرتين
     const ok = await confirmDialog(ui('me.ap.withdrawTitle'), ui('me.ap.withdrawBody'), ui('me.ap.withdrawOk'));
     if (!ok) return;
+    wd.disabled = true;
     try {
       await api('/applications/' + encodeURIComponent(app.id) + '/withdraw', { method: 'POST', body: {} });
-      toast(ui('me.ap.withdrawnToast'));
+      toast(ui('me.ap.withdrawnToast'), 'success');
       applicationPage(ctx);
-    } catch (err) { toast(err.message || ui('me.ap.withdrawFail')); }
+    } catch (err) {
+      // الفشل كان بيطلع زي النجاح بالظبط (من غير نوع) — بقى أحمر وواضح
+      const msg = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.ap.withdrawFail'), 'error');
+      wd.disabled = false;
+    }
   });
 }

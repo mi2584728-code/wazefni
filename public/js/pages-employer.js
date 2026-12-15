@@ -251,15 +251,16 @@ export async function reportPage() {
   }
   const noteText = days ? ui('emp.rep.periodNote', { span: uiPlural('emp.rep.days', days) }) : '';
   main().innerHTML =
-    '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
+    '<div class="row-between mb-2 no-print" style="gap:10px;flex-wrap:wrap;align-items:flex-start">' +
+      '<div><a class="small muted" data-link href="/employer">&larr; ' + esc(ui('emp.rep.back')) + '</a>' +
+      '<h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.rep.sub')) + '</p></div>' +
-      '<div class="row">' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap">' +
       '<select class="select" id="repPeriod" style="max-width:170px" aria-label="' + esc(ui('emp.rep.periodLabel')) + '">' +
         PERIODS.map(function (p) { return '<option value="' + p.d + '"' + (p.d === days ? ' selected' : '') + '>' + esc(ui(p.key)) + '</option>'; }).join('') +
       '</select>' +
       '<button class="btn btn-outline btn-sm" id="exportReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.export')) + '</button>' +
-      '<button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button>' +
-      '<a class="btn btn-ghost btn-sm" href="/employer" data-link>' + esc(ui('emp.rep.back')) + '</a></div></div>' +
+      '<button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button></div></div>' +
     '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || ui('emp.rep.companyFallback')) + '</h2>' +
       '<p class="muted small">' + esc(ui('emp.rep.date', { d: fmtDate(new Date().toISOString()) })) + '</p>' +
       '<p class="small muted mb-0" id="repPeriodNote"' + (days ? '' : ' hidden') + '>' + esc(noteText) + '</p>' +
