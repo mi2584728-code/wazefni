@@ -486,7 +486,17 @@ export async function profilePage() {
   })();
 
   document.getElementById('skillTestBtn').addEventListener('click', async function () {
-    const bank = await api('/skills');
+    const btn0 = document.getElementById('skillTestBtn');
+    let bank;
+    try {
+      bank = await api('/skills');
+    } catch (err) {
+      // قبل كده: فشل تحميل الاختبار = الزرار مبيعملش أي حاجة خالص
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.testLoadFail'), 'error');
+      return;
+    }
+    if (btn0) btn0.disabled = false;
     const options = bank.skills.map(function (sk) {
       return '<option value="' + esc(sk.skill) + '">' + esc(sk.label) + ' (' + esc(ui('me.pf.qCount', { n: sk.questions })) + ')</option>';
     }).join('');
@@ -497,7 +507,15 @@ export async function profilePage() {
       onMount: function (root) {
         root.querySelector('#startTest').addEventListener('click', async function () {
           const skill = root.querySelector('#testSkill').value;
-          const data = await api('/skills/test/' + skill);
+          const area = root.querySelector('#testArea');
+          let data;
+          try {
+            data = await api('/skills/test/' + skill);
+          } catch (err) {
+            const m = String((err && err.message) || '');
+            area.innerHTML = '<div class="error-text">' + esc(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.testLoadFail')) + '</div>';
+            return;
+          }
           root.querySelector('#testArea').innerHTML =
             (data.previous ? '<p class="small muted">' + esc(ui('me.pf.bestBefore', { n: data.previous.score })) + '</p>' : '') +
             data.questions.map(function (q, i) {
@@ -514,7 +532,20 @@ export async function profilePage() {
               const picked = root.querySelector('input[name="q' + q.id + '"]:checked');
               if (picked) answers[q.id] = Number(picked.value);
             });
-            const res = await api('/skills/test', { method: 'POST', body: { skill: skill, answers: answers } });
+            const submitBtn = root.querySelector('#submitTest');
+            if (submitBtn && submitBtn.disabled) return; // دبل كليك كان بيبعت الاختبار مرتين
+            if (submitBtn) submitBtn.disabled = true;
+            let res;
+            try {
+              res = await api('/skills/test', { method: 'POST', body: { skill: skill, answers: answers } });
+            } catch (err) {
+              // قبل كده: فشل الإرسال = مفيش أي رسالة وإجابات المستخدم تضيع
+              const m = String((err && err.message) || '');
+              root.querySelector('#testResult').innerHTML =
+                '<div class="error-text">' + esc(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.testSubmitFail')) + '</div>';
+              if (submitBtn) submitBtn.disabled = false;
+              return;
+            }
             root.querySelector('#testResult').innerHTML =
               '<div class="card" style="background:var(--brand-100)"><strong>' + esc(ui('me.pf.yourScore', { n: res.result.score })) + '</strong>' +
               '<div class="small">' + esc(ui('me.pf.correctOf', { correct: res.result.correct, total: res.result.total })) + ' — ' +

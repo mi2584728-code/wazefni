@@ -2608,7 +2608,9 @@ export const STRINGS = {
   'me.pf.correctOf': { ar: '{correct} من {total} صح', en: '{correct} of {total} correct' },
   'me.pf.passed': { ar: 'ناجح، المهارة بقت موثقة', en: 'Passed, the skill is now verified' },
   'me.pf.need75': { ar: 'محتاج 75٪ عشان تتوثق', en: 'You need 75% to verify it' },
-  'me.pf.testSaved': { ar: 'تم تسجيل نتيجة الاختبار', en: 'Test result recorded' }
+  'me.pf.testSaved': { ar: 'تم تسجيل نتيجة الاختبار', en: 'Test result recorded' },
+  'me.pf.testLoadFail': { ar: 'مش قادرين نحمّل اختبار المهارة دلوقتي — جرّب تاني', en: 'Could not load the skill test, try again' },
+  'me.pf.testSubmitFail': { ar: 'الاختبار مش اتبعت — إجاباتك لسه هنا، جرّب تاني', en: 'The test was not submitted - your answers are still here, try again' },
 };
 
 let lang = 'ar';
