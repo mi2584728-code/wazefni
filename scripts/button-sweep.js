@@ -97,6 +97,8 @@ async function login(page) {
           txt: (document.getElementById('main') || document.body).innerText,
           nodes: document.querySelectorAll('#main *').length
         }));
+        // window.print بيفتح نافذة أصلية مش بتتشاف من الكروم الآلي — بنعدّها أثر مرئي لو اتنادت
+        await page.evaluate(() => { window.__wzPrinted = false; window.print = function () { window.__wzPrinted = true; }; }).catch(() => {});
         const pagesBefore = (await browser.pages()).length;
         const clicked = await page.evaluate((fn, want, nth) => {
           eval(fn);
@@ -127,7 +129,8 @@ async function login(page) {
             nodes: document.querySelectorAll('#main *').length,
             toast: !!document.querySelector('.toast'),
             modal: !!document.querySelector('.modal-backdrop'),
-            dialogOpen: !!document.querySelector('dialog[open]')
+            dialogOpen: !!document.querySelector('dialog[open]'),
+            printed: !!window.__wzPrinted
           }));
         } catch (e) { after = { navigated: true }; }
         // تبويب جديد = أثر مرئي (زي «رابط المقابلة» اللي بيفتح في تاب تاني)
@@ -139,7 +142,7 @@ async function login(page) {
         }
         total += 1;
         // أي فرق في نص الصفحة أو عدد العناصر = أثر مرئي (مش بس فرق الطول)
-        const changed = openedTab || after.navigated || after.url !== before.url || after.toast || after.modal || after.dialogOpen ||
+        const changed = openedTab || after.printed || after.navigated || after.url !== before.url || after.toast || after.modal || after.dialogOpen ||
           after.txt !== before.txt || after.nodes !== before.nodes || Math.abs(after.html - before.html) > 40;
         if (process.env.DEBUG) console.log('  · «' + label + '» href=' + (clicked.href || '') + ' blank=' + !!clicked.blank + ' tab=' + openedTab + ' before=' + JSON.stringify(before) + ' after=' + JSON.stringify(after) + ' changed=' + changed);
         if (!changed) dead.push(ROLE + ' ' + route + ' → «' + label + '»');
