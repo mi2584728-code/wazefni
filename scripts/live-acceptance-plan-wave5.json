@@ -83,5 +83,18 @@
       "role": "employer",
       "ready": "#main h1"
     }
+  ],
+  "destinationPrefixes": [
+    "/employer/jobs",
+    "/employer/applicants",
+    "/employer/interviews",
+    "/employer/offers",
+    "/employer/company",
+    "/employer/analytics",
+    "/employer/report",
+    "/employer/team",
+    "/jobs/",
+    "/messages",
+    "/me/"
   ]
 }

@@ -8,7 +8,7 @@ const out = process.env.SHOTS || '/downloads/wz-acceptance';
 const limit = Math.max(0, Number(process.env.MAX_PER_PAGE || 45) || 0);
 const startAt = Math.max(0, Number(process.env.START_AT || 0) || 0);
 const plan = JSON.parse(fs.readFileSync(process.env.PLAN || path.join(__dirname,'live-acceptance-plan.json'), 'utf8'));
-const accept = route => plan.targets.some(x => (new URL(x.route,base)).pathname === route) || (plan.destinations||[]).includes(route);
+const accept = route => plan.targets.some(x => (new URL(x.route,base)).pathname === route) || (plan.destinations||[]).includes(route) || (plan.destinationPrefixes||[]).some(x=>route.startsWith(x));
 const selector = '#main button, #main a[href], #main [role=button], #main summary, #main input[type=checkbox], #main input[type=radio], #main select';
 const sleep = ms => new Promise(r => setTimeout(r,ms));
 fs.mkdirSync(out,{recursive:true});
@@ -36,6 +36,8 @@ async function stamp(p, item) {
         return {checked:!!el.checked,opened:!!el.closest('details')?.open,value:el.value,
           cls:String(el.className||''),pressed:String(el.getAttribute('aria-pressed')||''),
           path:location.pathname+location.search,
+          ui:Array.from(document.querySelectorAll('#main [aria-expanded], #main details, #main [class*="open"], #main [class*="active"], #main [hidden]'))
+              .map(el=>el.localName+':'+(el.getAttribute('aria-expanded')||'')+':'+(el.className||'')+':'+(el.hidden?'h':'')).join('|'),
           htmlLen:(document.getElementById('main')||{innerHTML:''}).innerHTML.length};
       }
     }
@@ -181,10 +183,13 @@ function keyOf(spec) { return `${spec.role}-${spec.route.replace(/[^a-zA-Z0-9]+/
               const el=document.querySelector('[data-acceptance-target="1"]');
               return {cls:String(el&&el.className||''),pressed:String(el&&el.getAttribute('aria-pressed')||''),
                 path:location.pathname+location.search,
+                ui:Array.from(document.querySelectorAll('#main [aria-expanded], #main details, #main [class*="open"], #main [class*="active"], #main [hidden]'))
+                    .map(el=>el.localName+':'+(el.getAttribute('aria-expanded')||'')+':'+(el.className||'')+':'+(el.hidden?'h':'')).join('|'),
                 htmlLen:(document.getElementById('main')||{innerHTML:''}).innerHTML.length};
             });
             if (after.path!==pre.path) { row.reason='Navigated to a route outside the plan'; }
             else if (after.cls!==pre.cls || after.pressed!==pre.pressed) proof='Control state changed after click';
+            else if (pre.ui!==undefined && after.ui!==pre.ui) proof='Menu or panel state changed after click';
             else if (Math.abs(after.htmlLen-pre.htmlLen) > 40 && !row.reason) { row.reason='Page content changed only, not attributed'; row.contentChanged=true; }
           }
           if (!proof) {
