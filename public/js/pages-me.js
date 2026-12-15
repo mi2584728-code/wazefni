@@ -3059,8 +3059,8 @@ export async function referralsPage() {
       esc(ui('me.rf.closedNote')) + '</p></div>' : '') +
     '<div class="grid grid-2 mt-2" style="align-items:start">' +
       '<div class="card"><h3 class="mb-1">' + esc(ui('me.rf.yourCode')) + '</h3>' +
-        '<div class="row" style="gap:6px"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" />' +
-        '<button class="btn btn-outline btn-sm" id="copyCode">' + esc(ui('me.rf.copy')) + '</button></div>' +
+        '<div class="row" style="gap:6px;flex-wrap:nowrap"><input class="input" id="refCode" value="' + esc(data.code) + '" readonly dir="ltr" style="flex:1;min-width:0" />' +
+        '<button class="btn btn-outline btn-sm" id="copyCode" style="flex:0 0 auto">' + esc(ui('me.rf.copy')) + '</button></div>' +
         '<div class="field mt-2"><label>' + esc(ui('me.rf.inviteLink')) + '</label>' +
         '<input class="input" id="refLink" value="' + esc(link) + '" readonly dir="ltr" /></div>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap">' +

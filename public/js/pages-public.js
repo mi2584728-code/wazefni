@@ -611,7 +611,7 @@ export async function jobPage(ctx) {
           '<button class="btn btn-outline" id="saveBtn">' + icon('bookmark', 16) + ' ' + esc(job.saved ? t('pub.job.savedBtn') : t('pub.job.saveBtn')) + '</button>' +
           '<button class="btn btn-outline btn-sm" id="alertBtn">' +
             esc(job.alertCoveredBy ? t('pub.job.alertActive', { name: job.alertCoveredBy.name }) : t('pub.job.alertCreate')) + '</button>' +
-          '<div class="row">' +
+          '<div class="row no-print">' +
             '<button class="btn btn-outline btn-sm" id="shareBtn">' + esc(t('pub.job.copyLink')) + '</button>' +
             '<a class="btn btn-outline btn-sm" id="waBtn" target="_blank" rel="noopener">' + esc(t('pub.job.whatsapp')) + '</a>' +
             '<button class="btn btn-outline btn-sm" id="printJob">' + esc(t('pub.job.print')) + '</button>' +
@@ -681,7 +681,13 @@ export async function jobPage(ctx) {
     const min = job.salaryMin || 0;
     const max = job.salaryMax || 0;
     const avg = Math.round((min + max) / 2);
-    const netOf = function (v) { return Math.round(v * 0.78); };
+    // نفس حساب صفحة المزايا (تأمين 11% وشريحة ضريبية) بدل ضرب ثابت ×0.78
+    // اللي كان بيدي رقم مختلف عن اللي المستخدم يشوفه في مكان تاني
+    const netOf = function (v) {
+      const insurance = Math.round(v * 0.11);
+      const taxable = Math.max(0, v - insurance - 4000);
+      return Math.max(0, v - insurance - Math.round(taxable * 0.15));
+    };
     netEl.textContent = LRI + netOf(avg).toLocaleString('en-US') + ' ج.م' + PDI;
     // الرقم ده صافي متوسط النطاق — لازم يتقال عشان مايتقريش كأنه صافي الحد الأدنى
     const baseEl = document.getElementById('netSalaryBase');
@@ -703,7 +709,17 @@ export async function jobPage(ctx) {
 
   const qaList = document.getElementById('qaList');
   async function loadQA() {
-    const data = await api('/jobs/' + job.id + '/questions');
+    let data;
+    try {
+      data = await api('/jobs/' + job.id + '/questions');
+    } catch (e) {
+      // قبل كده كان الفشل بيسيب الصندوق فاضي في سكوت وكأن مفيش أسئلة
+      qaList.innerHTML = '<div class="empty"><p class="small muted">' + esc(t('pub.job.qaLoadFail')) + '</p>' +
+        '<button class="btn btn-outline btn-sm" id="qaRetry">' + esc(t('pub.job.qaRetry')) + '</button></div>';
+      const r = document.getElementById('qaRetry');
+      if (r) r.addEventListener('click', function () { r.disabled = true; loadQA(); });
+      return;
+    }
     qaList.innerHTML = data.questions.length
       ? data.questions.map(function (q) {
           return '<div class="card"><strong>' + esc(q.text) + '</strong>' +
@@ -721,10 +737,20 @@ export async function jobPage(ctx) {
       e.preventDefault();
       const text = e.target.querySelector('[name=text]').value.trim();
       if (!text) { toast(t('pub.job.needQuestion'), 'error'); e.target.querySelector('[name=text]').focus(); return; }
-      await api('/jobs/' + job.id + '/questions', { method: 'POST', body: { text: text } });
-      e.target.reset();
-      toast(t('pub.job.questionSent'), 'success');
-      loadQA();
+      const sendBtn = e.target.querySelector('button[type=submit]');
+      if (sendBtn) sendBtn.disabled = true;
+      try {
+        await api('/jobs/' + job.id + '/questions', { method: 'POST', body: { text: text } });
+        e.target.reset();
+        toast(t('pub.job.questionSent'), 'success');
+        loadQA();
+      } catch (err) {
+        // السؤال كان بيتبعت ويختفي في سكوت لو فشل
+        const m = String((err && err.message) || '');
+        toast(/[\u0600-\u06FF]/.test(m) ? m : t('pub.job.questionFail'), 'error');
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
     });
   }
 
@@ -733,18 +759,26 @@ export async function jobPage(ctx) {
 
   document.getElementById('saveBtn').addEventListener('click', async function () {
     if (!state.user) return navigate('/login?next=/jobs/' + job.id);
+    const btn = document.getElementById('saveBtn');
+    if (btn.disabled) return; // دبل كليك كان بيبعت حفظ/إلغاء مرتين
+    btn.disabled = true;
     try {
       if (job.saved) {
         await api('/jobs/' + job.id + '/save', { method: 'DELETE' });
         job.saved = false;
-        toast(t('pub.job.unsavedToast'));
+        toast(t('pub.job.unsavedToast'), 'success');
       } else {
         await api('/jobs/' + job.id + '/save', { method: 'POST' });
         job.saved = true;
         toast(t('pub.job.savedToast'), 'success');
       }
-      document.getElementById('saveBtn').innerHTML = icon('bookmark', 16) + ' ' + esc(job.saved ? t('pub.job.savedBtn') : t('pub.job.saveBtn'));
-    } catch (e) { toast(e.message, 'error'); }
+      btn.innerHTML = icon('bookmark', 16) + ' ' + esc(job.saved ? t('pub.job.savedBtn') : t('pub.job.saveBtn'));
+    } catch (e) {
+      const m = String((e && e.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : t('pub.job.saveFail'), 'error');
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   const waBtn = document.getElementById('waBtn');
