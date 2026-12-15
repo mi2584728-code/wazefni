@@ -511,18 +511,37 @@ export async function jobsPage() {
       title: t('pub.jobs.saveSearchTitle'),
       body: '<div class="field"><label>' + esc(t('pub.jobs.searchName')) + '</label><input class="input" id="ssName" value="' +
         esc((filters.q || t('pub.jobs.allJobsFallback')) + (filters.city ? ' ' + t('pub.jobs.inCity', { city: filters.city }) : '')) + '" /></div>' +
-        '<label class="check"><input type="checkbox" id="ssAlerts" checked /> ' + esc(t('pub.jobs.alertNewJobs')) + '</label>',
+        '<label class="check"><input type="checkbox" id="ssAlerts" checked /> ' + esc(t('pub.jobs.alertNewJobs')) + '</label>' +
+        '<div class="error-text" id="ssErr" hidden></div>',
       footer: '<button class="btn btn-primary" id="ssSave">' + esc(t('pub.jobs.saveBtn')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.cancel')) + '</button>',
       onMount: function (root, close) {
         root.querySelector('#ssSave').addEventListener('click', async function () {
-          await api('/saved-searches', {
-            method: 'POST',
-            body: {
-              name: root.querySelector('#ssName').value,
-              query: { q: filters.q, city: filters.city, type: filters.type, mode: filters.mode, dept: filters.dept, skill: filters.skill },
-              alerts: root.querySelector('#ssAlerts').checked
+          const btn = root.querySelector('#ssSave');
+          const errBox = root.querySelector('#ssErr');
+          if (btn.disabled) return; // دبل كليك كان بيعمل بحثين محفوظين بنفس الاسم
+          btn.disabled = true;
+          if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+          try {
+            await api('/saved-searches', {
+              method: 'POST',
+              body: {
+                name: root.querySelector('#ssName').value,
+                query: { q: filters.q, city: filters.city, type: filters.type, mode: filters.mode, dept: filters.dept, skill: filters.skill },
+                alerts: root.querySelector('#ssAlerts').checked
+              }
+            });
+          } catch (err) {
+            // قبل كده: فشل الحفظ كان بيبلع الخطأ والنافذة تفضل مفتوحة من غير أي كلمة
+            const m = String((err && err.message) || '');
+            if (errBox) {
+              errBox.textContent = /[\u0600-\u06FF]/.test(m) ? m : t('pub.jobs.searchSaveFail');
+              errBox.hidden = false;
+            } else {
+              toast(t('pub.jobs.searchSaveFail'), 'error');
             }
-          });
+            btn.disabled = false;
+            return;
+          }
           close();
           toast(t('pub.jobs.searchSaved'), 'success');
         });

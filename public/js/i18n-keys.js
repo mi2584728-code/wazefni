@@ -980,6 +980,7 @@ export const STRINGS = {
   'pub.jobs.alertNewJobs': { ar: 'ابعتلي تنبيه لما تنزل وظائف جديدة', en: 'Alert me when new jobs appear' },
   'pub.jobs.saveBtn': { ar: 'حفظ', en: 'Save' },
   'pub.jobs.searchSaved': { ar: 'تم حفظ البحث', en: 'Search saved' },
+  'pub.jobs.searchSaveFail': { ar: 'البحث مش اتحفظ — جرّب تاني', en: 'The search was not saved, try again' },
   'pub.job.closedTitle': { ar: 'الإعلان ده مقفول', en: 'This job is closed' },
   'pub.job.notFoundTitle': { ar: 'الوظيفة مش موجودة', en: 'Job not found' },
   'pub.job.closedBody': { ar: 'صاحب العمل قفل الإعلان، فمش بيقبل تقديمات جديدة. لو كنت قدّمت قبل كده، طلبك موجود في «طلباتي».', en: 'The employer closed this job, so it no longer takes applications. If you applied earlier, your application is in "My applications".' },
