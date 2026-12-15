@@ -596,7 +596,8 @@ export function decorateTables(root) {
 // أرقام لوحات التحكم: أي رقم لاتيني بيوصل الشاشة جوه نص عربي بيتحوّل عربي-هندي هنا،
 // عند حدّ الرسم — عشان مفيش مكوّن يقدر يختلف مع اللي جنبه.
 const AR_D = ['\u0660', '\u0661', '\u0662', '\u0663', '\u0664', '\u0665', '\u0666', '\u0667', '\u0668', '\u0669'];
-const AR_SKIP = '[dir="ltr"], .ltr-num, input, textarea, script, style, code, pre, [data-raw-digits], a[href^="mailto:"], a[href^="tel:"]';
+// أي حاجة المستخدم بيكتبها أو بينسخها مش بتتلمس: input/textarea/contenteditable
+const AR_SKIP = '[dir="ltr"], .ltr-num, input, textarea, [contenteditable], script, style, code, pre, [data-raw-digits], a[href^="mailto:"], a[href^="tel:"]';
 // تليفون، إيميل، رابط، كود/معرّف، اسم ملف — دي بتفضل لاتيني زي ما هي
 const AR_KEEP = /(@|:\/\/|www\.|\b[A-Za-z]+-\d+|\b[\w\u0600-\u06FF-]+\.(pdf|docx?|txt|xlsx?|png|jpe?g))\b/i;
 

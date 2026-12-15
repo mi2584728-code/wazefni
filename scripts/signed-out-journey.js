@@ -133,57 +133,44 @@ const log = (...a) => console.log(...a);
   step.employer = empView;
   await p2.screenshot({ path: OUT + '/wz-journey-6-employer.png' });
 
-  // نلاقي صف المتقدم باسم الباحث اللي قدّم دلوقتي
-  const target = await p2.evaluate(() => {
-    const els = [...document.querySelectorAll('#main *')];
-    const hit = els.find((el) => !el.children.length && /أحمد سيد/.test(el.textContent || ''));
-    if (!hit) return null;
-    const rowEl = hit.closest('tr, .row, .card, li') || hit.parentElement;
-    const link = (rowEl && rowEl.querySelector('a[href^="/employer/applicants/"]')) || hit.closest('a');
+  // نلاقي صف المتقدم باسم الباحث اللي قدّم دلوقتي، وندوس «ملف» بتاعه
+  const clicked = await p2.evaluate(() => {
+    const rows = [...document.querySelectorAll('#main tbody tr')];
+    const row = rows.find((r) => /أحمد سيد/.test(r.innerText || ''));
+    if (!row) return null;
+    const btn = row.querySelector('[data-open]');
+    if (!btn) return { found: true, clicked: false };
+    btn.click();
+    return { found: true, clicked: true, rowText: row.innerText.replace(/\s+/g, ' ').slice(0, 120) };
+  });
+  log('صف المتقدم: ' + JSON.stringify(clicked));
+  step.applicantRow = clicked;
+  await sleep(2000);
+  const apModal = await p2.evaluate(() => {
+    const m = document.querySelector('.modal');
+    if (!m) return null;
+    const cv = [...m.querySelectorAll('a')].find((a) => /cv|سيرة|resume/i.test((a.getAttribute('href') || '') + ' ' + a.innerText));
     return {
-      name: hit.textContent.trim().slice(0, 40),
-      href: link ? link.getAttribute('href') : null,
-      rowText: (rowEl ? rowEl.innerText : '').replace(/\s+/g, ' ').slice(0, 160),
-      cardHTML: (function () { const c = hit.closest('.card'); return c ? c.outerHTML.replace(/\s+/g, ' ').slice(0, 900) : ''; })()
+      title: (m.querySelector('h2,h3,.modal-title') || {}).innerText || '',
+      name: (m.querySelector('strong') || {}).innerText || '',
+      text: m.innerText.replace(/\s+/g, ' ').slice(0, 200),
+      cvHref: cv ? cv.getAttribute('href') : null
     };
   });
-  log('صف المتقدم الجديد: ' + JSON.stringify(target));
-  step.applicantRow = target;
-  if (target && target.href) {
-    await p2.goto(BASE + target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await sleep(3000);
-    const appView = await p2.evaluate(() => ({
-      url: location.pathname,
-      name: (document.querySelector('#main h1, #main h2') || {}).innerText || '',
-      cvLinks: [...document.querySelectorAll('#main a')].filter((a) => /cv|سيرة|resume/i.test((a.getAttribute('href') || '') + ' ' + a.innerText)).map((a) => a.getAttribute('href') + ' | ' + a.innerText.trim()).slice(0, 4),
-      scoreLine: document.getElementById('main').innerText.split('\n').filter((x) => /٪/.test(x)).slice(0, 3)
-    }));
-    log('صفحة المتقدم: ' + JSON.stringify(appView));
-    step.applicant = appView;
-    await p2.screenshot({ path: OUT + '/wz-journey-7-applicant.png' });
-  } else if (target) {
-    // الصف نفسه هو اللي بيتفتح — من غير لينك
-    const clicked = await p2.evaluate(() => {
-      const els = [...document.querySelectorAll('#main *')];
-      const hit = els.find((el) => !el.children.length && /أحمد سيد/.test(el.textContent || ''));
-      if (!hit) return null;
-      const rowEl = hit.closest('tr, .row, .card, li') || hit.parentElement;
-      const btn = rowEl && rowEl.querySelector('button, [role=button]');
-      (btn || rowEl || hit).click();
-      return btn ? 'button' : 'row';
-    });
-    await sleep(2500);
-    const appView = await p2.evaluate(() => ({
-      url: location.pathname + location.search,
-      modalOpen: !!document.querySelector('.modal'),
-      cvLinks: [...document.querySelectorAll('#main a, .modal a')].filter((a) => /cv|سيرة|resume/i.test((a.getAttribute('href') || '') + ' ' + a.innerText)).map((a) => a.getAttribute('href') + ' | ' + a.innerText.trim()).slice(0, 4),
-      head: (document.querySelector('.modal') || document.getElementById('main')).innerText.split('\n').filter(Boolean).slice(0, 8)
-    }));
-    log('بعد الدوس على صف المتقدم (' + clicked + '): ' + JSON.stringify(appView).slice(0, 500));
-    step.applicant = appView;
-    await p2.screenshot({ path: OUT + '/wz-journey-7-applicant.png' });
+  log('ملف المتقدم: ' + JSON.stringify(apModal).slice(0, 400));
+  step.applicantModal = apModal;
+  await p2.screenshot({ path: OUT + '/wz-journey-7-applicant.png' });
+
+  if (apModal && apModal.cvHref) {
+    const cv = await p2.evaluate(async (h) => {
+      const r = await fetch(h, { credentials: 'same-origin' });
+      const t = await r.text();
+      return { status: r.status, ct: r.headers.get('content-type'), len: t.length, hasName: /أحمد/.test(t), head: t.slice(0, 80) };
+    }, apModal.cvHref);
+    log('السيرة: ' + JSON.stringify(cv));
+    step.cv = cv;
   } else {
-    log('المتقدم الجديد مش ظاهر عند صاحب العمل');
+    log('مفيش لينك سيرة في ملف المتقدم');
   }
   log('STEP ' + JSON.stringify(step));
   await b.close();
