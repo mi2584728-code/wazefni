@@ -2142,7 +2142,17 @@ export async function offersPage() {
 // ============================================================
 export async function settingsPage() {
   if (!guard()) return;
-  const prefs = await api('/me/notification-settings');
+  let prefs;
+  try { prefs = await api('/me/notification-settings'); }
+  catch (err) {
+    if (location.pathname !== '/employer/settings') return;
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('emp.set.loadFail')) + '</h2>' +
+      '<button class="btn btn-primary" data-retry id="empPrefsRetry">' + esc(ui('emp.set.retry')) + '</button></div>';
+    const retry = document.getElementById('empPrefsRetry');
+    retry.addEventListener('click', function () { retry.disabled = true; settingsPage(); });
+    return;
+  }
+  if (location.pathname !== '/employer/settings') return;
   const labels = {
     application: ui('emp.set.prefApplication'), message: ui('emp.set.prefMessage'), job: ui('emp.set.prefJob'),
     interview: ui('emp.set.prefInterview'), system: ui('emp.set.prefSystem')
@@ -2158,11 +2168,12 @@ export async function settingsPage() {
           '<input type="checkbox" id="allPrefs" ' + (Object.keys(labels).every(function (k) { return prefs.settings[k] !== false; }) ? 'checked' : '') + ' /></label>' +
         Object.keys(labels).map(function (k) {
           return '<label class="row-between" style="padding:10px 0;border-top:1px solid var(--line)">' +
-            '<span>' + labels[k] + '</span>' +
+            '<span>' + esc(labels[k]) + '</span>' +
             '<input type="checkbox" data-pref="' + k + '" ' + (prefs.settings[k] !== false ? 'checked' : '') + ' /></label>';
         }).join('') +
-        '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="saveEmpPrefs">' + esc(ui('emp.set.save')) + '</button>' +
-        '<span class="small muted" id="prefsState"></span></div>' +
+        '<div class="row mt-2"><button class="btn btn-primary btn-sm" id="saveEmpPrefs" disabled>' + esc(ui('emp.set.save')) + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="resetEmpPrefs" disabled>' + esc(ui('emp.set.reset')) + '</button>' +
+        '<span class="small muted" id="prefsState" role="status"></span></div>' +
       '</div>' +
       '<div class="card"><h2 class="mb-1">' + esc(ui('emp.set.account')) + '</h2>' +
         '<p class="small mb-1"><strong>' + esc(me.name || '') + '</strong></p>' +
@@ -2175,46 +2186,63 @@ export async function settingsPage() {
       '</div>' +
     '</div>';
 
-  // مفتاح واحد لكل التنبيهات
   const allBox = document.getElementById('allPrefs');
-  function syncAll() {
-    const boxes = Array.prototype.slice.call(document.querySelectorAll('[data-pref]'));
-    allBox.checked = boxes.every(function (c) { return c.checked; });
+  const boxes = Array.from(main().querySelectorAll('[data-pref]'));
+  const save = document.getElementById('saveEmpPrefs');
+  const reset = document.getElementById('resetEmpPrefs');
+  const status = document.getElementById('prefsState');
+  let saved = prefs.settings;
+  let pending = false;
+  let message = '';
+  function key(c) { return c.getAttribute('data-pref'); }
+  function sync() {
+    const count = boxes.filter(function (c) { return c.checked; }).length;
+    const dirty = boxes.some(function (c) { return c.checked !== (saved[key(c)] !== false); });
+    allBox.checked = count === boxes.length;
+    allBox.indeterminate = count > 0 && count < boxes.length;
+    allBox.disabled = pending;
+    boxes.forEach(function (c) { c.disabled = pending; });
+    save.disabled = reset.disabled = pending || !dirty;
+    status.textContent = pending ? ui('emp.set.saving') : dirty ? ui('emp.set.unsaved') : message;
+  }
+  function paint() {
+    boxes.forEach(function (c) { c.checked = saved[key(c)] !== false; });
+    sync();
   }
   allBox.addEventListener('change', function () {
-    document.querySelectorAll('[data-pref]').forEach(function (c) { c.checked = allBox.checked; });
+    boxes.forEach(function (c) { c.checked = allBox.checked; });
+    sync();
   });
-  document.querySelectorAll('[data-pref]').forEach(function (c) { c.addEventListener('change', syncAll); });
+  boxes.forEach(function (c) { c.addEventListener('change', sync); });
+  reset.addEventListener('click', function () { paint(); });
+  sync();
 
-  document.getElementById('saveEmpPrefs').addEventListener('click', async function () {
-    const btn = document.getElementById('saveEmpPrefs');
-    const stateEl = document.getElementById('prefsState');
+  save.addEventListener('click', async function () {
+    if (save.disabled) return;
     const body = {};
-    document.querySelectorAll('[data-pref]').forEach(function (c) { body[c.getAttribute('data-pref')] = c.checked; });
-    btn.disabled = true;
-    if (stateEl) stateEl.textContent = ui('emp.set.saving');
+    boxes.forEach(function (c) {
+      if (c.checked !== (saved[key(c)] !== false)) body[key(c)] = c.checked;
+    });
+    pending = true;
+    sync();
     try {
       const res = await api('/me/notification-settings', { method: 'PATCH', body: body });
-      // نعرض اللي اتخزن فعلًا من السيرفر، مش اللي إحنا فاكرينه
-      document.querySelectorAll('[data-pref]').forEach(function (c) {
-        c.checked = res.settings[c.getAttribute('data-pref')] !== false;
-      });
-      syncAll();
-      if (stateEl) stateEl.textContent = ui('emp.set.savedAt', { t: fmtDateTime(new Date().toISOString()) });
-      toast(ui('emp.set.savedToast'), 'success');
+      saved = res.settings;
+      message = ui('emp.set.savedAt', { t: fmtDateTime(new Date().toISOString()) });
+      paint();
+      if (save.isConnected) toast(ui('emp.set.savedToast'), 'success');
     } catch (err) {
-      // لو الحفظ فشل، الزراير بترجع للحالة الحقيقية بدل ما تفضل مقلوبة
-      if (stateEl) stateEl.textContent = '';
-      toast(err.message, 'error');
       try {
-        const fresh = await api('/me/notification-settings');
-        document.querySelectorAll('[data-pref]').forEach(function (c) {
-          c.checked = fresh.settings[c.getAttribute('data-pref')] !== false;
-        });
-        syncAll();
-      } catch (e2) { /* الشبكة واقعة أصلًا — الرسالة فوق كفاية */ }
+        saved = (await api('/me/notification-settings')).settings;
+        message = ui('emp.set.saveFail');
+      } catch (e2) {
+        message = ui('emp.set.saveUnverified');
+      }
+      paint();
+      if (save.isConnected) toast(message, 'error');
     } finally {
-      btn.disabled = false;
+      pending = false;
+      sync();
     }
   });
 }
