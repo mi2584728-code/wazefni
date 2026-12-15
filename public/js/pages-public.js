@@ -982,7 +982,8 @@ export async function companiesPage() {
     let rows = all.filter(function (c) {
       if (state.hiringOnly && !c.jobs) return false;
       if (!q) return true;
-      return (String(c.name) + ' ' + String(c.industry || '')).toLowerCase().indexOf(q) !== -1;
+      // البحث كان على الاسم والصناعة بس — مدينة زي «الإسكندرية» مكانتش بتلاقي حاجة
+      return (String(c.name) + ' ' + String(c.industry || '') + ' ' + String(c.city || '')).toLowerCase().indexOf(q) !== -1;
     });
     if (state.sort === 'name') rows = rows.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
     else rows = rows.slice().sort(function (a, b) { return (b.jobs || 0) - (a.jobs || 0); });
@@ -999,7 +1000,7 @@ export async function companiesPage() {
         '<div class="row">' + jobLogo(c) + '<div><strong>' + esc(c.name) + '</strong>' +
         '<div class="muted small">' + esc(c.industry) + '</div></div>' +
         (c.followed ? '<span class="chip chip-brand" style="margin-inline-start:auto">' + esc(t('companies.following')) + '</span>' : '') + '</div>' +
-        '<p class="small muted mt-2">' + esc((c.about || '').slice(0, 110)) + '...</p>' +
+        '<p class="small muted mt-2">' + esc((c.about || '').length > 110 ? (c.about || '').slice(0, 110) + '…' : (c.about || '')) + '</p>' +
         '<div class="row" style="flex-wrap:wrap"><span class="chip chip-brand">' + tPlural('companies.jobChip', c.jobs || 0) + '</span>' +
         (c.verified ? '<span class="chip chip-info">' + esc(t('companies.verified')) + '</span>' : '') +
         (c.lastJobAt ? '<span class="chip">' + esc(t('companies.lastJob', { when: fmtRelative(c.lastJobAt) })) + '</span>' : '') +
@@ -1158,6 +1159,8 @@ export async function companyPage(ctx) {
         const btn = document.getElementById('followBtn');
         if (btn) { btn.textContent = t('pub.co.follow'); btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
         data.following = false;
+        // عدّاد المتابعين كان بيفضل زي ما هو بعد إلغاء المتابعة (رقم مش مطابق للزرار)
+        companyPage(ctx);
         return;
       }
       await api('/companies/' + c.id + '/follow', { method: 'POST' });
