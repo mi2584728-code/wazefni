@@ -128,9 +128,9 @@ export function initials(name) {
 }
 
 // دوال التنسيق اتنقلت لـ format.js — بنعيد تصديرها هنا عشان كل الاستيرادات القديمة تفضل شغالة
-import { arPhrase, fmtNum, toArDigits } from './format.js';
+import { arPhrase, fmtNum, toArDigits, parseNum } from './format.js';
 import { t as _t } from './i18n-keys.js';
-export { fmtNum, toArDigits, arPick, arNoun, arPhrase } from './format.js';
+export { fmtNum, toArDigits, parseNum, arPick, arNoun, arPhrase } from './format.js';
 
 const AR_MONTHS = ['date.m0', 'date.m1', 'date.m2', 'date.m3', 'date.m4', 'date.m5',
   'date.m6', 'date.m7', 'date.m8', 'date.m9', 'date.m10', 'date.m11'];

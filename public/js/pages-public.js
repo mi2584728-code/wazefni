@@ -5,7 +5,7 @@
 
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtRelative,
-  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel, fmtNum, dlFileName
+  fmtSalary, fmtMoney, LABELS, toast, openModal, navigate, el, loading, formData, arPhrase, arNoun, skillLabel, fmtNum, parseNum, dlFileName
 } from './core.js';
 import { t, tPlural, noun, getLang } from './i18n-keys.js';
 
@@ -240,7 +240,7 @@ export async function jobsPage() {
             }).join('') +
           '</div></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fMinSalary')) + '</h4>' +
-            '<input class="input" type="number" id="minSalary" placeholder="' + esc(t('pub.jobs.minSalaryPh')) + '" value="' + esc(filters.minSalary) + '" />' +
+            '<input class="input" type="text" inputmode="numeric" id="minSalary" placeholder="' + esc(t('pub.jobs.minSalaryPh')) + '" value="' + esc(fmtNum(filters.minSalary || '')) + '" />' +
           '</div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fPosted')) + '</h4>' +
             '<select class="select" id="postedDays">' +
@@ -252,7 +252,7 @@ export async function jobsPage() {
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fVerified')) + '</h4>' +
             '<label class="check"><input type="checkbox" id="verifiedOnly" ' + (filters.verified === '1' ? 'checked' : '') + ' /> ' + esc(t('pub.jobs.verifiedOnly')) + '</label></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fDistance')) + '</h4>' +
-            '<div class="row"><input class="input" type="number" id="maxKm" placeholder="' + esc(t('pub.jobs.kmPh')) + '" style="max-width:90px" value="' + esc(filters.maxKm || '') + '" />' +
+            '<div class="row"><input class="input" type="text" inputmode="numeric" id="maxKm" placeholder="' + esc(t('pub.jobs.kmPh')) + '" style="max-width:90px" value="' + esc(filters.maxKm || '') + '" />' +
             '<button class="btn btn-outline btn-sm" id="geoBtn">' + esc(t('pub.jobs.geoBtn')) + '</button></div>' +
             '<div class="hint" id="geoHint">' + esc(filters.lat ? t('pub.jobs.geoOn') : t('pub.jobs.geoHint')) + '</div></div>' +
           '<div class="filter-group"><h4>' + esc(t('pub.jobs.fCompany')) + '</h4>' +
@@ -287,7 +287,12 @@ export async function jobsPage() {
   async function load() {
     writeFilters(filters);
     const params = new URLSearchParams();
-    Object.keys(filters).forEach(function (k) { if (filters[k]) params.set(k, filters[k]); });
+    Object.keys(filters).forEach(function (k) {
+      if (!filters[k]) return;
+      const v = k === 'minSalary' ? parseNum(filters[k]) : filters[k];
+      if (k === 'minSalary' && !(isFinite(v) && v > 0)) return;
+      params.set(k, String(v));
+    });
     params.set('limit', '8');
     let data;
     try {
@@ -353,7 +358,7 @@ export async function jobsPage() {
       const label = k === 'q' ? t('pub.jobs.chipSearch', { v: filters[k] })
         : k === 'maxKm' ? t('pub.jobs.chipDistance', { n: filters[k] })
         : k === 'postedDays' ? t('pub.jobs.chipPosted', { n: tPlural('pub.jobs.dayUnit', Number(filters[k])) })
-        : k === 'minSalary' ? t('pub.jobs.chipSalary', { n: fmtNum(filters[k]) })
+        : k === 'minSalary' ? t('pub.jobs.chipSalary', { n: fmtNum(parseNum(filters[k])) })
         : (LABELS[k] && LABELS[k][filters[k]]) || filters[k];
       return '<span class="chip chip-brand">' + esc(label) + '<span class="x" data-clear="' + k + '">×</span></span>';
     }).join('');
@@ -387,7 +392,9 @@ export async function jobsPage() {
     }, 350);
   });
   document.getElementById('minSalary').addEventListener('change', function (e) {
-    filters.minSalary = e.target.value;
+    const v = parseNum(e.target.value);
+    filters.minSalary = isFinite(v) && v > 0 ? String(v) : '';
+    e.target.value = filters.minSalary ? fmtNum(filters.minSalary) : '';
     filters.page = '1';
     load();
   });
@@ -417,7 +424,8 @@ export async function jobsPage() {
     }, function () { toast(t('pub.jobs.geoFailed'), 'error'); });
   });
   document.getElementById('maxKm').addEventListener('change', function (e) {
-    filters.maxKm = e.target.value;
+    const km = parseNum(e.target.value);
+    filters.maxKm = isFinite(km) && km > 0 ? String(km) : '';
     // المسافة محتاجة موقع الأول — قبل كده كان بيكتب رقم ومفيش أي حاجة بتحصل
     if (!filters.lat) {
       if (filters.maxKm) toast(t('pub.jobs.needGeoFirst'), 'error');
@@ -1902,7 +1910,7 @@ export async function salariesPage() {
       '<div class="grid grid-3" style="gap:10px">' +
         '<div class="field"><label for="estCity">' + esc(t('pub.co.city')) + '</label><select class="select" id="estCity"><option value="">' + esc(t('pub.home.allCities')) + '</option>' +
           data.cities.map(function (c) { return '<option value="' + esc(c.city) + '">' + esc(c.city) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label for="estYears">' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="number" min="0" max="40" step="1" value="3" inputmode="numeric" /></div>' +
+        '<div class="field"><label for="estYears">' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="text" min="0" max="40" step="1" value="3" inputmode="numeric" /></div>' +
         '<div class="field"><label for="estSkill">' + esc(t('pub.sal.skillLabel')) + '</label><input class="input" id="estSkill" placeholder="' + esc(t('pub.sal.skillPh')) + '" /></div>' +
       '</div>' +
       '<button type="submit" class="btn btn-primary mt-1" id="estBtn">' + esc(t('pub.sal.calcBtn')) + '</button>' +
@@ -1929,14 +1937,15 @@ export async function salariesPage() {
     const yearsRaw = String(yearsField.value).trim();
     const skill = skillField.value.trim();
     // الفاليديشن قبل أي طلب: سنين الخبرة رقم صحيح من 0 لـ40 — قبل كده كان السيرفر بيقصّها في سكوت
-    if (yearsRaw === '' || !/^[0-9]+$/.test(yearsRaw) || Number(yearsRaw) > 40) {
+    const yearsNum = parseNum(yearsRaw);
+    if (yearsRaw === '' || !isFinite(yearsNum) || yearsNum < 0 || yearsNum > 40 || !Number.isInteger(yearsNum)) {
       box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(t('pub.sal.yearsInvalid')) + '</p>';
       button.disabled = false;
       box.removeAttribute('aria-busy');
       yearsField.focus();
       return;
     }
-    const years = Number(yearsRaw);
+    const years = yearsNum;
     button.disabled = true;
     box.setAttribute('aria-busy', 'true');
     box.innerHTML = '<p class="muted small">' + esc(t('pub.sal.calculating')) + '</p>';

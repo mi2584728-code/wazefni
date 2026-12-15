@@ -6,7 +6,7 @@
 import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, fmtMoney, fmtDayShort, fmtTime, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
-  loading, formData, askPushPermission, arPhrase, arNoun, notifHref, dlFileName
+  loading, formData, askPushPermission, arPhrase, arNoun, notifHref, dlFileName, parseNum
 } from './core.js';
 // ui/uiPlural/uiNoun: نفس أسماء i18n لكن مسمّاة كده عشان الصفحات فيها متغيّرات اسمها t
 import { t as ui, tPlural as uiPlural } from './i18n-keys.js';
@@ -314,13 +314,14 @@ export async function profilePage() {
     // قبل كده: قيمة برّه المدى (سنوات خبرة 999) كانت بتوقف الإرسال بفقاعة
     // المتصفح بالإنجليزي من غير أي رسالة مننا، فالزرار يبان «مش شغال»
     const yearsEl = e.target.querySelector('[name="years"]');
-    const yearsVal = Number(yearsEl.value);
+    const yearsVal = parseNum(yearsEl.value);
     if (yearsEl.value !== '' && (!Number.isFinite(yearsVal) || yearsVal < 0 || yearsVal > 60)) {
       toast(ui('me.pf.errYears'), 'error');
       yearsEl.focus();
       return;
     }
     const data2 = formData(e.target);
+    data2.years = String(parseNum(data2.years) || 0);   // كيبورد عربي بيكتب ٣
     const saveBtn = e.target.querySelector('button[type=submit]');
     if (saveBtn && saveBtn.disabled) return; // دبل كليك كان بيبعت حفظين
     if (saveBtn) saveBtn.disabled = true;
@@ -701,7 +702,7 @@ export async function cvPage() {
         title: document.getElementById('impTitle').value.trim(),
         phone: document.getElementById('impPhone').value.trim(),
         city: document.getElementById('impCity').value.trim(),
-        years: Number(document.getElementById('impYears').value) || 0,
+        years: parseNum(document.getElementById('impYears').value) || 0,
         skills: document.getElementById('impSkills').value.split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean)
       };
       try {

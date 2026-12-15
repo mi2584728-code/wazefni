@@ -7,7 +7,7 @@ import {
   state, api, esc, icon, avatar, jobLogo, badge, fmtDate, fmtDateTime,
   fmtRelative, fmtSalary, LABELS, sourceLabel, toast, openModal, confirmDialog, navigate,
   loading, formData, arPhrase, arNoun,
-  dtFields, dtFieldsValue,
+  dtFields, dtFieldsValue, parseNum,
 } from './core.js';
 // ui/uiPlural: نفس أسماء i18n لكن مسمّاة كده عشان dashboardPage فيها const t = stats.totals
 import { t as ui, tPlural as uiPlural, noun as uiNoun } from './i18n-keys.js';
@@ -191,12 +191,12 @@ export async function dashboardPage() {
       openModal({
         title: ui('emp.goal.title'),
         body: '<div class="field"><label>' + esc(ui('emp.goal.label')) + '</label>' +
-          '<input class="input" type="number" min="1" max="100" id="goalInput" value="3" /></div>',
+          '<input class="input" type="text" inputmode="numeric" min="1" max="100" id="goalInput" value="3" /></div>',
         footer: '<button class="btn btn-primary" id="saveGoal">' + esc(ui('emp.goal.save')) + '</button><button class="btn btn-ghost" data-close>' + esc(ui('common.cancel')) + '</button>',
         onMount: function (root, close) {
           root.querySelector('#saveGoal').addEventListener('click', async function () {
             try {
-              await api('/employer/goal', { method: 'POST', body: { monthlyHires: Number(root.querySelector('#goalInput').value) } });
+              await api('/employer/goal', { method: 'POST', body: { monthlyHires: parseNum(root.querySelector('#goalInput').value) } });
               close();
               toast(ui('emp.goal.saved'), 'success');
               dashboardPage();
@@ -559,9 +559,9 @@ export async function jobEditorPage(ctx) {
           Object.keys(LABELS.seniority).map(function (k) {
             return '<option value="' + k + '" ' + (job && job.seniority === k ? 'selected' : '') + '>' + LABELS.seniority[k] + '</option>';
           }).join('') + '</select></div>' +
-        '<div class="field"><label>' + esc(ui('emp.ed.f.salaryMin')) + '</label><input class="input" name="salaryMin" type="number" value="' + (job ? job.salaryMin : '') + '" /></div>' +
-        '<div class="field"><label>' + esc(ui('emp.ed.f.salaryMax')) + '</label><input class="input" name="salaryMax" type="number" value="' + (job ? job.salaryMax : '') + '" /></div>' +
-        '<div class="field"><label>' + esc(ui('emp.ed.f.minYears')) + '</label><input class="input" name="minYears" type="number" min="0" value="' + (job ? job.minYears : 0) + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.ed.f.salaryMin')) + '</label><input class="input" name="salaryMin" type="text" inputmode="numeric" value="' + (job ? job.salaryMin : '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.ed.f.salaryMax')) + '</label><input class="input" name="salaryMax" type="text" inputmode="numeric" value="' + (job ? job.salaryMax : '') + '" /></div>' +
+        '<div class="field"><label>' + esc(ui('emp.ed.f.minYears')) + '</label><input class="input" name="minYears" type="text" inputmode="numeric" min="0" value="' + (job ? job.minYears : 0) + '" /></div>' +
         '<div class="field"><label>' + esc(ui('emp.ed.f.education')) + '</label><select class="select" name="education">' +
           Object.keys(LABELS.education).map(function (k) {
             return '<option value="' + k + '" ' + (job && job.education === k ? 'selected' : '') + '>' + LABELS.education[k] + '</option>';
@@ -656,6 +656,9 @@ export async function jobEditorPage(ctx) {
     e.preventDefault();
     const mode = e.submitter ? e.submitter.getAttribute('data-mode') : 'published';
     const data = formData(e.target);
+    ['salaryMin', 'salaryMax', 'minYears'].forEach(function (k) {
+      if (data[k] != null && data[k] !== '') data[k] = String(parseNum(data[k]));
+    });
     data.techTest = data.techTestPrompt ? { prompt: data.techTestPrompt, required: data.techTestRequired === 'on' } : null;
     delete data.techTestPrompt;
     delete data.techTestRequired;
@@ -821,7 +824,7 @@ export async function applicantsPage(ctx) {
         Object.keys(LABELS.stage).map(function (s) { return '<option value="' + s + '">' + LABELS.stage[s] + '</option>'; }).join('') +
       '</select>' +
       '<input class="input" id="applicantSearch" placeholder="' + esc(ui('emp.app.searchPlaceholder')) + '" style="max-width:220px" />' +
-      '<input class="input" id="minScore" type="number" placeholder="' + esc(ui('emp.app.minScorePlaceholder')) + '" style="max-width:150px" />' +
+      '<input class="input" id="minScore" type="text" inputmode="numeric" placeholder="' + esc(ui('emp.app.minScorePlaceholder')) + '" style="max-width:150px" />' +
       '<button class="btn btn-ghost btn-sm" id="blindToggle">' + esc(ui('emp.app.blind')) + '</button>' +
       '<label class="check"><input type="checkbox" id="starredOnly" /> ' + esc(ui('emp.app.starredOnly')) + '</label>' +
       '<select class="select" id="sortBy" style="max-width:170px">' +
@@ -1030,7 +1033,7 @@ export async function applicantsPage(ctx) {
     filters.status = e.target.value; render();
   });
   document.getElementById('minScore').addEventListener('change', function (e) {
-    filters.minScore = Number(e.target.value) || 0; render();
+    filters.minScore = parseNum(e.target.value) || 0; render();
   });
   document.getElementById('applicantSearch').addEventListener('input', function (e) {
     filters.q = e.target.value.trim(); render();
@@ -2537,11 +2540,11 @@ export async function applicantPage(ctx) {
       title: ui('emp.apd.offerModalTitle', { name: a.name || ui('emp.of.unknownApplicant') }),
       body:
         '<label class="small muted">' + esc(ui('emp.apd.salaryMonthly')) + '</label>' +
-        '<input class="input mb-2" id="ofSalary" type="number" min="0" placeholder="' + esc(ui('emp.apd.salaryPh')) + '" />' +
+        '<input class="input mb-2" id="ofSalary" type="text" inputmode="numeric" min="0" placeholder="' + esc(ui('emp.apd.salaryPh')) + '" />' +
         '<label class="small muted">' + esc(ui('emp.apd.startDateLabel')) + '</label>' +
         '<input class="input mb-2" id="ofStart" type="date" value="' + defaultStart.toISOString().slice(0, 10) + '" />' +
         '<label class="small muted">' + esc(ui('emp.apd.probationLabel')) + '</label>' +
-        '<input class="input mb-2" id="ofProbation" type="number" min="0" max="12" value="3" />' +
+        '<input class="input mb-2" id="ofProbation" type="text" inputmode="numeric" min="0" max="12" value="3" />' +
         '<label class="small muted">' + esc(ui('emp.apd.benefitsLabel')) + '</label>' +
         '<input class="input mb-2" id="ofBenefits" placeholder="' + esc(ui('emp.apd.benefitsPh')) + '" />' +
         '<label class="small muted">' + esc(ui('emp.apd.expiresLabel')) + '</label>' +
@@ -2553,7 +2556,7 @@ export async function applicantPage(ctx) {
       onMount: function (root, closeFn) {
         root.querySelector('#ofSend').addEventListener('click', async function () {
           const btn = root.querySelector('#ofSend');
-          const salary = Number(root.querySelector('#ofSalary').value);
+          const salary = parseNum(root.querySelector('#ofSalary').value);
           if (!salary || salary <= 0) { toast(ui('emp.apd.needSalary')); root.querySelector('#ofSalary').focus(); return; }
           const expVal = root.querySelector('#ofExpires').value;
           if (expVal && new Date(expVal + 'T23:59:59').getTime() < Date.now()) { toast(ui('emp.apd.errExpiryPast'), 'error'); root.querySelector('#ofExpires').focus(); return; }
@@ -2566,7 +2569,7 @@ export async function applicantPage(ctx) {
               body: {
                 salary: salary,
                 startDate: root.querySelector('#ofStart').value || null,
-                probationMonths: Number(root.querySelector('#ofProbation').value) || 0,
+                probationMonths: parseNum(root.querySelector('#ofProbation').value) || 0,
                 benefits: root.querySelector('#ofBenefits').value,
                 expiresAt: root.querySelector('#ofExpires').value || null,
                 notes: root.querySelector('#ofNotes').value

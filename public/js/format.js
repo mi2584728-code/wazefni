@@ -30,11 +30,30 @@ export function toArDigits(s) {
     .replace(/\u0000/g, '\u066B');
 }
 
+const AR_GROUP = '\u066C';   // فاصل الآلاف العربي «٬»
+const AR_DEC = '\u066B';     // الفاصلة العشرية العربية «٫»
+
 export function fmtNum(n) {
   const v = Number(n);
   if (!isFinite(v)) return AR_DIGITS[0];
   if (Math.abs(v) >= 1e15) return toArDigits(v.toExponential(2));
+  // من ١٠٠٠٠ وطالع: فاصل آلاف عشان الراتب يتقرأ بلمحة. أربع خانات تفضل زي ما هي.
+  if (Number.isInteger(v) && Math.abs(v) >= 10000) {
+    const sign = v < 0 ? '-' : '';
+    const groups = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, AR_GROUP);
+    return sign + toArDigits(groups);
+  }
   return toArDigits(String(v));
+}
+
+// عكس الاتجاه: المستخدم بيكتب ٣ أو ١٥٬٠٠٠ على كيبورد عربي — بنفهمها زي اللاتيني
+export function parseNum(x) {
+  const s = String(x == null ? '' : x)
+    .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+    .replace(/[\u066C\u066B,\s]/g, function (d) { return d === '\u066B' ? '.' : ''; });
+  if (s === '' || s === '.' || s === '-') return NaN;
+  return Number(s);
 }
 
 // الرقم + الكلمة
