@@ -433,6 +433,15 @@ table.table { width: 100%; border-collapse: collapse; font-size: .87rem; }
   .main { padding: 0; max-width: none; }
   .cv-paper { box-shadow: none; border: 0; padding: 0; }
   .cv-layout { display: block; }
+  /* تقرير صاحب العمل في الورق: الجداول كانت بتتقص لأنها جوه .table-wrap بتمرير أفقي،
+     والصفوف كانت ممكن تتقسم على صفحتين */
+  .table-wrap { overflow: visible !important; }
+  .table { font-size: .82rem; }
+  .table tr, .stat, .card { page-break-inside: avoid; }
+  h1, h2, h3 { page-break-after: avoid; }
+  .card { box-shadow: none !important; border: 1px solid #d8d8d8; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr) !important; }
+  .stat .value { color: #111; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -212,10 +212,24 @@ export async function dashboardPage() {
 
 export async function reportPage() {
   if (!guard()) return;
-  const [stats0, insights] = await Promise.all([api('/employer/stats'), api('/employer/insights')]);
-  let stats = stats0;
-  // فلتر الفترة: بيأثر على الطلبات بس — المشاهدات عدّاد من أول نشر
-  let days = 0;
+  // الفترة جاية من الرابط (?days=) عشان الطباعة والتصدير يفضلوا على نفس اللي اختاره
+  const q = new URLSearchParams(location.search);
+  let days = Math.max(0, Math.min(3650, Number(q.get('days')) || 0));
+  let stats = null;
+  let insights = null;
+  try {
+    const res = await Promise.all([api('/employer/stats' + (days ? '?days=' + days : '')), api('/employer/insights')]);
+    stats = res[0]; insights = res[1];
+  } catch (e) {
+    main().innerHTML =
+      '<div class="row-between mb-2"><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1></div>' +
+      '<div class="card"><h3 class="mb-1">' + esc(ui('emp.rep.loadFail')) + '</h3>' +
+        '<p class="muted small">' + esc(ui('emp.rep.loadFailBody')) + '</p>' +
+        '<button class="btn btn-sm" id="repRetry" data-retry>' + esc(ui('emp.an.retry')) + '</button></div>';
+    const rb = document.getElementById('repRetry');
+    if (rb) rb.addEventListener('click', function () { rb.disabled = true; reportPage(); });
+    return;
+  }
   const PERIODS = [
     { d: 0, key: 'emp.rep.periodAll' },
     { d: 365, key: 'emp.rep.periodYear' },
@@ -224,19 +238,31 @@ export async function reportPage() {
     { d: 7, key: 'emp.rep.period7' }
   ];
   const t = stats.totals;
+  // صاحب عمل لسه منشرش: تقرير كله أصفار مبيقولش حاجة — بنقوله ينشر إعلان الأول
+  if (!(t.jobs || 0)) {
+    main().innerHTML =
+      '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
+        '<p class="muted mb-0">' + esc(ui('emp.rep.sub')) + '</p></div>' +
+        '<a class="btn btn-ghost btn-sm" href="/employer" data-link>' + esc(ui('emp.rep.back')) + '</a></div>' +
+      '<div class="card" style="text-align:center"><h3 class="mb-1">' + esc(ui('emp.rep.emptyTitle')) + '</h3>' +
+        '<p class="muted small">' + esc(ui('emp.rep.emptyBody')) + '</p>' +
+        '<a class="btn btn-primary btn-sm" href="/employer/jobs/new" data-link>' + esc(ui('emp.newJob')) + '</a></div>';
+    return;
+  }
+  const noteText = days ? ui('emp.rep.periodNote', { span: uiPlural('emp.rep.days', days) }) : '';
   main().innerHTML =
     '<div class="row-between mb-2 no-print"><div><h1 class="mb-0">' + esc(ui('emp.rep.title')) + '</h1>' +
       '<p class="muted mb-0">' + esc(ui('emp.rep.sub')) + '</p></div>' +
       '<div class="row">' +
-      '<select class="select" id="repPeriod" style="max-width:170px">' +
-        PERIODS.map(function (p) { return '<option value="' + p.d + '">' + esc(ui(p.key)) + '</option>'; }).join('') +
+      '<select class="select" id="repPeriod" style="max-width:170px" aria-label="' + esc(ui('emp.rep.periodLabel')) + '">' +
+        PERIODS.map(function (p) { return '<option value="' + p.d + '"' + (p.d === days ? ' selected' : '') + '>' + esc(ui(p.key)) + '</option>'; }).join('') +
       '</select>' +
       '<button class="btn btn-outline btn-sm" id="exportReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.export')) + '</button>' +
       '<button class="btn btn-primary btn-sm" id="printReport">' + icon('download', 15) + ' ' + esc(ui('emp.rep.print')) + '</button>' +
       '<a class="btn btn-ghost btn-sm" href="/employer" data-link>' + esc(ui('emp.rep.back')) + '</a></div></div>' +
     '<div class="card"><h2>' + esc((state.user.company && state.user.company.name) || ui('emp.rep.companyFallback')) + '</h2>' +
       '<p class="muted small">' + esc(ui('emp.rep.date', { d: fmtDate(new Date().toISOString()) })) + '</p>' +
-      '<p class="small muted mb-0" id="repPeriodNote" hidden></p>' +
+      '<p class="small muted mb-0" id="repPeriodNote"' + (days ? '' : ' hidden') + '>' + esc(noteText) + '</p>' +
       '<div class="grid grid-3 mt-2">' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiPublished')) + '</div><div class="value">' + t.published + '</div></div>' +
         '<div class="stat"><div class="label">' + esc(ui('emp.rep.kpiApplicants')) + '</div><div class="value" id="kpiApplicants">' + t.applicants + '</div></div>' +
@@ -251,8 +277,11 @@ export async function reportPage() {
 
   function tablesHtml(st) {
     return '<h3 class="mt-3">' + esc(ui('emp.rep.funnelTitle')) + '</h3>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thStage')) + '</th><th>' + esc(ui('emp.rep.thCount')) + '</th></tr></thead><tbody>' +
-        st.funnel.map(function (f) { return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + funnelPercent(f, funnelBase(st.funnel)) + '</td></tr>'; }).join('') +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(ui('emp.rep.thStage')) + '</th><th>' + esc(ui('emp.rep.thCount')) + '</th><th>' + esc(ui('emp.rep.thPercent')) + '</th></tr></thead><tbody>' +
+        st.funnel.map(function (f) {
+          // العمود كان عنوانه «العدد» وفيه نسبة مئوية — بقى رقم فعلي + عمود نسبة لوحده
+          return '<tr><td>' + esc(funnelPhrase(f)) + '</td><td>' + (f.count || 0) + '</td><td>' + funnelPercent(f, funnelBase(st.funnel)) + '</td></tr>';
+        }).join('') +
       '</tbody></table></div>' +
       '<h3 class="mt-3">' + esc(ui('emp.rep.byJobTitle')) + '</h3>' +
       (st.byJob.length
@@ -276,6 +305,7 @@ export async function reportPage() {
       if (Number(periodSel.value) !== want) return;
       stats = fresh;
       days = want;
+      history.replaceState({}, '', '/employer/report' + (want ? '?days=' + want : ''));
       document.getElementById('kpiApplicants').textContent = fresh.totals.applicants;
       document.getElementById('kpiHired').textContent = fresh.totals.hired;
       tablesEl.innerHTML = tablesHtml(fresh);
@@ -293,15 +323,32 @@ export async function reportPage() {
   });
 
   document.getElementById('printReport').addEventListener('click', function () { window.print(); });
-  document.getElementById('exportReport').addEventListener('click', function () {
+  // تصدير CSV بـfetch + blob: لينك مباشر كان بيستبدل الصفحة بـJSON لو الطلب فشل،
+  // و`toast` نجاح من غير ما نتأكد إن الملف نزل فعلًا كان بيكدب على المستخدم
+  document.getElementById('exportReport').addEventListener('click', async function (e) {
+    const btn = e.currentTarget;
     if (!stats.byJob.length) { toast(ui('emp.rep.exportEmpty'), 'error'); return; }
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     try {
+      const res = await fetch('/api/employer/report.csv' + (days ? '?days=' + days : ''), { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(ui('emp.rep.exportFailed'));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = '/api/employer/report.csv' + (days ? '?days=' + days : '');
-      a.download = 'employer-report.csv';
+      a.href = url;
+      a.download = 'wazefni-report.csv';
       document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       toast(ui('emp.rep.exportedToast') + ' — ' + uiPlural('emp.rep.exportedChip', stats.byJob.length), 'success');
-    } catch (err) { toast(err.message || ui('emp.rep.exportEmpty'), 'error'); }
+    } catch (err) {
+      // رسالة fetch الافتراضية إنجليزي («Failed to fetch») — بنعرض العربي إلا لو السيرفر رد بعربي
+      const msg = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('emp.rep.exportFailed'), 'error');
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
   });
 }
 
