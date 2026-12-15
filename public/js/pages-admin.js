@@ -36,6 +36,15 @@ function adminNav(active) {
     '</div>';
 }
 
+// صفحات الإدارة كانت بتحمّل بياناتها من غير أي معالجة خطأ: فشل الطلب = صفحة فاضية تمامًا.
+function adminLoadFail(title, retry) {
+  main().innerHTML = '<div class="empty"><h2>' + esc(title) + '</h2>' +
+    '<p class="small muted">' + esc(ui('adm.listFail')) + '</p>' +
+    '<button class="btn btn-primary btn-sm" id="admLoadRetry">' + esc(ui('adm.retry')) + '</button></div>';
+  const r = document.getElementById('admLoadRetry');
+  if (r) r.addEventListener('click', function () { r.disabled = true; retry(); });
+}
+
 export async function adminPage() {
   if (!guard()) return;
   let s;
@@ -326,7 +335,12 @@ export async function usersPage() {
 
 export async function adminJobsPage() {
   if (!guard()) return;
-  const data = await api('/admin/jobs');
+  let data;
+  try {
+    data = await api('/admin/jobs');
+  } catch (err) {
+    return adminLoadFail(ui('adm.jobsTitle'), adminJobsPage);
+  }
 
   const allJobs = data.jobs || [];
   const jState = { q: '', status: '' };
@@ -437,7 +451,12 @@ function auditExtra(v) {
 
 export async function auditPage() {
   if (!guard()) return;
-  const data = await api('/admin/audit');
+  let data;
+  try {
+    data = await api('/admin/audit');
+  } catch (err) {
+    return adminLoadFail(ui('adm.auditTitle'), auditPage);
+  }
   // السيرفر بيرجّع آخر ٢٠٠ بس — بنحتفظ بالإجمالي الحقيقي عشان العدّاد مايكدبش
   let all = (data.audit || []).slice();
   let totalAll = data.total || all.length;
@@ -572,7 +591,12 @@ export async function auditPage() {
 
 export async function reportsPage() {
   if (!guard()) return;
-  const data = await api('/admin/reports');
+  let data;
+  try {
+    data = await api('/admin/reports');
+  } catch (err) {
+    return adminLoadFail(ui('adm.rpTitle'), reportsPage);
+  }
   const all = data.reports || [];
   let filter = 'open';
   const REASON_ICON = { 'معلومات مضللة': '⚠️', 'وظيفة وهمية': '🚫', 'محتوى غير لائق': '🔞', 'طلب فلوس من المتقدم': '💸', 'أخرى': '❓' };
