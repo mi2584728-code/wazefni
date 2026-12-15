@@ -1667,15 +1667,29 @@ export async function sharedSearchPage(ctx) {
 // ---------- مقارنة الرواتب بين المدن ----------
 
 export async function salariesPage() {
-  const data = await api('/insights/salaries-by-city');
-  const max = Math.max.apply(null, data.cities.map(function (c) { return c.average; }).concat([1]));
+  let data;
+  try {
+    data = await api('/insights/salaries-by-city');
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(t('pub.sal.loadErr')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="salRetry">' + esc(t('pub.sal.retry')) + '</button></div>';
+    const r = document.getElementById('salRetry');
+    if (r) r.addEventListener('click', function () { salariesPage(); });
+    return;
+  }
+  const cities = data.cities || [];
+  const max = Math.max.apply(null, cities.map(function (c) { return c.average; }).concat([1]));
+  const sortParam = new URLSearchParams(location.search).get('sort') || 'high';
   main().innerHTML =
     '<h1>' + esc(t('pub.sal.title')) + '</h1>' +
     '<p class="muted">' + esc(t('pub.sal.lead')) + '</p>' +
-    (data.cities.length ? '<div class="row-between mb-1"><p class="small muted mb-0">' + esc(t('pub.sal.hint')) + '</p>' +
-      '<select class="select" id="citySort" style="max-width:170px"><option value="high">' + esc(t('pub.sal.sortHigh')) + '</option><option value="low">' + esc(t('pub.sal.sortLow')) + '</option><option value="jobs">' + esc(t('pub.sal.sortJobs')) + '</option></select></div>' +
-      '<div class="card mt-1" id="cityList">' + data.cities.map(function (c) {
-      return '<a class="row-between" data-jobs="' + Number(c.jobs || 0) + '" data-link href="/jobs?city=' + encodeURIComponent(c.city) + '" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit">' +
+    (cities.length ? '<div class="row-between mb-1"><p class="small muted mb-0">' + esc(t('pub.sal.hint')) + '</p>' +
+      '<select class="select" id="citySort" style="max-width:170px">' +
+        [['high', t('pub.sal.sortHigh')], ['low', t('pub.sal.sortLow')], ['jobs', t('pub.sal.sortJobs')]].map(function (o) {
+          return '<option value="' + o[0] + '"' + (o[0] === sortParam ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+        }).join('') + '</select></div>' +
+      '<div class="card mt-1" id="cityList">' + cities.map(function (c) {
+      return '<a class="row-between" data-jobs="' + Number(c.jobs || 0) + '" data-avg="' + Number(c.average || 0) + '" data-link href="/jobs?city=' + encodeURIComponent(c.city) + '" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit">' +
         '<div style="min-width:120px"><strong>' + esc(c.city) + '</strong>' +
         '<div class="muted small">' + esc(arPhrase(c.jobs, t('pub.sal.adOne'), t('pub.sal.adTwo'), t('pub.sal.adMany'))) + '</div></div>' +
         '<div style="flex:1;margin:0 12px"><div class="score-bar" style="display:block"><i style="width:' +
@@ -1690,7 +1704,7 @@ export async function salariesPage() {
       '<div class="grid grid-3" style="gap:10px">' +
         '<div class="field"><label>' + esc(t('pub.co.city')) + '</label><select class="select" id="estCity"><option value="">' + esc(t('pub.home.allCities')) + '</option>' +
           data.cities.map(function (c) { return '<option value="' + esc(c.city) + '">' + esc(c.city) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label>' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="number" min="0" max="40" value="3" /></div>' +
+        '<div class="field"><label>' + esc(t('pub.sal.yearsLabel')) + '</label><input class="input" id="estYears" type="number" min="0" max="40" step="1" value="3" inputmode="numeric" /></div>' +
         '<div class="field"><label>' + esc(t('pub.sal.skillLabel')) + '</label><input class="input" id="estSkill" placeholder="' + esc(t('pub.sal.skillPh')) + '" /></div>' +
       '</div>' +
       '<button class="btn btn-primary mt-1" id="estBtn">' + esc(t('pub.sal.calcBtn')) + '</button>' +
@@ -1700,9 +1714,17 @@ export async function salariesPage() {
 
   async function estimate() {
     const city = document.getElementById('estCity').value;
-    const years = document.getElementById('estYears').value || 0;
+    const yearsRaw = String(document.getElementById('estYears').value).trim();
     const skill = document.getElementById('estSkill').value.trim();
     const box = document.getElementById('estResult');
+    // الفاليديشن قبل أي طلب: سنين الخبرة رقم صحيح من 0 لـ40 — قبل كده كان السيرفر بيقصّها في سكوت
+    if (yearsRaw === '' || !/^[0-9]+$/.test(yearsRaw) || Number(yearsRaw) > 40) {
+      box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(t('pub.sal.yearsInvalid')) + '</p>';
+      const el = document.getElementById('estYears');
+      if (el) el.focus();
+      return;
+    }
+    const years = Number(yearsRaw);
     box.innerHTML = '<p class="muted small">' + esc(t('pub.sal.calculating')) + '</p>';
     try {
       const q = '/insights/salary-estimate?years=' + encodeURIComponent(years) +
@@ -1734,20 +1756,28 @@ export async function salariesPage() {
   document.getElementById('estCity').addEventListener('change', estimate);
 
   const sortSel = document.getElementById('citySort');
-  if (sortSel) sortSel.addEventListener('change', function () {
+  function applySort(mode) {
     const list = document.getElementById('cityList');
+    if (!list) return;
     const rows = Array.prototype.slice.call(list.querySelectorAll('a'));
-    const val = function (row) {
-      const strongs = row.querySelectorAll('strong');
-      const el = strongs[strongs.length - 1];
-      return Number(String(el ? el.innerText : '').replace(/[^\d]/g, '')) || 0;
-    };
+    // الترتيب على الرقم اللي جاي من السيرفر (data-avg) مش على نص الراتب المعروض
+    const avg = function (row) { return Number(row.getAttribute('data-avg')) || 0; };
     const count = function (row) { return Number(row.getAttribute('data-jobs')) || 0; };
     rows.sort(function (a, b) {
-      if (sortSel.value === 'jobs') return count(b) - count(a);
-      return sortSel.value === 'low' ? val(a) - val(b) : val(b) - val(a);
+      if (mode === 'jobs') return count(b) - count(a);
+      return mode === 'low' ? avg(a) - avg(b) : avg(b) - avg(a);
     });
     rows.forEach(function (r) { list.appendChild(r); });
+  }
+  if (sortParam !== 'high') applySort(sortParam);
+  if (sortSel) sortSel.addEventListener('change', function () {
+    applySort(sortSel.value);
+    try {
+      const u = new URLSearchParams(location.search);
+      if (sortSel.value === 'high') u.delete('sort'); else u.set('sort', sortSel.value);
+      const qs = u.toString();
+      history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
+    } catch (e) { /* متصفح قديم */ }
     toast(t('pub.sal.sorted'));
   });
 }
