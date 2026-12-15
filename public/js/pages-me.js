@@ -34,7 +34,19 @@ function requireRole(role) {
 
 export async function profilePage() {
   if (!requireRole()) return;
-  const data = await api('/me/profile');
+  let data;
+  try {
+    data = await api('/me/profile');
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const arabic = /[\u0600-\u06FF]/.test(msg);
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.pf.loadFail')) + '</h2>' +
+      '<p class="small muted">' + esc(arabic ? msg : ui('me.pf.loadFailBody')) + '</p>' +
+      '<button class="btn btn-primary" id="pfRetry" data-retry>' + esc(ui('me.pf.retry')) + '</button></div>';
+    const r = document.getElementById('pfRetry');
+    if (r) r.addEventListener('click', function () { r.disabled = true; profilePage(); });
+    return;
+  }
   const u = data.user;
   const comp = data.completeness;
 
@@ -145,8 +157,20 @@ export async function profilePage() {
     }).join('') || '<span class="muted small">' + esc(ui('me.pf.noSkills')) + '</span>';
     document.querySelectorAll('#skillsBox .x').forEach(function (x) {
       x.addEventListener('click', function () {
-        skills = skills.filter(function (s) { return s !== x.parentElement.getAttribute('data-skill'); });
+        const gone = x.parentElement.getAttribute('data-skill');
+        const at = skills.indexOf(gone);
+        skills = skills.filter(function (s) { return s !== gone; });
         renderSkills();
+        // شيل مهارة كان على طول من غير رجعة — «تراجع» بيرجّعها مكانها
+        toast(ui('me.pf.skillRemoved', { s: gone }), 'success', {
+          action: ui('common.undo'),
+          onAction: function () {
+            if (skills.indexOf(gone) === -1) {
+              skills.splice(at < 0 ? skills.length : at, 0, gone);
+              renderSkills();
+            }
+          }
+        });
       });
     });
   }
@@ -297,6 +321,9 @@ export async function profilePage() {
       return;
     }
     const data2 = formData(e.target);
+    const saveBtn = e.target.querySelector('button[type=submit]');
+    if (saveBtn && saveBtn.disabled) return; // دبل كليك كان بيبعت حفظين
+    if (saveBtn) saveBtn.disabled = true;
     try {
       const res = await api('/me/profile', {
         method: 'PATCH',
@@ -309,7 +336,11 @@ export async function profilePage() {
       window.__wz.refreshHeader();
       toast(ui('me.pf.savedToast'), 'success');
       profilePage();
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) {
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.saveFail'), 'error');
+      if (saveBtn) saveBtn.disabled = false;
+    }
   });
 
   document.getElementById('openToWork').addEventListener('change', async function (e) {
@@ -319,11 +350,12 @@ export async function profilePage() {
     try {
       await api('/me/profile', { method: 'PATCH', body: { openToWork: want } });
       if (state.user) state.user.openToWork = want;
-      toast(want ? ui('me.pf.openToast') : ui('me.pf.closedToast'));
+      toast(want ? ui('me.pf.openToast') : ui('me.pf.closedToast'), 'success');
     } catch (err) {
       // رجّع المفتاح لحالته الحقيقية بدل ما يفضل مقلوب من غير ما يتخزن
       box.checked = !want;
-      toast(err.message, 'error');
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.openFail'), 'error');
     } finally {
       box.disabled = false;
     }
@@ -334,7 +366,12 @@ export async function profilePage() {
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) return toast(ui('me.pf.fileTooBig', { n: 4 }), 'error');
     const reader = new FileReader();
+    // أثناء الرفع مفيش أي مؤشر — الزرار بيقول «بيترفع…» وبيتقفل
+    const upLabel = document.querySelector('label.btn[for], label.btn');
     reader.onload = async function () {
+      const label = Array.from(document.querySelectorAll('label.btn')).filter(function (l) { return l.querySelector('#cvInput'); })[0];
+      const old = label ? label.innerHTML : '';
+      if (label) { label.innerHTML = esc(ui('me.pf.cvUploading')); label.style.pointerEvents = 'none'; }
       try {
         const res = await api('/me/cv', {
           method: 'POST',
@@ -343,7 +380,11 @@ export async function profilePage() {
         state.user.cvFile = res.cvFile;
         toast(ui('me.pf.cvUploaded'), 'success');
         profilePage();
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) {
+        const m = String((err && err.message) || '');
+        toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.cvUploadFail'), 'error');
+        if (label) { label.innerHTML = old; label.style.pointerEvents = ''; }
+      }
     };
     reader.readAsDataURL(file);
   });
@@ -351,10 +392,19 @@ export async function profilePage() {
   const removeCv = document.getElementById('removeCv');
   if (removeCv) removeCv.addEventListener('click', async function () {
     if (!(await confirmDialog(ui('me.pf.delCvTitle'), ui('me.pf.delCvBody'), ui('me.pf.delCvOk')))) return;
-    await api('/me/cv', { method: 'DELETE' });
-    state.user.cvFile = null;
-    toast(ui('me.pf.cvDeleted'));
-    profilePage();
+    if (removeCv.disabled) return;
+    removeCv.disabled = true;
+    // الحذف كان من غير try/catch: لو فشل مفيش أي رسالة والسيرة تفضل معروضة
+    try {
+      await api('/me/cv', { method: 'DELETE' });
+      state.user.cvFile = null;
+      toast(ui('me.pf.cvDeleted'), 'success');
+      profilePage();
+    } catch (err) {
+      const m = String((err && err.message) || '');
+      toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.pf.cvDeleteFail'), 'error');
+      removeCv.disabled = false;
+    }
   });
 
   document.getElementById('exportBtn').addEventListener('click', async function () {
