@@ -2480,6 +2480,27 @@ export async function applicantPage(ctx) {
       '</div>' +
     '</div>' +
 
+    // الاختبار التقني: الدرجة الأول، وبعدها الإجابات سؤال بسؤال (مطوية).
+    // من غير أي وصف للدرجة — الرقم والإجابات، والتقييم لصاحب العمل.
+    (app.quiz ? '<div class="card mb-2"><h3 class="mt-0">' + esc(ui('emp.quiz.title')) + ' — ' + esc(app.quiz.skill) + '</h3>' +
+      '<div class="grid grid-3" style="gap:10px">' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.quiz.score')) + '</div><div class="value">' + fmtNum(app.quiz.score) + '٪</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.quiz.correct')) + '</div><div class="value">' + fmtNum(app.quiz.correct) + ' / ' + fmtNum(app.quiz.total) + '</div></div>' +
+        '<div class="stat"><div class="label">' + esc(ui('emp.quiz.at')) + '</div><div class="value" style="font-size:1rem">' + (app.quiz.at ? fmtRelative(app.quiz.at) : '—') + '</div></div>' +
+      '</div>' +
+      ((app.quiz.detail || []).length
+        ? '<details class="mt-2"><summary class="small" style="cursor:pointer">' + esc(ui('emp.quiz.answersToggle', { n: fmtNum((app.quiz.detail || []).length) })) + '</summary>' +
+          '<div class="mt-2">' + (app.quiz.detail || []).map(function (item, i) {
+            const ok = item.picked !== null && item.picked === item.correct;
+            const pickText = item.picked !== null && item.options[item.picked] !== undefined ? item.options[item.picked] : ui('emp.quiz.noAnswer');
+            return '<div class="small" style="border-top:1px solid var(--line);padding:8px 0">' +
+              '<div><strong>' + fmtNum(i + 1) + '.</strong> ' + esc(item.q) + '</div>' +
+              '<div style="color:' + (ok ? 'var(--brand)' : 'var(--danger)') + '">' + esc(ui('emp.quiz.picked')) + ': ' + esc(pickText) + '</div>' +
+              (ok ? '' : '<div class="muted">' + esc(ui('emp.quiz.correctWas')) + ': ' + esc(item.options[item.correct] || '—') + '</div>') +
+            '</div>';
+          }).join('') + '</div></details>'
+        : '') +
+    '</div>' : '') +
     (myOffer ? '<div class="card mb-2" style="border-color:var(--brand)"><div class="row-between">' +
       '<h3 class="mt-0 mb-0">' + esc(ui('emp.apd.offerSent')) + '</h3>' +
       '<span class="chip ' + (myOffer.status === 'accepted' ? 'chip-brand' : (myOffer.status === 'declined' || myOffer.status === 'cancelled') ? 'chip-danger' : 'chip-info') + '">' +
