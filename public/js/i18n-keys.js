@@ -187,7 +187,7 @@ export const STRINGS = {
   'emp.app.hintScore': { ar: 'مرتبين بدرجة التوافق', en: 'sorted by match score' },
   'emp.app.hintRating': { ar: 'مرتبين بالتقييم', en: 'sorted by rating' },
   'emp.app.hintNew': { ar: 'مرتبين بالأحدث', en: 'sorted by newest' },
-  'emp.app.applicantChip': { ar: ['متقدم', 'متقدمان', 'متقدمين'], en: ['applicant', 'applicants'] },
+  'emp.app.applicantChip': { ar: ['متقدم واحد', 'متقدمان', 'متقدمين'], en: ['1 applicant', 'applicants'] },
   'emp.app.boardView': { ar: 'لوحة بالسحب', en: 'Board view' },
   'emp.app.tableView': { ar: 'عرض جدول', en: 'Table view' },
   'emp.app.export': { ar: 'تصدير الفرز (CSV)', en: 'Export shortlist (CSV)' },
