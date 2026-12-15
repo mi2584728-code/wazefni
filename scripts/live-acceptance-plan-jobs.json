@@ -1,0 +1,42 @@
+{
+  "safeReads": [
+    "/api/auth/me",
+    "/api/health",
+    "/api/jobs",
+    "/api/jobs/meta",
+    "/api/companies"
+  ],
+  "targets": [
+    {
+      "route": "/jobs",
+      "role": "visitor",
+      "ready": "#main h1",
+      "title": "الوظائف",
+      "expect": {
+        "companyFilter": {
+          "value": "com-1",
+          "js": "(()=>{const s=document.querySelector('#companyFilter');if(!s||s.value!=='com-1')return false;const opt=s.options[s.selectedIndex];if(!opt)return false;const name=opt.textContent.replace(/\\(\\s*\\d+\\s*\\)\\s*$/,'').trim();const cards=[...document.querySelectorAll('#jobList .job-card')];if(!cards.length||!name)return false;return cards.every(c=>c.textContent.indexOf(name)!==-1)})()"
+        },
+        "postedDays": {
+          "value": "30",
+          "js": "(()=>{const s=document.querySelector('#postedDays');if(!s||s.value!=='30')return false;const list=document.getElementById('jobList');return !!list&&list.getClientRects().length>0&&list.textContent.indexOf('بيحمّل')===-1})()"
+        },
+        "sortSelect": {
+          "value": "salary",
+          "js": "(()=>{const s=document.querySelector('#sortSelect');if(!s||s.value!=='salary')return false;const cards=[...document.querySelectorAll('#jobList .job-card')];const nums=cards.map(c=>{const m=c.textContent.match(/([0-9][0-9,]{2,})/);return m?Number(m[1].replace(/,/g,'')):null}).filter(n=>n!==null);return nums.length>1&&nums.every((v,i)=>i===0||nums[i-1]>=v)})()"
+        },
+        "verifiedOnly": {
+          "js": "(()=>{const c=document.querySelector('#verifiedOnly');if(!c||!c.checked)return false;const list=document.getElementById('jobList');return !!list&&list.getClientRects().length>0})()"
+        },
+        "clearFilters": {
+          "js": "(()=>{const s=document.querySelector('#companyFilter');const chips=document.getElementById('activeChips');if(!s||s.value!=='')return false;return !chips||chips.textContent.trim()===''})()"
+        }
+      }
+    },
+    {
+      "route": "/jobs/job-114",
+      "role": "visitor",
+      "ready": "#main h1"
+    }
+  ]
+}
