@@ -561,6 +561,8 @@ export const STRINGS = {
   'pub.apply.previewTitle': { ar: 'معاينة قبل الإرسال', en: 'Preview before sending' },
   'pub.apply.previewBody': { ar: 'اسمك + سيرتك + إجاباتك هتتبعت لصاحب العمل.', en: 'Your name, CV and answers go to the employer.' },
   'pub.apply.submit': { ar: 'إرسال الطلب', en: 'Send application' },
+  'pub.apply.attachFailed': { ar: 'الطلب اتبعت، بس المرفقات مش اترفعت ({reason}). جرّب ترفعها تاني.', en: 'Your application went through, but the files did not upload ({reason}). Try again.' },
+  'pub.apply.attachRetry': { ar: 'ارفع المرفقات تاني', en: 'Upload the files again' },
   'pub.apply.sending': { ar: 'جاري الإرسال...', en: 'Sending...' },
   'pub.apply.sent': { ar: 'تم إرسال طلبك — توافقك {n}', en: 'Application sent — your match is {n}' },
   'pub.apply.prevName': { ar: 'الاسم: {name}', en: 'Name: {name}' },

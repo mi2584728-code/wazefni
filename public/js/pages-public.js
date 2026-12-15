@@ -991,6 +991,47 @@ function openApplyModal(job) {
         errBox.innerHTML = '';
         btn.disabled = true;
         btn.textContent = t('pub.apply.sending');
+        let appId = null;
+        let matchTotal = 0;
+        // قراءة الملفات مرة واحدة، ونفس القراءة بتتستخدم في إعادة المحاولة
+        async function readPickedFiles() {
+          const picked = root.querySelector('#applyFiles').files;
+          const out = [];
+          for (const f of Array.from(picked || []).slice(0, 3)) {
+            const dataUrl = await new Promise(function (resolve, reject) {
+              const fr = new FileReader();
+              fr.onload = function () { resolve(fr.result); };
+              fr.onerror = function () { reject(new Error(f.name)); };
+              fr.readAsDataURL(f);
+            });
+            out.push({ name: f.name, type: f.type, data: dataUrl });
+          }
+          return out;
+        }
+        // الطلب نفسه اتبعت بس المرفقات لأ: مينفعش نقول «تم الإرسال» والـCV ضايع
+        function showAttachError(err) {
+          const reason = String((err && err.message) || '');
+          errBox.innerHTML = '<div class="error-text">' + esc(t('pub.apply.attachFailed', { reason: reason })) + '</div>' +
+            '<button class="btn btn-outline btn-sm mt-1" id="retryAttach">' + esc(t('pub.apply.attachRetry')) + '</button>';
+          btn.disabled = false;
+          btn.textContent = t('pub.apply.submit');
+          const retry = root.querySelector('#retryAttach');
+          if (!retry) return;
+          retry.addEventListener('click', async function () {
+            retry.disabled = true;
+            try {
+              const again = await readPickedFiles();
+              await api('/applications/' + appId + '/attachments', { method: 'POST', body: { files: again } });
+            } catch (e2) {
+              retry.disabled = false;
+              showAttachError(e2);
+              return;
+            }
+            close();
+            toast(t('pub.apply.sent', { n: LRI + matchTotal + '%' + PDI }), 'success');
+            navigate('/me/applications');
+          });
+        }
         const answers = Array.from(root.querySelectorAll('[data-q]')).map(function (t) {
           return { q: t.getAttribute('data-q'), a: t.value.trim() };
         }).filter(function (a) { return a.a; });
@@ -1002,23 +1043,19 @@ function openApplyModal(job) {
               techTestAnswer: root.querySelector('#techAnswer') ? root.querySelector('#techAnswer').value : ''
             }
           });
-          const files = root.querySelector('#applyFiles').files;
-          if (files && files.length) {
-            const payload = [];
-            for (const f of Array.from(files).slice(0, 3)) {
-              const dataUrl = await new Promise(function (resolve) {
-                const fr = new FileReader();
-                fr.onload = function () { resolve(fr.result); };
-                fr.readAsDataURL(f);
-              });
-              payload.push({ name: f.name, type: f.type, data: dataUrl });
-            }
-            if (payload.length) {
-              await api('/applications/' + res.application.id + '/attachments', { method: 'POST', body: { files: payload } }).catch(function () {});
+          appId = res.application.id;
+          matchTotal = res.match.total;
+          const payload = await readPickedFiles();
+          if (payload.length) {
+            try {
+              await api('/applications/' + appId + '/attachments', { method: 'POST', body: { files: payload } });
+            } catch (attachErr) {
+              showAttachError(attachErr);
+              return;
             }
           }
           close();
-          toast(t('pub.apply.sent', { n: LRI + res.match.total + '%' + PDI }), 'success');
+          toast(t('pub.apply.sent', { n: LRI + matchTotal + '%' + PDI }), 'success');
           navigate('/me/applications');
         } catch (e) {
           root.querySelector('#applyError').innerHTML = '<div class="error-text">' + esc(e.message) + '</div>';
