@@ -481,7 +481,16 @@ export async function profilePage() {
 
 export async function cvPage() {
   if (!requireRole()) return;
-  const { user } = await api('/me/profile');
+  let user;
+  try {
+    user = (await api('/me/profile')).user;
+  } catch (err) {
+    main().innerHTML = '<div class="empty"><h2>' + esc(ui('me.cv.loadErr')) + '</h2><p>' + esc(err.message || '') + '</p>' +
+      '<button class="btn btn-primary" id="cvRetry">' + esc(ui('me.cv.retry')) + '</button></div>';
+    const r = document.getElementById('cvRetry');
+    if (r) r.addEventListener('click', function () { cvPage(); });
+    return;
+  }
   let template = localStorage.getItem('wz-cv-template') || '1';
 
   function cvHtml() {
@@ -529,7 +538,7 @@ export async function cvPage() {
       '<div class="row no-print">' +
         '<button class="btn btn-outline btn-sm" id="downloadHtml">' + icon('download', 15) + ' ' + esc(ui('me.cv.dlHtml')) + '</button>' +
         '<button class="btn btn-outline btn-sm" id="copyText">' + esc(ui('me.cv.copyText')) + '</button>' +
-        '<a class="btn btn-outline btn-sm" href="/api/me/cv/docx" id="docxBtn">' + esc(ui('me.cv.dlWord')) + '</a>' +
+        '<button class="btn btn-outline btn-sm" id="docxBtn">' + esc(ui('me.cv.dlWord')) + '</button>' +
         '<button class="btn btn-outline btn-sm" id="coverBtn">' + esc(ui('me.cv.cover')) + '</button>' +
         '<button class="btn btn-outline btn-sm" id="matchBtn">' + esc(ui('me.cv.matchBtn')) + '</button>' +
         '<button class="btn btn-outline btn-sm" id="analyzeBtn">' + esc(ui('me.cv.analyze')) + '</button>' +
@@ -573,6 +582,30 @@ export async function cvPage() {
     a.download = 'cv-' + user.name.replace(/\s+/g, '-') + '.html';
     a.click();
     toast(ui('me.cv.dlDone'), 'success');
+  });
+  document.getElementById('docxBtn').addEventListener('click', async function (e) {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      // لينك مباشر كان بيستبدل الصفحة بـJSON لو التصدير فشل
+      const res = await fetch('/api/me/cv/docx', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(ui('me.cv.docxFailed'));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cv-' + String(user.name || 'wazefni').replace(/\s+/g, '-') + '.docx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast(ui('me.cv.docxDone'), 'success');
+    } catch (err) {
+      const msg = String(err && err.message || '');
+      toast(/[\u0600-\u06FF]/.test(msg) ? msg : ui('me.cv.docxFailed'), 'error');
+    } finally {
+      btn.disabled = false;
+    }
   });
   document.getElementById('copyText').addEventListener('click', async function () {
     const text = document.getElementById('cvPaper').innerText;
@@ -622,6 +655,7 @@ export async function cvPage() {
       });
     });
   }
+  let lastSavedOrder = order.slice();
   async function saveOrder() {
     renderOrder();
     user.cvSections = order.slice();
@@ -629,8 +663,14 @@ export async function cvPage() {
     // قبل كده: الخطأ كان بيتاكل والتوست يقول «اتحفظ» — المستخدم يفتح السيرة بعدين يلاقي الترتيب القديم
     try {
       await api('/me/profile', { method: 'PATCH', body: { cvSections: order } });
+      lastSavedOrder = order.slice();
       toast(ui('me.cv.orderSaved'), 'success');
     } catch (err) {
+      // لو الحفظ فشل، الشاشة ترجع للترتيب اللي على السيرفر — مش تفضل مبيّنة ترتيب مش محفوظ
+      order = lastSavedOrder.slice();
+      user.cvSections = order.slice();
+      renderOrder();
+      document.querySelector('.cv-paper').outerHTML = cvHtml();
       toast(ui('me.cv.orderFail', { m: err.message }), 'error');
     }
   }
