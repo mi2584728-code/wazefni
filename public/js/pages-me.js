@@ -1864,8 +1864,17 @@ export async function messagesPage(ctx) {
       if (!chip) return;
       const label = chip.textContent.replace(/\s*\([\d٠-٩]+\)\s*$/, '').trim();
       chip.textContent = label + ' (' + counts[k] + ')';
+      // فلتر بيطلّع نفس القائمة اللي على الشاشة (كل المحادثات غير مقروءة مثلًا) مالوش لازمة:
+      // الكليك عليه كان بيعمل لا شيء، فبيتقفل بدل ما يبقى زرار ميت
+      if (k !== 'all') {
+        const same = counts[k] === counts.all;
+        chip.disabled = same;
+        chip.setAttribute('aria-disabled', same ? 'true' : 'false');
+      }
     });
   }
+  // أول رسم: نظبّط تعطيل الفلاتر اللي مش هتغيّر حاجة
+  refreshFilterCounts();
   document.querySelectorAll('[data-mfilter]').forEach(function (b) {
     b.addEventListener('click', function () {
       mfilter = b.getAttribute('data-mfilter');
