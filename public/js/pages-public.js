@@ -45,7 +45,7 @@ function jobCard(j, opts) {
         '<div class="job-title">' + esc(j.title) + '</div>' +
         '<div class="job-meta">' + jobMeta(j) + '</div>' +
       '</div>' +
-      (j.featured ? '<span class="chip chip-accent">مميزة</span>' : '') +
+      (j.featured ? '<span class="chip chip-accent">' + esc(t('pub.card.featured')) + '</span>' : '') +
     '</div>' +
     '<div class="job-tags">' + (j.skills || []).slice(0, 5).map(function (s) { return skillLabel(s); }).map(function (s) {
       return '<span class="chip">' + esc(s) + '</span>';
@@ -53,8 +53,8 @@ function jobCard(j, opts) {
     '<div class="job-foot">' +
       '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
       '<span class="row" style="gap:8px">' +
-        '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + arPhrase(j.applicants || 0, 'متقدم', 'متقدمين', 'متقدمين') + '</span>' +
-        (o.compare ? '<span class="chip chip-click" data-compare="' + esc(j.id) + '">قارن</span>' : '') +
+        '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + arPhrase(j.applicants || 0, t('pub.card.applicant1'), t('pub.card.applicant2'), t('pub.card.applicantMany')) + '</span>' +
+        (o.compare ? '<span class="chip chip-click" data-compare="' + esc(j.id) + '">' + esc(t('pub.card.compare')) + '</span>' : '') +
       '</span>' +
     '</div>' +
   '</a>';
@@ -72,14 +72,14 @@ function similarCard(j) {
           '<span>·</span><span>' + esc(LABELS.mode[j.workMode] || j.workMode) + '</span>' +
         '</div>' +
       '</div>' +
-      (typeof j.matchScore === 'number' ? '<span class="chip chip-brand">توافق ' + j.matchScore + '%</span>' : '') +
+      (typeof j.matchScore === 'number' ? '<span class="chip chip-brand">' + esc(t('pub.card.match', { n: fmtNum(j.matchScore) })) + '</span>' : '') +
     '</div>' +
     ((j.reasons && j.reasons.length) ? '<div class="chips">' + j.reasons.map(function (r) {
       return '<span class="chip chip-info">' + esc(r) + '</span>';
     }).join('') + '</div>' : '') +
     '<div class="job-foot">' +
       '<span class="salary">' + esc(fmtSalary(j.salaryMin, j.salaryMax)) + '</span>' +
-      '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + arPhrase(j.applicants || 0, 'متقدم', 'متقدمين', 'متقدمين') + '</span>' +
+      '<span class="muted small">' + esc(fmtRelative(j.createdAt)) + ' · ' + arPhrase(j.applicants || 0, t('pub.card.applicant1'), t('pub.card.applicant2'), t('pub.card.applicantMany')) + '</span>' +
     '</div>' +
   '</a>';
 }
@@ -564,7 +564,7 @@ export async function jobsPage() {
       if (!res.jobs || !res.jobs.length) return;
       main().insertAdjacentHTML('afterbegin',
         '<div class="card mb-2" style="background:var(--surface-2)"><div class="row-between mb-1">' +
-          '<strong>مقترحة ليك</strong><span class="muted small">مبنية على مهاراتك وسلوكك</span></div>' +
+          '<strong>' + esc(t('pub.jobs.suggested')) + '</strong><span class="muted small">' + esc(t('pub.jobs.suggestedHint')) + '</span></div>' +
           '<div class="stack">' + res.jobs.slice(0, 3).map(function (j) {
             return '<a class="job-card" href="/jobs/' + esc(j.id) + '" data-link>' +
               '<div class="top"><div style="flex:1;min-width:0">' +
@@ -1764,7 +1764,7 @@ export async function comparePage() {
   const params = new URLSearchParams(location.search);
   const ids = (params.get('ids') || '').split(',').filter(Boolean).slice(0, 3);
   if (ids.length < 2) {
-    main().innerHTML = '<div class="empty"><h2>اختار وظيفتين على الأقل</h2><a class="btn btn-primary" href="/jobs" data-link>الوظائف</a></div>';
+    main().innerHTML = '<div class="empty"><h2>' + esc(t('pub.cmp.pickTwo')) + '</h2><a class="btn btn-primary" href="/jobs" data-link>' + esc(t('pub.cmp.jobsLink')) + '</a></div>';
     return;
   }
   const data = await api('/jobs/compare?ids=' + ids.join(','));
@@ -1779,8 +1779,8 @@ export async function comparePage() {
     return esc(String(job[row.key] === undefined ? '' : job[row.key]));
   }
   main().innerHTML =
-    '<div class="row-between mb-2"><h1 class="mb-0">مقارنة الوظائف</h1>' +
-      '<a class="btn btn-outline btn-sm" href="/jobs" data-link>رجوع للوظائف</a></div>' +
+    '<div class="row-between mb-2"><h1 class="mb-0">' + esc(t('pub.cmp.title')) + '</h1>' +
+      '<a class="btn btn-outline btn-sm" href="/jobs" data-link>' + esc(t('pub.cmp.back')) + '</a></div>' +
     '<div class="card card-flush"><div class="table-wrap"><table class="table">' +
       '<thead><tr><th></th>' + data.jobs.map(function (j) {
         return '<th><a href="/jobs/' + esc(j.id) + '" data-link>' + esc(j.title) + '</a></th>';
@@ -1791,7 +1791,7 @@ export async function comparePage() {
       }).join('') +
       '</tbody></table></div></div>' +
     '<div class="row mt-2">' + data.jobs.map(function (j) {
-      return '<a class="btn btn-primary btn-sm" href="/jobs/' + esc(j.id) + '" data-link>قدّم على ' + esc(j.title) + '</a>';
+      return '<a class="btn btn-primary btn-sm" href="/jobs/' + esc(j.id) + '" data-link>' + esc(t('pub.cmp.applyTo', { job: j.title })) + '</a>';
     }).join('') + '</div>';
 }
 
