@@ -267,7 +267,10 @@ export async function jobsPage() {
                 esc(sk.value) + '</span>';
             }).join('') +
           '</div></div>' +
-          '<button class="btn btn-ghost btn-sm btn-block" id="clearFilters">' + esc(t('pub.jobs.clearFilters')) + '</button>' +
+          // الزرار بيظهر بس لما يكون فيه فلتر شغال: بمفيش فلاتر الكليك عليه بيعيد نفس الصفحة
+          (FILTER_KEYS.some(function (k) { return k !== 'sort' && k !== 'page' && filters[k]; })
+            ? '<button class="btn btn-ghost btn-sm btn-block" id="clearFilters">' + esc(t('pub.jobs.clearFilters')) + '</button>'
+            : '') +
         '</div>' +
       '</aside>' +
       '<div>' +
@@ -505,7 +508,8 @@ export async function jobsPage() {
       })
       .catch(function () {});
   });
-  document.getElementById('clearFilters').addEventListener('click', function () {
+  const clearAllBtn = document.getElementById('clearFilters');
+  if (clearAllBtn) clearAllBtn.addEventListener('click', function () {
     const empty = {};
     FILTER_KEYS.forEach(function (k) { empty[k] = ''; });
     empty.sort = 'newest';
