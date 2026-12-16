@@ -2397,7 +2397,13 @@ export async function settingsPage() {
       const m = String((err && err.message) || '');
       toast(/[\u0600-\u06FF]/.test(m) ? m : ui('me.st.prefsFail'), 'error');
       // الزراير ترجع للحالة المخزنة فعلًا بدل ما تفضل مقلوبة
-      try { paintPrefs((await api('/me/notification-settings')).settings); } catch (e2) {}
+      try {
+        paintPrefs((await api('/me/notification-settings')).settings);
+      } catch (e2) {
+        // القراءة كمان فشلت: بنقول إن نتيجة الحفظ مش مؤكدة بدل ما نسيب الشاشة
+        // تبان كأن الاختيارات اتحفظت
+        if (stateEl) stateEl.textContent = ui('me.st.saveUnconfirmed');
+      }
     } finally {
       btn.disabled = false;
     }

@@ -2470,6 +2470,7 @@ export const STRINGS = {
   'me.st.prefInterview': { ar: 'المقابلات', en: 'Interviews' },
   'me.st.prefSystem': { ar: 'إشعارات النظام', en: 'System notifications' },
   'me.st.allPrefs': { ar: 'كل التنبيهات', en: 'All notifications' },
+  'me.st.saveUnconfirmed': { ar: 'مش متأكدين إن الحفظ تم — الشاشة بتعرض اللي اخترته، جرّب تحفظ تاني', en: 'Not sure the save went through — this shows what you picked, try saving again' },
   'me.st.allPrefsHint': { ar: 'مفتاح واحد يقفل أو يفتح الخمسة كلهم', en: 'One switch for all five' },
   'me.st.saving': { ar: 'بيحفظ…', en: 'Saving…' },
   'me.st.savedAt': { ar: 'آخر حفظ: {t}', en: 'Last saved: {t}' },
