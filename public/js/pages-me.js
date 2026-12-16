@@ -2359,7 +2359,11 @@ export async function settingsPage() {
   const allPrefsBox = document.getElementById('allPrefs');
   function syncAllPrefs() {
     const boxes = Array.prototype.slice.call(document.querySelectorAll('[data-pref]'));
-    allPrefsBox.checked = boxes.every(function (c) { return c.checked; });
+    const on = boxes.filter(function (c) { return c.checked; }).length;
+    allPrefsBox.checked = on === boxes.length;
+    // حالة جزئية: بعض التنبيهات شغالة والباقي مقفول — من غيرها المفتاح بيقول «مقفول»
+    // كأن الخمسة كلهم مقفولين، والمستخدم بيفتكر إنه قفل حاجة هو سايبها شغالة
+    allPrefsBox.indeterminate = on > 0 && on < boxes.length;
   }
   function paintPrefs(settings) {
     document.querySelectorAll('[data-pref]').forEach(function (c) {
@@ -2369,6 +2373,8 @@ export async function settingsPage() {
   }
   allPrefsBox.addEventListener('change', function () {
     document.querySelectorAll('[data-pref]').forEach(function (c) { c.checked = allPrefsBox.checked; });
+    // المفتاح بيتقفل/يتفتح كله: الحالة الجزئية بتتشال، وإلا بيفضل شبه مظلل بعد ما بقى كله شغال
+    allPrefsBox.indeterminate = false;
   });
   document.querySelectorAll('[data-pref]').forEach(function (c) { c.addEventListener('change', syncAllPrefs); });
 
