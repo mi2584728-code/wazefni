@@ -30,7 +30,7 @@
   --pad: 20px;
   --maxw: 1180px;
   --header-h: 66px;
-  --font: "Cairo", "Segoe UI", "Tahoma", system-ui, sans-serif;
+  --font: "Noto Sans Arabic", "Cairo", "Segoe UI", "Tahoma", system-ui, sans-serif;
 }
 
 html[data-theme="dark"] {
