@@ -1436,6 +1436,7 @@ export const STRINGS = {
   'me.nt.last7': { ar: 'آخر 7 أيام', en: 'Last 7 days' },
   'me.nt.searchPh': { ar: 'دوّر في نص الإشعارات', en: 'Search the notification text' },
   'me.nt.search': { ar: 'بحث', en: 'Search' },
+  'me.nt.searchEmpty': { ar: 'اكتب كلمة في مربّع البحث الأول', en: 'Type something in the search box first' },
   'me.nt.clearSearch': { ar: 'امسح البحث', en: 'Clear search' },
   'me.nt.csv': { ar: 'تصدير CSV', en: 'Export CSV' },
   'me.nt.open': { ar: 'افتح', en: 'Open' },

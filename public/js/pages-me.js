@@ -2797,7 +2797,13 @@ export async function notificationsPage() {
   const searchBtn = document.getElementById('notifSearchBtn');
   const searchInput = document.getElementById('notifSearch');
   if (searchBtn && searchInput) {
-    const runSearch = function () { navigate(link({ q: searchInput.value.trim() }, true)); };
+    const runSearch = function () {
+      const term = searchInput.value.trim();
+      // مربّع فاضي والبحث فاضي أصلًا: الزرار كان بيعمل لا شيء بالسكوت —
+      // بنقول للمستخدم يكتب كلمة بدل ما يدوس ومايحصلش حاجة
+      if (!term && !q) { toast(ui('me.nt.searchEmpty')); searchInput.focus(); return; }
+      navigate(link({ q: term }, true));
+    };
     searchBtn.addEventListener('click', runSearch);
     searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
   }
