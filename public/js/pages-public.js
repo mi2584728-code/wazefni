@@ -910,7 +910,57 @@ export async function jobPage(ctx) {
   });
   // آخر حاجة: الأسئلة والأجوبة بتحمّل في الخلفية
   loadQA().catch(function () {});
-}
+
+  // المزايا وتقدير الراتب (بند 494) والاختبار التقني (بند 493)
+  api('/jobs/' + job.id + '/benefits').then(function (res) {
+    if (!res || !res.salary.average) return;
+    main().insertAdjacentHTML('beforeend',
+      '<div class="card mt-2"><h3 class="mb-1">' + esc(t('pub.job.salaryCard')) + '</h3>' +
+        '<div class="grid grid-3" style="gap:10px">' +
+          '<div class="stat"><div class="label">' + esc(t('pub.job.grossEst')) + '</div><div class="value" style="font-size:1rem">' + fmtMoney(res.salary.average) + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(t('pub.job.insuranceLine', { n: fmtNum(11) })) + '</div><div class="value" style="font-size:1rem">' + fmtMoney(res.estimate.insurance) + '</div></div>' +
+          '<div class="stat"><div class="label">' + esc(t('pub.job.netEst')) + '</div><div class="value" style="font-size:1rem">' + fmtMoney(res.estimate.net) + '</div></div>' +
+        '</div>' +
+        ((res.benefits || []).length ? '<div class="row mt-2">' + res.benefits.map(function (b) {
+          return '<span class="chip chip-brand">' + esc(b) + '</span>';
+        }).join('') + '</div>' : '') +
+        '<p class="small muted mt-1">' + esc(res.note) + '</p></div>');
+  }).catch(function () {});
+
+  if (job.myApplication && job.quiz) {
+    main().insertAdjacentHTML('beforeend',
+      '<div class="card mt-2"><h3 class="mb-1">' + esc(t('pub.job.quizTitle')) + '</h3>' +
+        '<p class="small muted">' + esc(t('pub.job.quizSub', { skill: job.quiz.skill, n: fmtNum(job.quiz.questions) })) + '</p>' +
+        '<button class="btn btn-primary btn-sm" id="startQuiz">' + esc(t('pub.job.quizStart')) + '</button></div>');
+    document.getElementById('startQuiz').addEventListener('click', async function () {
+      const bank = await api('/skills/test/' + encodeURIComponent(job.quiz.skill));
+      const qs = bank.questions || [];
+      openModal({
+        title: t('pub.job.quizModalTitle', { skill: job.quiz.skill }),
+        wide: true,
+        body: qs.map(function (q, i) {
+          return '<div class="field"><label>' + (i + 1) + '. ' + esc(q.q) + '</label>' +
+            q.options.map(function (opt, oi) {
+              return '<label class="check"><input type="radio" name="q' + i + '" value="' + oi + '" /> ' + esc(opt) + '</label>';
+            }).join('') + '</div>';
+        }).join(''),
+        footer: '<button class="btn btn-primary" id="submitQuiz">' + esc(t('pub.job.quizSubmit')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.close')) + '</button>',
+        onMount: function (root, close) {
+          root.querySelector('#submitQuiz').addEventListener('click', async function () {
+            const answers = qs.map(function (q, i) {
+              const picked = root.querySelector('input[name=q' + i + ']:checked');
+              return picked ? Number(picked.value) : -1;
+            });
+            try {
+              const res = await api('/jobs/' + job.id + '/quiz/submit', { method: 'POST', body: { answers: answers } });
+              close();
+              toast(t('pub.job.quizScore', { score: fmtNum(res.result.score), c: fmtNum(res.result.correct), n: fmtNum(res.result.total) }), 'success');
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        }
+      });
+    });
+  }
 
 function openApplyModal(job) {
   if (!state.user) return navigate('/login?next=/jobs/' + job.id);
@@ -1093,55 +1143,6 @@ function openApplyModal(job) {
     }
   });
 
-  // المزايا وتقدير الراتب (بند 494) والاختبار التقني (بند 493)
-  api('/jobs/' + job.id + '/benefits').then(function (res) {
-    if (!res || !res.salary.average) return;
-    main().insertAdjacentHTML('beforeend',
-      '<div class="card mt-2"><h3 class="mb-1">' + esc(t('pub.job.salaryCard')) + '</h3>' +
-        '<div class="grid grid-3" style="gap:10px">' +
-          '<div class="stat"><div class="label">' + esc(t('pub.job.grossEst')) + '</div><div class="value" style="font-size:1rem">' + fmtMoney(res.salary.average) + '</div></div>' +
-          '<div class="stat"><div class="label">' + esc(t('pub.job.insuranceLine', { n: fmtNum(11) })) + '</div><div class="value" style="font-size:1rem">' + fmtMoney(res.estimate.insurance) + '</div></div>' +
-          '<div class="stat"><div class="label">' + esc(t('pub.job.netEst')) + '</div><div class="value" style="font-size:1rem">' + fmtMoney(res.estimate.net) + '</div></div>' +
-        '</div>' +
-        ((res.benefits || []).length ? '<div class="row mt-2">' + res.benefits.map(function (b) {
-          return '<span class="chip chip-brand">' + esc(b) + '</span>';
-        }).join('') + '</div>' : '') +
-        '<p class="small muted mt-1">' + esc(res.note) + '</p></div>');
-  }).catch(function () {});
-
-  if (job.myApplication && job.quiz) {
-    main().insertAdjacentHTML('beforeend',
-      '<div class="card mt-2"><h3 class="mb-1">' + esc(t('pub.job.quizTitle')) + '</h3>' +
-        '<p class="small muted">' + esc(t('pub.job.quizSub', { skill: job.quiz.skill, n: fmtNum(job.quiz.questions) })) + '</p>' +
-        '<button class="btn btn-primary btn-sm" id="startQuiz">' + esc(t('pub.job.quizStart')) + '</button></div>');
-    document.getElementById('startQuiz').addEventListener('click', async function () {
-      const bank = await api('/skills/test/' + encodeURIComponent(job.quiz.skill));
-      const qs = bank.questions || [];
-      openModal({
-        title: t('pub.job.quizModalTitle', { skill: job.quiz.skill }),
-        wide: true,
-        body: qs.map(function (q, i) {
-          return '<div class="field"><label>' + (i + 1) + '. ' + esc(q.q) + '</label>' +
-            q.options.map(function (opt, oi) {
-              return '<label class="check"><input type="radio" name="q' + i + '" value="' + oi + '" /> ' + esc(opt) + '</label>';
-            }).join('') + '</div>';
-        }).join(''),
-        footer: '<button class="btn btn-primary" id="submitQuiz">' + esc(t('pub.job.quizSubmit')) + '</button><button class="btn btn-ghost" data-close>' + esc(t('common.close')) + '</button>',
-        onMount: function (root, close) {
-          root.querySelector('#submitQuiz').addEventListener('click', async function () {
-            const answers = qs.map(function (q, i) {
-              const picked = root.querySelector('input[name=q' + i + ']:checked');
-              return picked ? Number(picked.value) : -1;
-            });
-            try {
-              const res = await api('/jobs/' + job.id + '/quiz/submit', { method: 'POST', body: { answers: answers } });
-              close();
-              toast(t('pub.job.quizScore', { score: fmtNum(res.result.score), c: fmtNum(res.result.correct), n: fmtNum(res.result.total) }), 'success');
-            } catch (err) { toast(err.message, 'error'); }
-          });
-        }
-      });
-    });
   }
 }
 
