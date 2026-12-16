@@ -804,8 +804,9 @@ export async function cvPage() {
     box.innerHTML = order.map(function (k, i) {
       return '<div class="row" draggable="true" data-sec="' + k + '" style="cursor:grab">' +
         '<span class="chip" style="flex:1">' + SECTION_LABELS[k] + '</span>' +
-        '<button class="btn btn-ghost btn-sm" data-up="' + i + '">↑</button>' +
-        '<button class="btn btn-ghost btn-sm" data-down="' + i + '">↓</button></div>';
+        // أول عنصر مالوش فوق وآخر عنصر مالوش تحت: الزرار كان شغال وبيعمل لا شيء
+        '<button class="btn btn-ghost btn-sm" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button class="btn btn-ghost btn-sm" data-down="' + i + '"' + (i === order.length - 1 ? ' disabled' : '') + '>↓</button></div>';
     }).join('');
     box.querySelectorAll('[data-up]').forEach(function (b) {
       b.addEventListener('click', function () {

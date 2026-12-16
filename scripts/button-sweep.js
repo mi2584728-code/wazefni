@@ -24,7 +24,7 @@ const FILTER_FN = `
       if (!t || t.length > 40) return;
       const href = b.getAttribute('href') || '';
       const isDownload = /^\\/api\\//.test(href) || b.hasAttribute('download');
-      const isActive = /chip-brand|active/.test(b.className || '');
+      const isActive = /chip-brand|active/.test(b.className || '') || b.getAttribute('aria-pressed') === 'true';
       // رابط بيودّي على نفس الصفحة (تاب الصفحة الحالية) — مش متوقع منه تغيير
       let selfLink = false;
       if (b.tagName === 'A' && href) {
