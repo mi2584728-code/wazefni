@@ -1931,6 +1931,11 @@ export async function salariesPage() {
     box.removeAttribute('aria-busy');
     box.replaceChildren();
   }
+  // تغيير أي مدخل بيمسح الحساب القديم: نتيجة محسوبة على مدخلات قديمة تبقى كذب
+  [cityField, yearsField, skillField].forEach(function (el) {
+    el.addEventListener('input', resetEstimate);
+    el.addEventListener('change', resetEstimate);
+  });
   async function estimate() {
     const request = ++version;
     const city = cityField.value;
