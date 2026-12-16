@@ -812,7 +812,7 @@ export async function applicantsPage(ctx) {
 
   main().innerHTML =
     '<div class="row-between mb-2"><div><h1 class="mb-0">' + esc(ui('emp.app.title')) + '</h1>' +
-      '<p class="muted mb-0" id="appCount">' + esc(ui('emp.app.countLine', { n: uiPlural('emp.app.applicantChip', appsData.total), hint: ui('emp.app.hintScore') })) + '</p></div>' +
+      '<p class="muted mb-0" id="appCount">' + esc(applicantCountText(appsData.total, ui('emp.app.hintScore'))) + '</p></div>' +
       '<div class="row"><button class="btn btn-outline btn-sm" id="viewToggle">' + esc(ui('emp.app.boardView')) + '</button>' +
       '<a class="btn btn-outline btn-sm" id="exportApplicants" href="/api/employer/applicants/export' + (jobId ? '?jobId=' + encodeURIComponent(jobId) : '') + '">' + icon('download', 16) + ' ' + esc(ui('emp.app.export')) + '</a></div></div>' +
     '<div class="card mb-2"><div class="row">' +
@@ -909,7 +909,7 @@ export async function applicantsPage(ctx) {
     const hintKey = filters.sort === 'new' ? 'emp.app.hintNew' : filters.sort === 'rating' ? 'emp.app.hintRating' : 'emp.app.hintScore';
     // صفر متقدمين: «0 متقدم واحد» شكلها غلط، فبنقولها بالكلام
     document.getElementById('appCount').textContent = list.length
-      ? ui('emp.app.countLine', { n: uiPlural('emp.app.applicantChip', list.length), hint: ui(hintKey) })
+      ? applicantCountText(list.length, ui(hintKey))
       : ui('emp.app.countZero', { hint: ui(hintKey) });
     const box = document.getElementById('appTable');
     if (!list.length) {
@@ -2383,6 +2383,15 @@ const JOB_STATUS_CHIP = {
 // صفحة المتقدم — لينك دائم لكل متقدم فيه كل حاجة عن الطلب:
 // الملف، التوافق، الإجابات، الخط الزمني، وملاحظات فريق التوظيف.
 // ============================================================
+// عدّاد المتقدمين: ٣-١٠ بالكلام عشان الرقم ما يتقريش صفر، والباقي أرقام عادي.
+// الكلمات هنا مش من i18n لأن t() بترجّع المصفوفة كنص واحد، فالفهرسة بتطلع حرف.
+const APPLICANT_WORDS = ['ثلاثة متقدمين', 'أربعة متقدمين', 'خمسة متقدمين', 'ستة متقدمين',
+  'سبعة متقدمين', 'ثمانية متقدمين', 'تسعة متقدمين', 'عشرة متقدمين'];
+function applicantCountText(n, hint) {
+  if (n >= 3 && n <= 10) return ui('emp.app.countLine', { n: APPLICANT_WORDS[n - 3], hint: hint });
+  return ui('emp.app.countLine', { n: uiPlural('emp.app.applicantChip', n), hint: hint });
+}
+
 export async function applicantPage(ctx) {
   if (!guard()) return;
   const id = ctx.params.id;
