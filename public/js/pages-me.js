@@ -1587,7 +1587,7 @@ export async function savedPage() {
           '<div id="shareOut" class="mt-1"></div>' +
           '<div class="card mt-2" style="background:var(--surface-2)"><strong class="small">' + esc(ui('me.sv.logTitle')) + '</strong>' +
             (log.length ? log.map(function (r) {
-              return '<div class="row-between small"><span class="muted">' + fmtDateTime(r.at) + '</span><strong>' + arPhrase(r.count, 'نتيجة', 'نتيجتين', 'نتائج') + '</strong></div>';
+              return '<div class="row-between small"><span class="muted">' + fmtDateTime(r.at) + '</span><strong>' + arPhrase(r.count, ui('me.sv.res1'), ui('me.sv.res2'), ui('me.sv.resMany')) + '</strong></div>';
             }).join('') : '<div class="small muted">' + esc(ui('me.sv.logEmpty')) + '</div>') +
           '</div>',
         footer: '<button class="btn btn-ghost" data-close>' + esc(ui('me.sv.ok')) + '</button>',

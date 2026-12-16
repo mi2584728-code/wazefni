@@ -723,18 +723,18 @@ export async function jobPage(ctx) {
       const taxable = Math.max(0, v - insurance - 4000);
       return Math.max(0, v - insurance - Math.round(taxable * 0.15));
     };
-    netEl.textContent = fmtNum(netOf(avg)) + ' ج.م';
+    netEl.textContent = t('pub.job.money', { n: fmtNum(netOf(avg)) });
     // الرقم ده صافي متوسط النطاق — لازم يتقال عشان مايتقريش كأنه صافي الحد الأدنى
     const baseEl = document.getElementById('netSalaryBase');
     if (baseEl) {
-      baseEl.textContent = t('pub.job.netBase', { avg: fmtNum(avg) + ' ج.م' }) +
+      baseEl.textContent = t('pub.job.netBase', { avg: t('pub.job.money', { n: fmtNum(avg) }) }) +
         (min && max ? t('pub.job.netMin', { min: fmtNum(netOf(min)) }) : '');
     }
     api('/insights').then(function (ins) {
       const row = (ins.depts || []).filter(function (d) { return d.dept === job.dept; })[0];
       const marketEl = document.getElementById('marketRange');
       if (row && marketEl) {
-        marketEl.textContent = t('pub.job.marketRange', { range: fmtNum(row.min) + ' - ' + fmtNum(row.max) + ' ج.م' });
+        marketEl.textContent = t('pub.job.marketRange', { range: t('pub.job.money', { n: fmtNum(row.min) }) + ' - ' + t('pub.job.money', { n: fmtNum(row.max) }) });
       }
     }).catch(function () {});
   }
