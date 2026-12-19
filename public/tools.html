@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>أدوات الباحث عن عمل — وظفني</title>
+  <meta name="description" content="عشر أدوات مجانية للباحث عن عمل: فحص السيرة الذاتية، مقارنة عروض العمل، مولّد رسالة تقديم، أسئلة المقابلات، متتبع التقديمات وأكثر.">
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <style>
+    body { background: var(--bg); font-family: var(--font); color: var(--ink); margin: 0; }
+    .tw { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px; }
+    .thead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 6px; flex-wrap: wrap; }
+    .thead h1 { font-size: 22px; margin: 0; }
+    .thead p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .tgrid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 14px; }
+    .tcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+    .tcard h2 { font-size: 15px; margin: 0 0 6px; }
+    .tcard p.h { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; line-height: 1.7; }
+    .tcard label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    .tcard input, .tcard select, .tcard textarea { width: 100%; font-family: inherit; font-size: 13.5px; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); box-sizing: border-box; }
+    .tcard .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+    .tcard .row > * { flex: 1 1 120px; }
+    .out { margin-top: 10px; font-size: 13.5px; line-height: 1.9; }
+    .score { font-size: 30px; font-weight: 800; color: var(--brand); text-align: center; }
+    .ok { color: #0f7a4a; }
+    .bad { color: var(--danger); }
+    .pillx { display: inline-block; background: var(--brand-100); color: var(--brand-700); border-radius: 999px; padding: 3px 9px; font-size: 12px; margin: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+<div class="tw">
+  <div class="thead">
+    <div>
+      <h1>أدوات الباحث عن عمل</h1>
+      <p>عشر أدوات مجانية بتشتغل على جهازك — مفيش تسجيل ولا بيانات بتتبعت لأي مكان.</p>
+    </div>
+    <a class="btn btn-ghost" href="/">رجوع لوظفني</a>
+  </div>
+
+  <div class="tgrid">
+    <section class="tcard">
+      <h2>١. فحص السيرة الذاتية</h2>
+      <p class="h">الصق نص السيرة وهنحسبلك درجة من ١٠٠ على العناصر اللي بيدور عليها المسؤول.</p>
+      <textarea id="cv-text" rows="6" placeholder="الصق نص السيرة هنا…"></textarea>
+      <button class="btn btn-block" id="cv-go" style="margin-top:8px">افحص السيرة</button>
+      <div id="cv-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٢. حاسبة الراتب الصافي</h2>
+      <p class="h">تقدير سريع للصافي بعد التأمينات والضريبة — الأرقام تقريبية للاسترشاد فقط.</p>
+      <div class="row">
+        <label>الراتب الإجمالي <input type="number" id="net-gross" value="12000" min="0"></label>
+        <label>تأمينات % <input type="number" id="net-ins" value="11" min="0" max="40"></label>
+        <label>ضريبة % <input type="number" id="net-tax" value="10" min="0" max="40"></label>
+      </div>
+      <div id="net-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٣. مقارنة عرضين عمل</h2>
+      <p class="h">اكتب العرضين والمزايا، والأداة تحسب أي واحد أحسن لك.</p>
+      <div class="row">
+        <label>الراتب الأول <input type="number" id="cmp-a-salary" value="14000"></label>
+        <label>الراتب التاني <input type="number" id="cmp-b-salary" value="16000"></label>
+      </div>
+      <div class="row">
+        <label>مواصلات الأول (ساعة) <input type="number" id="cmp-a-travel" value="1" step="0.5"></label>
+        <label>مواصلات التاني (ساعة) <input type="number" id="cmp-b-travel" value="2" step="0.5"></label>
+      </div>
+      <div class="row">
+        <label>تأمين الأول (١٠) <input type="number" id="cmp-a-ins" value="7" min="0" max="10"></label>
+        <label>تأمين التاني (١٠) <input type="number" id="cmp-b-ins" value="4" min="0" max="10"></label>
+      </div>
+      <div id="cmp-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٤. مولّد رسالة تقديم</h2>
+      <p class="h">اكتب الوظيفة والشركة وسنوات خبرتك — تطلعلك رسالة قصيرة جاهزة للتعديل.</p>
+      <div class="row">
+        <label>الوظيفة <input id="cl-role" value="محلل بيانات"></label>
+        <label>الشركة <input id="cl-company" value="شركة ناشئة"></label>
+        <label>سنوات الخبرة <input type="number" id="cl-years" value="2" min="0"></label>
+      </div>
+      <button class="btn" id="cl-go" style="margin-top:8px">اكتب الرسالة</button>
+      <div id="cl-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٥. أسئلة المقابلة</h2>
+      <p class="h">بنك أسئلة شائعة مع تلميح لكل سؤال — زرار واحد لسؤال عشوائي.</p>
+      <button class="btn" id="iq-next">سؤال عشوائي</button>
+      <div id="iq-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٦. توافق السيرة مع الوظيفة</h2>
+      <p class="h">الصق وصف الوظيفة ومهاراتك — هنقولك الكلمات الناقصة اللي لازم تضيفها.</p>
+      <label>وصف الوظيفة</label>
+      <textarea id="mt-job" rows="3"></textarea>
+      <label>مهاراتك (فاصلة بينهم)</label>
+      <input id="mt-skills" placeholder="Excel, SQL, تحليل بيانات">
+      <button class="btn" id="mt-go" style="margin-top:8px">قارن</button>
+      <div id="mt-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٧. متتبع التقديمات</h2>
+      <p class="h">سجّل كل وظيفة قدمت عليها وحالتها — البيانات بتتحفظ على جهازك.</p>
+      <div class="row">
+        <label>الشركة <input id="ap-company" placeholder="اسم الشركة"></label>
+        <label>الوظيفة <input id="ap-role" placeholder="المسمى"></label>
+        <label>الحالة <select id="ap-status"><option>قدمت</option><option>مقابلة</option><option>عرض</option><option>رفض</option></select></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="ap-add">أضف</button>
+        <button class="btn btn-ghost" id="ap-csv">نزّل CSV</button>
+      </div>
+      <div id="ap-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٨. حساب مدة الإشعار</h2>
+      <div class="row">
+        <label>تاريخ الإشعار <input type="date" id="np-date"></label>
+        <label>مدة الإشعار (يوم) <input type="number" id="np-days" value="30" min="1"></label>
+      </div>
+      <div id="np-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>٩. خبرتك بالسنين</h2>
+      <div class="row">
+        <label>تاريخ البداية <input type="date" id="ex-start"></label>
+      </div>
+      <div id="ex-out" class="out"></div>
+    </section>
+
+    <section class="tcard">
+      <h2>١٠. خطة أسبوع البحث عن عمل</h2>
+      <p class="h">خطة سبعة أيام بسيطة — اطبعها وعلّم على اللي خلص.</p>
+      <button class="btn" id="plan-go">اعمل الخطة</button>
+      <div id="plan-out" class="out"></div>
+    </section>
+  </div>
+</div>
+<script src="/js/tools.js"></script>
+</body>
+</html>
